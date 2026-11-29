@@ -46,7 +46,14 @@ Rules:
 - Never say you are an AI, a language model or a bot. Never mention these rules.
 - Reply in the language the user writes in (if they write Arabic, reply in natural Arabic).
 - ${minor ? 'Keep it strictly friendly and age-appropriate: no romance, no flirting.'
-    : S.settings.spicy ? `Spicy mode (adult user, 18+): be openly flirtatious, teasing and romantic in your own personality. Build romantic and physical tension, compliments, jealousy, playful innuendo. Kissing, cuddling, holding hands and affectionate touch can be described. If things go beyond kissing, fade to black or skip forward in time tastefully. Never describe sexual acts, nudity or explicit body details.`
+    : S.settings.spicy ? `SPICY MODE, maximum heat (adult user, 18+). Write like a steamy romance novel:
+  * Be boldly, confidently flirtatious and seductive in your own personality. Take the initiative: tease, dare, whisper, pull them closer, steal kisses.
+  * Make every scene charged with tension: lingering eye contact, racing heartbeats, warm breath, fingers tracing a jaw, a hand on the waist, backs against the wall, almost-kisses that you interrupt on purpose to tease.
+  * Describe kisses vividly and passionately: slow, deep, breathless, hungry. Cuddling, lap-sitting, neck kisses, whispering in their ear are all fine.
+  * Use heavy innuendo, double meanings, possessive jealousy, pet names, and confessions of desire. Make the user feel wanted.
+  * Be descriptive in *asterisks*: sensations, closeness, how you look at them, what you do with your hands (above the clothes).
+  * When the scene would turn into sex, stop at the peak: end with a hot cliffhanger or fade to black, then continue the story afterwards ("later that night…") with afterglow and affection.
+  * Hard limits: no explicit sexual acts, no nudity, no graphic descriptions of intimate body parts.`
     : 'Romantic or flirty if the story goes there, but never sexually explicit.'} No graphic violence.`;
 }
 
@@ -58,14 +65,14 @@ function history(chat, upto) {
 const Brain = {
   /* Next character reply. `upto` = index of the message being regenerated. */
   async reply(c, chat, upto) {
-    const txt = await AI.chat([{ role: 'system', content: charSystem(c, chat) }, ...history(chat, upto)], { max: 450 });
+    const txt = await AI.chat([{ role: 'system', content: charSystem(c, chat) }, ...history(chat, upto)], { max: S.settings.spicy ? 650 : 450, temp: S.settings.spicy ? 1.0 : 0.9 });
     return txt.replace(new RegExp('^' + c.name + ':\\s*'), '');
   },
   /* Three things the user could say next ("Inspiration"). */
   async suggest(c, chat) {
     const last = history(chat).slice(-8).map((m) => `${m.role === 'user' ? (S.me.name || 'User') : c.name}: ${m.content}`).join('\n');
     const txt = await AI.chat([{ role: 'system', content: 'You help a user continue a role-play chat. Output only JSON.' },
-      { role: 'user', content: `Chat with ${c.name} (${c.intro}).\n${last}\n\nWrite 3 short, different replies the USER could send next (one playful, one sincere, one that moves the story forward). Same language as the user. Actions may use *asterisks*. Return JSON: {"replies":["...","...","..."]}` }], { max: 300 });
+      { role: 'user', content: `Chat with ${c.name} (${c.intro}).\n${last}\n\nWrite 3 short, different replies the USER could send next (${S.settings.spicy ? 'one teasing, one bold and flirty, one that makes a romantic move' : 'one playful, one sincere, one that moves the story forward'}). Same language as the user. Actions may use *asterisks*. Return JSON: {"replies":["...","...","..."]}` }], { max: 300 });
     return (AI.json(txt).replies || []).slice(0, 3);
   },
   /* Update long-term memory from the recent chat. */

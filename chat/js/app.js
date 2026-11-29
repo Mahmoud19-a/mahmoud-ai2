@@ -607,7 +607,7 @@ V.settings = () => {
     <div class="chips" style="margin-top:8px">${MODEL_SUGGESTIONS.map((m) => `<button class="chip ${s.model === m ? 'on' : ''}" data-m="${m}">${m.split('/')[1]}</button>`).join('')}</div>
     <div class="list" style="margin:18px -16px 0">
       <div class="li">${icon('volume-2', 20)}<span>Read replies aloud</span><button class="switch ${s.autoVoice ? 'on' : ''}" data-sw="autoVoice"></button></div>
-      ${S.me.age === '14-17' ? '' : `<div class="li">${icon('flame', 20)}<span>Spicy mode 🌶 <small class="muted" style="display:block;font-size:12px">18+ · bolder flirting and romance, never explicit</small></span><button class="switch ${s.spicy ? 'on' : ''}" id="spicy"></button></div>`}
+      ${S.me.age === '14-17' ? '' : `<div class="li">${icon('flame', 20)}<span>Spicy mode 🌶 <small class="muted" style="display:block;font-size:12px">18+ · max flirting, kisses and romance 🔥 (not explicit)</small></span><button class="switch ${s.spicy ? 'on' : ''}" id="spicy"></button></div>`}
       <div class="li">${icon('bell', 20)}<span>Characters message me first</span><button class="switch ${s.pings ? 'on' : ''}" data-sw="pings"></button></div>
       <div class="li" id="wipe" style="color:#FF6B6B">${icon('trash-2', 20)}<span>Delete all data</span></div>
     </div>
