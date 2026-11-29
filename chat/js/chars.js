@@ -553,6 +553,10 @@ const BUILTIN = [
    {
     "photo": "img/w-jade-c4.jpg",
     "title": "in a record store holding a vinyl"
+   },
+   {
+    "photo": "img/w-jade-c5.jpg",
+    "title": "sleeping on a sofa with headphones and a blanket"
    }
   ]
  },
