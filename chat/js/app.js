@@ -46,7 +46,8 @@ const VOICE_STYLE = {
   fantasy: 'an enchanting, expressive young woman, slightly mysterious',
 };
 const Voice = {
-  speaking: null, loading: null, audio: null, cache: {},
+  speaking: null, loading: null, audio: null, cache: {}, el: null,
+  unlock() { if (this.el) return; this.el = new Audio(); this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; this.el.play().catch(() => {}); },
   clean(text) { return text.replace(/\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}☀-➿❤️]/gu, '').replace(/\s+/g, ' ').trim(); },
   aiVoice(c) { return c.aiVoice || S.settings.aiVoice || AI_VOICES[hashN(c.id) % 3]; },
   pick(c) {
@@ -66,7 +67,7 @@ const Voice = {
   bestPhoneVoiceName() { const v = this.pick({ id: 'x', gender: 'female' }); return v ? v.name : 'none'; },
   stop() {
     if (window.speechSynthesis) speechSynthesis.cancel();
-    if (this.audio) { this.audio.pause(); this.audio = null; }
+    if (this.audio) { this.audio.pause(); this.audio.onended = this.audio.onerror = null; this.audio = null; }
     this.speaking = null; this.loading = null;
   },
   async speak(text, c, id) {
@@ -80,7 +81,7 @@ const Voice = {
         const url = this.cache[id + this.aiVoice(c)] || (this.cache[id + this.aiVoice(c)] = await aiSpeech(clean, c, this.aiVoice(c)));
         if (this.loading !== id) return; // cancelled meanwhile
         this.loading = null; this.speaking = id;
-        const a = new Audio(url); this.audio = a;
+        const a = this.el || new Audio(); a.src = url; this.audio = a;
         a.onended = a.onerror = () => { if (this.speaking === id) { this.speaking = null; this.audio = null; refreshTools(); } };
         refreshTools(); await a.play();
         return;
@@ -106,6 +107,7 @@ const Voice = {
   },
 };
 if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+['touchend', 'click'].forEach((ev) => document.addEventListener(ev, () => Voice.unlock(), { once: true, capture: true }));
 
 /* Ask OpenRouter for spoken audio (gpt-4o audio). Streams PCM16 at 24 kHz; we wrap it in a WAV file. */
 async function aiSpeech(text, c, voice) {
@@ -329,6 +331,11 @@ async function shareChar(c) {
   try {
     const data = await toDataURL(c.photo, 1080);
     if (data && Native.has('share')) return Native.share([{ name: c.name + '.jpg', mime: 'image/jpeg', data }]);
+    if (data && navigator.share) {
+      const blob = await (await fetch(data)).blob(); const file = new File([blob], c.name + '.jpg', { type: 'image/jpeg' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) return navigator.share({ files: [file], text });
+      return navigator.share({ text });
+    }
   } catch (e) { /* fall through */ }
   try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch (e) { toast(text); }
 }
@@ -766,5 +773,10 @@ function scheduleNotifications() {
   window.__onForeground = () => { Native.notify({ op: 'clear' }); if (deliverFollowups() && (!cur() || cur().view !== 'chat')) render(); };
   Native.notify({ op: 'clear' });
   document.addEventListener('visibilitychange', () => { if (document.hidden) window.__onBackground(); else window.__onForeground(); });
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!Native.has('store') && !standalone && /iPhone|iPad|iPod/.test(navigator.userAgent) && !S.a2hsDone) {
+    setTimeout(() => sheet(`<div class="unlock"><h2>Install Wanas</h2><p class="muted" style="margin:10px 0 18px">For full screen and to keep your chats, add it to your Home Screen:<br><br>1. Tap the <b>Share</b> button ${icon('share-2', 16)} in Safari<br>2. Choose <b>Add to Home Screen</b></p><button class="btn" id="a2h">Got it</button></div>`,
+      (box) => ($('#a2h', box).onclick = () => { S.a2hsDone = true; save(); closeSheet(); })), 1200);
+  }
   window.__ready = true;
 })();

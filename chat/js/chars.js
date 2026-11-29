@@ -19,7 +19,7 @@ const BUILTIN = [
   "photo": "img/w-lina.jpg",
   "cards": [
    {
-    "photo": "media/w-lina-c0.jpg",
+    "photo": "img/w-lina-c0.jpg",
     "title": "walking in an autumn park, wearing a long coat"
    },
    {
@@ -46,7 +46,7 @@ const BUILTIN = [
   "photo": "img/w-raven.jpg",
   "cards": [
    {
-    "photo": "media/w-raven-c0.jpg",
+    "photo": "img/w-raven-c0.jpg",
     "title": "standing on a castle balcony under a red moon"
    },
    {
@@ -71,7 +71,12 @@ const BUILTIN = [
   "seed": 2205,
   "style": "anime",
   "photo": "img/w-hikari.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "img/w-hikari-c0.jpg",
+    "title": "taking a selfie at a crepe shop holding a strawberry crepe"
+   }
+  ]
  },
  {
   "id": "w-mira",
@@ -91,7 +96,7 @@ const BUILTIN = [
   "photo": "img/w-mira.jpg",
   "cards": [
    {
-    "photo": "media/w-mira-c0.jpg",
+    "photo": "img/w-mira-c0.jpg",
     "title": "holding coffee in an elevator, slight smile"
    },
    {
@@ -118,7 +123,7 @@ const BUILTIN = [
   "photo": "img/w-sara.jpg",
   "cards": [
    {
-    "photo": "media/w-sara-c0.jpg",
+    "photo": "img/w-sara-c0.jpg",
     "title": "walking by the sea at sunset"
    },
    {
@@ -145,7 +150,7 @@ const BUILTIN = [
   "photo": "img/w-nyx.jpg",
   "cards": [
    {
-    "photo": "media/w-nyx-c0.jpg",
+    "photo": "img/w-nyx-c0.jpg",
     "title": "flying on a broom over a moonlit town"
    },
    {
@@ -172,7 +177,7 @@ const BUILTIN = [
   "photo": "img/w-hana.jpg",
   "cards": [
    {
-    "photo": "media/w-hana-c0.jpg",
+    "photo": "img/w-hana-c0.jpg",
     "title": "standing on a mountain top with a backpack at sunrise"
    },
    {
@@ -199,7 +204,7 @@ const BUILTIN = [
   "photo": "img/w-luna.jpg",
   "cards": [
    {
-    "photo": "media/w-luna-c0.jpg",
+    "photo": "img/w-luna-c0.jpg",
     "title": "wearing a hoodie and mask in a convenience store at night"
    },
    {
@@ -226,7 +231,7 @@ const BUILTIN = [
   "photo": "img/w-elara.jpg",
   "cards": [
    {
-    "photo": "media/w-elara-c0.jpg",
+    "photo": "img/w-elara-c0.jpg",
     "title": "sitting by a campfire at night sharpening an arrow"
    },
    {
@@ -253,7 +258,7 @@ const BUILTIN = [
   "photo": "img/w-aiko.jpg",
   "cards": [
    {
-    "photo": "media/w-aiko-c0.jpg",
+    "photo": "img/w-aiko-c0.jpg",
     "title": "eating ice cream on a bench, looking away embarrassed"
    },
    {
@@ -280,7 +285,7 @@ const BUILTIN = [
   "photo": "img/w-clara.jpg",
   "cards": [
    {
-    "photo": "media/w-clara-c0.jpg",
+    "photo": "img/w-clara-c0.jpg",
     "title": "drinking espresso at an italian cafe terrace"
    },
    {
@@ -307,7 +312,7 @@ const BUILTIN = [
   "photo": "img/w-maddie.jpg",
   "cards": [
    {
-    "photo": "media/w-maddie-c0.jpg",
+    "photo": "img/w-maddie-c0.jpg",
     "title": "watering flowers in a garden at sunset"
    },
    {
@@ -334,7 +339,7 @@ const BUILTIN = [
   "photo": "img/w-jade.jpg",
   "cards": [
    {
-    "photo": "media/w-jade-c0.jpg",
+    "photo": "img/w-jade-c0.jpg",
     "title": "eating pizza on the floor at night with fairy lights"
    },
    {
@@ -361,7 +366,7 @@ const BUILTIN = [
   "photo": "img/w-mei.jpg",
   "cards": [
    {
-    "photo": "media/w-mei-c0.jpg",
+    "photo": "img/w-mei-c0.jpg",
     "title": "holding a heart shaped bento box, blushing"
    },
    {
@@ -388,7 +393,7 @@ const BUILTIN = [
   "photo": "img/w-zoe.jpg",
   "cards": [
    {
-    "photo": "media/w-zoe-c0.jpg",
+    "photo": "img/w-zoe-c0.jpg",
     "title": "laughing with a controller on a bed"
    }
   ]
@@ -411,7 +416,7 @@ const BUILTIN = [
   "photo": "img/w-valentina.jpg",
   "cards": [
    {
-    "photo": "media/w-valentina-c0.jpg",
+    "photo": "img/w-valentina-c0.jpg",
     "title": "stepping out of a black car at night in the rain"
    }
   ]
@@ -434,7 +439,7 @@ const BUILTIN = [
   "photo": "img/w-kira.jpg",
   "cards": [
    {
-    "photo": "media/w-kira-c0.jpg",
+    "photo": "img/w-kira-c0.jpg",
     "title": "sitting in cherry blossoms eating sweets"
    }
   ]
@@ -457,7 +462,7 @@ const BUILTIN = [
   "photo": "img/w-bella.jpg",
   "cards": [
    {
-    "photo": "media/w-bella-c0.jpg",
+    "photo": "img/w-bella-c0.jpg",
     "title": "jogging on a beach boardwalk at sunrise"
    }
   ]
