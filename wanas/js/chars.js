@@ -23,8 +23,24 @@ const BUILTIN = [
     "title": "walking in an autumn park, wearing a long coat"
    },
    {
-    "photo": "media/w-lina-c1.jpg",
+    "photo": "img/w-lina-c1.jpg",
     "title": "laughing on a sofa with a blanket, evening lamp light"
+   },
+   {
+    "photo": "img/w-lina-c2.jpg",
+    "title": "baking cookies in a kitchen wearing an apron, flour on her cheek"
+   },
+   {
+    "photo": "img/w-lina-c3.jpg",
+    "title": "sitting on a pier at sunset in a sundress and cardigan"
+   },
+   {
+    "photo": "img/w-lina-c4.jpg",
+    "title": "wrapped in a scarf at a christmas market with lights"
+   },
+   {
+    "photo": "img/w-lina-c5.jpg",
+    "title": "reading a letter on a bed, blushing, wearing a sweater"
    }
   ]
  },
@@ -50,8 +66,24 @@ const BUILTIN = [
     "title": "standing on a castle balcony under a red moon"
    },
    {
-    "photo": "media/w-raven-c1.jpg",
+    "photo": "img/w-raven-c1.jpg",
     "title": "reading an old book in a library at night"
+   },
+   {
+    "photo": "img/w-raven-c2.jpg",
+    "title": "dancing alone in a moonlit ballroom in a long gothic gown"
+   },
+   {
+    "photo": "img/w-raven-c3.jpg",
+    "title": "holding a red rose in a misty graveyard at night"
+   },
+   {
+    "photo": "img/w-raven-c4.jpg",
+    "title": "sitting by a fireplace with a glass, smirking"
+   },
+   {
+    "photo": "img/w-raven-c5.jpg",
+    "title": "walking through a modern city at night in a long black coat"
    }
   ]
  },
@@ -75,6 +107,26 @@ const BUILTIN = [
    {
     "photo": "img/w-hikari-c0.jpg",
     "title": "taking a selfie at a crepe shop holding a strawberry crepe"
+   },
+   {
+    "photo": "img/w-hikari-c1.jpg",
+    "title": "singing at a karaoke booth with a microphone and neon lights"
+   },
+   {
+    "photo": "img/w-hikari-c2.jpg",
+    "title": "shopping in a busy harajuku street holding shopping bags"
+   },
+   {
+    "photo": "img/w-hikari-c3.jpg",
+    "title": "at a summer festival in a yukata holding a goldfish bag"
+   },
+   {
+    "photo": "img/w-hikari-c4.jpg",
+    "title": "doing her makeup in front of a mirror with lights, winking"
+   },
+   {
+    "photo": "img/w-hikari-c5.jpg",
+    "title": "laughing at a photo booth making a heart with her hands"
    }
   ]
  },
@@ -100,8 +152,24 @@ const BUILTIN = [
     "title": "holding coffee in an elevator, slight smile"
    },
    {
-    "photo": "media/w-mira-c1.jpg",
+    "photo": "img/w-mira-c1.jpg",
     "title": "at a rooftop gala in an elegant long dress"
+   },
+   {
+    "photo": "img/w-mira-c2.jpg",
+    "title": "in a boardroom presenting with confidence"
+   },
+   {
+    "photo": "img/w-mira-c3.jpg",
+    "title": "in a luxury car at night looking out the window"
+   },
+   {
+    "photo": "img/w-mira-c4.jpg",
+    "title": "at home on a sofa in a silk pajama set with tea, relaxed smile"
+   },
+   {
+    "photo": "img/w-mira-c5.jpg",
+    "title": "on a balcony with city skyline at dawn holding coffee"
    }
   ]
  },
@@ -127,8 +195,24 @@ const BUILTIN = [
     "title": "walking by the sea at sunset"
    },
    {
-    "photo": "media/w-sara-c1.jpg",
+    "photo": "img/w-sara-c1.jpg",
     "title": "laughing at a picnic in a park"
+   },
+   {
+    "photo": "img/w-sara-c2.jpg",
+    "title": "writing in a journal in a library"
+   },
+   {
+    "photo": "img/w-sara-c3.jpg",
+    "title": "baking bread in a cozy kitchen, smiling"
+   },
+   {
+    "photo": "img/w-sara-c4.jpg",
+    "title": "wrapped in a blanket watching rain at a window"
+   },
+   {
+    "photo": "img/w-sara-c5.jpg",
+    "title": "holding sparklers on new year night, laughing"
    }
   ]
  },
@@ -154,8 +238,24 @@ const BUILTIN = [
     "title": "flying on a broom over a moonlit town"
    },
    {
-    "photo": "media/w-nyx-c1.jpg",
+    "photo": "img/w-nyx-c1.jpg",
     "title": "reading tarot cards by candlelight"
+   },
+   {
+    "photo": "img/w-nyx-c2.jpg",
+    "title": "stirring a glowing cauldron in a dark kitchen"
+   },
+   {
+    "photo": "img/w-nyx-c3.jpg",
+    "title": "with a black cat on her shoulder in a full moon field"
+   },
+   {
+    "photo": "img/w-nyx-c4.jpg",
+    "title": "casting magic with glowing teal runes around her hands"
+   },
+   {
+    "photo": "img/w-nyx-c5.jpg",
+    "title": "sitting on a roof reading a spellbook under stars"
    }
   ]
  },
@@ -181,8 +281,24 @@ const BUILTIN = [
     "title": "standing on a mountain top with a backpack at sunrise"
    },
    {
-    "photo": "media/w-hana-c1.jpg",
+    "photo": "img/w-hana-c1.jpg",
     "title": "eating street food at a night market"
+   },
+   {
+    "photo": "img/w-hana-c2.jpg",
+    "title": "camping by a lake at night with a lantern"
+   },
+   {
+    "photo": "img/w-hana-c3.jpg",
+    "title": "taking a photo with a vintage camera in a tokyo street"
+   },
+   {
+    "photo": "img/w-hana-c4.jpg",
+    "title": "sitting in a hot air balloon basket at sunrise"
+   },
+   {
+    "photo": "img/w-hana-c5.jpg",
+    "title": "drinking tea in a temple garden in a long cardigan"
    }
   ]
  },
@@ -208,8 +324,24 @@ const BUILTIN = [
     "title": "wearing a hoodie and mask in a convenience store at night"
    },
    {
-    "photo": "media/w-luna-c1.jpg",
+    "photo": "img/w-luna-c1.jpg",
     "title": "sitting on a rooftop singing with a guitar"
+   },
+   {
+    "photo": "img/w-luna-c2.jpg",
+    "title": "practicing dance in a mirror studio in a hoodie"
+   },
+   {
+    "photo": "img/w-luna-c3.jpg",
+    "title": "signing autographs with a big smile"
+   },
+   {
+    "photo": "img/w-luna-c4.jpg",
+    "title": "sitting backstage in a sparkly long sleeve stage outfit, tired"
+   },
+   {
+    "photo": "img/w-luna-c5.jpg",
+    "title": "holding a microphone on a stage with confetti"
    }
   ]
  },
@@ -235,8 +367,24 @@ const BUILTIN = [
     "title": "sitting by a campfire at night sharpening an arrow"
    },
    {
-    "photo": "media/w-elara-c1.jpg",
+    "photo": "img/w-elara-c1.jpg",
     "title": "riding a white horse across a meadow"
+   },
+   {
+    "photo": "img/w-elara-c2.jpg",
+    "title": "drawing her bow at dawn in a misty forest"
+   },
+   {
+    "photo": "img/w-elara-c3.jpg",
+    "title": "swimming in a waterfall lagoon, wearing a modest elven tunic, waist deep"
+   },
+   {
+    "photo": "img/w-elara-c4.jpg",
+    "title": "sitting on a tree branch watching the stars"
+   },
+   {
+    "photo": "img/w-elara-c5.jpg",
+    "title": "standing in an elven city with glowing trees"
    }
   ]
  },
@@ -262,8 +410,24 @@ const BUILTIN = [
     "title": "eating ice cream on a bench, looking away embarrassed"
    },
    {
-    "photo": "media/w-aiko-c1.jpg",
+    "photo": "img/w-aiko-c1.jpg",
     "title": "holding an umbrella over someone in the rain, annoyed face"
+   },
+   {
+    "photo": "img/w-aiko-c2.jpg",
+    "title": "studying in a library, looking up annoyed but blushing"
+   },
+   {
+    "photo": "img/w-aiko-c3.jpg",
+    "title": "at a festival holding a cotton candy, avoiding eye contact"
+   },
+   {
+    "photo": "img/w-aiko-c4.jpg",
+    "title": "giving a chocolate box while looking away, blushing hard"
+   },
+   {
+    "photo": "img/w-aiko-c5.jpg",
+    "title": "sleeping on a desk in the classroom at sunset"
    }
   ]
  },
@@ -289,8 +453,24 @@ const BUILTIN = [
     "title": "drinking espresso at an italian cafe terrace"
    },
    {
-    "photo": "media/w-clara-c1.jpg",
+    "photo": "img/w-clara-c1.jpg",
     "title": "walking under string lights in a piazza at night"
+   },
+   {
+    "photo": "img/w-clara-c2.jpg",
+    "title": "writing italian words on a chalkboard, smiling over her shoulder"
+   },
+   {
+    "photo": "img/w-clara-c3.jpg",
+    "title": "reading poetry in an armchair with glasses"
+   },
+   {
+    "photo": "img/w-clara-c4.jpg",
+    "title": "cooking pasta in a warm kitchen"
+   },
+   {
+    "photo": "img/w-clara-c5.jpg",
+    "title": "walking along a venetian canal in a long coat"
    }
   ]
  },
@@ -316,8 +496,24 @@ const BUILTIN = [
     "title": "watering flowers in a garden at sunset"
    },
    {
-    "photo": "media/w-maddie-c1.jpg",
+    "photo": "img/w-maddie-c1.jpg",
     "title": "holding a tray of cookies in a kitchen"
+   },
+   {
+    "photo": "img/w-maddie-c2.jpg",
+    "title": "planting flowers in a garden in denim overalls"
+   },
+   {
+    "photo": "img/w-maddie-c3.jpg",
+    "title": "sitting on a porch swing with lemonade"
+   },
+   {
+    "photo": "img/w-maddie-c4.jpg",
+    "title": "decorating a cake in a kitchen, laughing"
+   },
+   {
+    "photo": "img/w-maddie-c5.jpg",
+    "title": "stargazing on a lawn on a blanket in a hoodie"
    }
   ]
  },
@@ -343,8 +539,24 @@ const BUILTIN = [
     "title": "eating pizza on the floor at night with fairy lights"
    },
    {
-    "photo": "media/w-jade-c1.jpg",
+    "photo": "img/w-jade-c1.jpg",
     "title": "leaning on a balcony railing at sunset"
+   },
+   {
+    "photo": "img/w-jade-c2.jpg",
+    "title": "playing guitar on a rooftop at night"
+   },
+   {
+    "photo": "img/w-jade-c3.jpg",
+    "title": "painting her nails black on a sofa, smirking"
+   },
+   {
+    "photo": "img/w-jade-c4.jpg",
+    "title": "in a record store holding a vinyl"
+   },
+   {
+    "photo": "img/w-jade-c5.jpg",
+    "title": "sleeping on a sofa with headphones and a blanket"
    }
   ]
  },
@@ -370,8 +582,24 @@ const BUILTIN = [
     "title": "holding a heart shaped bento box, blushing"
    },
    {
-    "photo": "media/w-mei-c1.jpg",
+    "photo": "img/w-mei-c1.jpg",
     "title": "standing in the rain under a red umbrella, smiling"
+   },
+   {
+    "photo": "img/w-mei-c2.jpg",
+    "title": "writing a love letter at a desk with a candle"
+   },
+   {
+    "photo": "img/w-mei-c3.jpg",
+    "title": "sitting on a swing at night, sweet smile"
+   },
+   {
+    "photo": "img/w-mei-c4.jpg",
+    "title": "cooking in a kitchen in an apron, smiling too sweetly"
+   },
+   {
+    "photo": "img/w-mei-c5.jpg",
+    "title": "hugging a teddy bear in a bedroom full of photos"
    }
   ]
  },
@@ -395,6 +623,26 @@ const BUILTIN = [
    {
     "photo": "img/w-zoe-c0.jpg",
     "title": "laughing with a controller on a bed"
+   },
+   {
+    "photo": "img/w-zoe-c1.jpg",
+    "title": "eating ramen at night in a convenience store"
+   },
+   {
+    "photo": "img/w-zoe-c2.jpg",
+    "title": "celebrating a win with arms up in a gaming chair"
+   },
+   {
+    "photo": "img/w-zoe-c3.jpg",
+    "title": "cosplaying a knight in full armor at a convention"
+   },
+   {
+    "photo": "img/w-zoe-c4.jpg",
+    "title": "at an arcade playing a racing game, laughing"
+   },
+   {
+    "photo": "img/w-zoe-c5.jpg",
+    "title": "sleeping on a keyboard with a can of energy drink"
    }
   ]
  },
@@ -418,6 +666,26 @@ const BUILTIN = [
    {
     "photo": "img/w-valentina-c0.jpg",
     "title": "stepping out of a black car at night in the rain"
+   },
+   {
+    "photo": "img/w-valentina-c1.jpg",
+    "title": "on a yacht deck at sunset in an elegant long dress"
+   },
+   {
+    "photo": "img/w-valentina-c2.jpg",
+    "title": "at a casino table holding cards, confident smile"
+   },
+   {
+    "photo": "img/w-valentina-c3.jpg",
+    "title": "on a rooftop at night in a long red dress and coat"
+   },
+   {
+    "photo": "img/w-valentina-c4.jpg",
+    "title": "playing piano in a dark mansion"
+   },
+   {
+    "photo": "img/w-valentina-c5.jpg",
+    "title": "in a vineyard in tuscany at sunset in an elegant dress"
    }
   ]
  },
@@ -441,6 +709,26 @@ const BUILTIN = [
    {
     "photo": "img/w-kira-c0.jpg",
     "title": "sitting in cherry blossoms eating sweets"
+   },
+   {
+    "photo": "img/w-kira-c1.jpg",
+    "title": "surrounded by blue fox fire in a misty forest"
+   },
+   {
+    "photo": "img/w-kira-c2.jpg",
+    "title": "her fox tail glowing with nine tails behind her at night"
+   },
+   {
+    "photo": "img/w-kira-c3.jpg",
+    "title": "eating dango at a tea house"
+   },
+   {
+    "photo": "img/w-kira-c4.jpg",
+    "title": "in a modern city wearing a hoodie, fox ears peeking out"
+   },
+   {
+    "photo": "img/w-kira-c5.jpg",
+    "title": "sleeping curled up on a shrine porch in the sun"
    }
   ]
  },
@@ -464,6 +752,26 @@ const BUILTIN = [
    {
     "photo": "img/w-bella-c0.jpg",
     "title": "jogging on a beach boardwalk at sunrise"
+   },
+   {
+    "photo": "img/w-bella-c1.jpg",
+    "title": "drinking a smoothie in a cafe after training"
+   },
+   {
+    "photo": "img/w-bella-c2.jpg",
+    "title": "doing yoga on a mat at sunrise on a beach in a long sleeve top and leggings"
+   },
+   {
+    "photo": "img/w-bella-c3.jpg",
+    "title": "boxing training with gloves in a gym"
+   },
+   {
+    "photo": "img/w-bella-c4.jpg",
+    "title": "hiking on a mountain trail"
+   },
+   {
+    "photo": "img/w-bella-c5.jpg",
+    "title": "cooking a healthy meal in a bright kitchen"
    }
   ]
  },
@@ -487,6 +795,26 @@ const BUILTIN = [
    {
     "photo": "img/w-lilith-c0.jpg",
     "title": "on a gothic balcony with spread wings under a red moon"
+   },
+   {
+    "photo": "img/w-lilith-c1.jpg",
+    "title": "eating ice cream in a modern city at night, curious"
+   },
+   {
+    "photo": "img/w-lilith-c2.jpg",
+    "title": "sitting on a crescent moon above clouds"
+   },
+   {
+    "photo": "img/w-lilith-c3.jpg",
+    "title": "trying on a modern hoodie in a clothing store, curious"
+   },
+   {
+    "photo": "img/w-lilith-c4.jpg",
+    "title": "reading a human magazine on a sofa, confused"
+   },
+   {
+    "photo": "img/w-lilith-c5.jpg",
+    "title": "standing in a field of purple flowers at dusk"
    }
   ]
  },
@@ -510,6 +838,26 @@ const BUILTIN = [
    {
     "photo": "img/w-nour-c0.jpg",
     "title": "holding coffee on a rooftop at sunset in a city"
+   },
+   {
+    "photo": "img/w-nour-c1.jpg",
+    "title": "walking in an old stone street with lights"
+   },
+   {
+    "photo": "img/w-nour-c2.jpg",
+    "title": "drinking arabic coffee in an old cafe"
+   },
+   {
+    "photo": "img/w-nour-c3.jpg",
+    "title": "at the amman citadel at sunset"
+   },
+   {
+    "photo": "img/w-nour-c4.jpg",
+    "title": "studying at a desk with notebooks and a lamp at night"
+   },
+   {
+    "photo": "img/w-nour-c5.jpg",
+    "title": "eating knafeh at a sweet shop, laughing"
    }
   ]
  }
