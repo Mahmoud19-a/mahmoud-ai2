@@ -372,6 +372,10 @@ const BUILTIN = [
    {
     "photo": "media/w-mei-c0.jpg",
     "title": "holding a heart shaped bento box, blushing"
+   },
+   {
+    "photo": "media/w-mei-c1.jpg",
+    "title": "standing in the rain under a red umbrella, smiling"
    }
   ]
  },
