@@ -329,7 +329,12 @@ const BUILTIN = [
   "seed": 2120,
   "style": "real",
   "photo": "media/w-jade.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-jade-c0.jpg",
+    "title": "eating pizza on the floor at night with fairy lights"
+   }
+  ]
  },
  {
   "id": "w-mei",
