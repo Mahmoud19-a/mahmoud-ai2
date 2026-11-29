@@ -43,7 +43,7 @@ const BUILTIN = [
   "look": "young woman with long straight silver white hair, crimson red eyes, elegant black gothic dress with high collar, pale skin",
   "seed": 2103,
   "style": "anime",
-  "photo": "media/w-raven.jpg",
+  "photo": "img/w-raven.jpg",
   "cards": [
    {
     "photo": "media/w-raven-c0.jpg",
@@ -70,7 +70,7 @@ const BUILTIN = [
   "look": "girl with short pastel pink hair with a small star clip, big violet eyes, oversized white hoodie",
   "seed": 2105,
   "style": "anime",
-  "photo": "media/w-yume.jpg",
+  "photo": "img/w-yume.jpg",
   "cards": [
    {
     "photo": "media/w-yume-c0.jpg",
@@ -97,7 +97,7 @@ const BUILTIN = [
   "look": "29 year old woman, sleek black hair in a low bun, dark brown eyes, red lipstick, tailored black blazer",
   "seed": 2107,
   "style": "real",
-  "photo": "media/w-mira.jpg",
+  "photo": "img/w-mira.jpg",
   "cards": [
    {
     "photo": "media/w-mira-c0.jpg",
@@ -124,7 +124,7 @@ const BUILTIN = [
   "look": "27 year old woman, curly dark hair, warm brown skin, brown eyes, round glasses, mustard cardigan",
   "seed": 2109,
   "style": "real",
-  "photo": "media/w-sara.jpg",
+  "photo": "img/w-sara.jpg",
   "cards": [
    {
     "photo": "media/w-sara-c0.jpg",
@@ -151,7 +151,7 @@ const BUILTIN = [
   "look": "young woman with long dark purple hair, glowing teal eyes, dark purple witch hat and hooded robe with stars",
   "seed": 2110,
   "style": "fantasy",
-  "photo": "media/w-nyx.jpg",
+  "photo": "img/w-nyx.jpg",
   "cards": [
    {
     "photo": "media/w-nyx-c0.jpg",
@@ -178,7 +178,7 @@ const BUILTIN = [
   "look": "24 year old woman, long straight black hair, dark brown eyes, light tan skin, beige bucket hat, olive jacket",
   "seed": 2112,
   "style": "real",
-  "photo": "media/w-hana.jpg",
+  "photo": "img/w-hana.jpg",
   "cards": [
    {
     "photo": "media/w-hana-c0.jpg",
@@ -205,7 +205,7 @@ const BUILTIN = [
   "look": "girl with long twin tails of light blue hair, bright blue eyes, sparkly white and blue idol stage outfit with long sleeves",
   "seed": 2114,
   "style": "anime",
-  "photo": "media/w-luna.jpg",
+  "photo": "img/w-luna.jpg",
   "cards": [
    {
     "photo": "media/w-luna-c0.jpg",
@@ -232,7 +232,7 @@ const BUILTIN = [
   "look": "elf woman with long golden hair, pointed ears, green eyes, green and silver elven armor with a hooded cloak, holding a bow",
   "seed": 2115,
   "style": "fantasy",
-  "photo": "media/w-elara.jpg",
+  "photo": "img/w-elara.jpg",
   "cards": [
    {
     "photo": "media/w-elara-c0.jpg",
@@ -259,7 +259,7 @@ const BUILTIN = [
   "look": "young woman with long orange hair in twin tails with black ribbons, sharp amber eyes, blushing, navy blazer and red tie, crossed arms",
   "seed": 2117,
   "style": "anime",
-  "photo": "media/w-aiko.jpg",
+  "photo": "img/w-aiko.jpg",
   "cards": [
    {
     "photo": "media/w-aiko-c0.jpg",
@@ -286,7 +286,7 @@ const BUILTIN = [
   "look": "32 year old woman, long dark auburn hair, green eyes, elegant thin glasses, cream blouse and grey cardigan",
   "seed": 2118,
   "style": "real",
-  "photo": "media/w-clara.jpg",
+  "photo": "img/w-clara.jpg",
   "cards": [
    {
     "photo": "media/w-clara-c0.jpg",
@@ -313,7 +313,7 @@ const BUILTIN = [
   "look": "23 year old woman, blonde hair in a messy ponytail, blue eyes, light freckles, oversized denim shirt",
   "seed": 2119,
   "style": "real",
-  "photo": "media/w-maddie.jpg",
+  "photo": "img/w-maddie.jpg",
   "cards": [
    {
     "photo": "media/w-maddie-c0.jpg",
