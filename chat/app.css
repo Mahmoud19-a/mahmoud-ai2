@@ -286,3 +286,5 @@ label.l small { font-weight: 400; color: var(--muted); margin-left: 6px; }
 .mdots i.on { width: 20px; background: var(--gold); }
 .mchat { position: absolute; z-index: 3; left: 18px; right: 18px; width: auto; bottom: calc(var(--bot) + 20px); }
 .cards3 { grid-template-columns: repeat(3, 1fr); }
+
+.spin.xs { width: 14px; height: 14px; border-width: 2px; display: inline-block; }

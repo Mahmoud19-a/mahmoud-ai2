@@ -10,7 +10,7 @@ const CARD_AT = [5, 15, 30, 50, 80, 120]; // messages you send to unlock each co
 function freshState() {
   return {
     onboarded: false, me: { name: '', gender: '', age: '' },
-    settings: { apiKey: '', model: DEFAULT_MODEL, autoVoice: false, pings: true, spicy: false },
+    settings: { apiKey: '', model: DEFAULT_MODEL, autoVoice: false, pings: true, spicy: false, voiceMode: 'ai', aiVoice: '', voiceModel: 'openai/gpt-4o-audio-preview' },
     custom: [], follows: [], likes: [], chats: {}, seen: [],
   };
 }
@@ -36,37 +36,119 @@ function getChat(c) {
   return ch;
 }
 
-/* ---------- voice (iOS system voices) ---------- */
+/* ---------- voice ----------
+   "ai": a natural voice from the user's OpenRouter key (gpt-4o audio voices).
+   "phone": the best installed iPhone voice (Premium / Enhanced voices first). AI falls back to phone on any error. */
+const AI_VOICES = ['shimmer', 'coral', 'sage', 'ballad'];
+const VOICE_STYLE = {
+  anime: 'a cute, youthful, bright and playful young woman, like an anime heroine',
+  real: 'a natural, warm, young woman in her twenties, casual and intimate, like a voice message to someone she likes',
+  fantasy: 'an enchanting, expressive young woman, slightly mysterious',
+};
 const Voice = {
-  speaking: null,
+  speaking: null, loading: null, audio: null, cache: {},
+  clean(text) { return text.replace(/\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}☀-➿❤️]/gu, '').replace(/\s+/g, ' ').trim(); },
+  aiVoice(c) { return c.aiVoice || S.settings.aiVoice || AI_VOICES[hashN(c.id) % 3]; },
   pick(c) {
     const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
     const en = vs.filter((v) => /^en/i.test(v.lang));
     if (c.voice) { const v = vs.find((x) => x.name === c.voice); if (v) return v; }
-    const fem = /samantha|karen|moira|tessa|victoria|fiona|serena|zoe|ava|allison|susan|female|nicky|kate/i;
+    const fem = /ava|zoe|samantha|allison|susan|nicky|karen|moira|tessa|victoria|fiona|serena|kate|evie|stephanie|female|siri.*(voice ?[24])/i;
     const mal = /daniel|alex|fred|aaron|arthur|oliver|tom|rishi|gordon|male|evan|nathan/i;
-    const pool = en.filter((v) => (c.gender === 'male' ? mal : fem).test(v.name));
-    const list = pool.length ? pool : en.length ? en : vs;
-    return list.length ? list[hashN(c.id) % list.length] : null;
+    const female = c.gender !== 'male';
+    const pool = en.filter((v) => (female ? fem : mal).test(v.name) && !(female && mal.test(v.name)));
+    const quality = (v) => (/premium/i.test(v.name + v.voiceURI) ? 3 : /enhanced/i.test(v.name + v.voiceURI) ? 2 : 1);
+    const best = (pool.length ? pool : en).slice().sort((a, b) => quality(b) - quality(a));
+    if (!best.length) return vs[0] || null;
+    const top = best.filter((v) => quality(v) === quality(best[0]));
+    return top[hashN(c.id) % top.length];
   },
-  speak(text, c, id) {
+  bestPhoneVoiceName() { const v = this.pick({ id: 'x', gender: 'female' }); return v ? v.name : 'none'; },
+  stop() {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (this.audio) { this.audio.pause(); this.audio = null; }
+    this.speaking = null; this.loading = null;
+  },
+  async speak(text, c, id) {
+    const wasMe = this.speaking === id || this.loading === id;
+    this.stop(); refreshTools();
+    if (wasMe) return;
+    const clean = this.clean(text); if (!clean) return;
+    if (S.settings.voiceMode === 'ai' && S.settings.apiKey) {
+      this.loading = id; refreshTools();
+      try {
+        const url = this.cache[id + this.aiVoice(c)] || (this.cache[id + this.aiVoice(c)] = await aiSpeech(clean, c, this.aiVoice(c)));
+        if (this.loading !== id) return; // cancelled meanwhile
+        this.loading = null; this.speaking = id;
+        const a = new Audio(url); this.audio = a;
+        a.onended = a.onerror = () => { if (this.speaking === id) { this.speaking = null; this.audio = null; refreshTools(); } };
+        refreshTools(); await a.play();
+        return;
+      } catch (e) {
+        console.warn('AI voice failed', e);
+        if (this.loading !== id && this.speaking !== id) return;
+        this.loading = null; this.speaking = null;
+        if (!Voice.warned) { Voice.warned = true; toast('AI voice did not work (' + String(e.message || e).slice(0, 80) + '). Using the iPhone voice.', 5000); }
+      }
+    }
+    this.phone(clean, c, id);
+  },
+  phone(clean, c, id) {
     if (!window.speechSynthesis) { toast('Voice is not available here'); return; }
-    speechSynthesis.cancel();
-    if (this.speaking === id) { this.speaking = null; refreshTools(); return; }
-    const clean = text.replace(/\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').trim();
-    if (!clean) return;
     const u = new SpeechSynthesisUtterance(clean);
     const v = this.pick(c); if (v) { u.voice = v; u.lang = v.lang; }
-    if (/[؀-ۿ]/.test(clean)) u.lang = 'ar-SA';
-    u.pitch = c.pitch || (c.gender === 'male' ? 0.85 : c.style === 'anime' ? 1.25 : 1.08);
+    if (/[؀-ۿ]/.test(clean)) { u.lang = 'ar-SA'; u.voice = (speechSynthesis.getVoices().find((x) => /^ar/i.test(x.lang)) || null); }
+    u.pitch = c.pitch || (c.gender === 'male' ? 0.85 : c.style === 'anime' ? 1.2 : 1.05);
     u.rate = 1.0;
     u.onend = u.onerror = () => { if (this.speaking === id) { this.speaking = null; refreshTools(); } };
     this.speaking = id; refreshTools();
     speechSynthesis.speak(u);
   },
-  stop() { if (window.speechSynthesis) speechSynthesis.cancel(); this.speaking = null; },
 };
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
+if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+
+/* Ask OpenRouter for spoken audio (gpt-4o audio). Streams PCM16 at 24 kHz; we wrap it in a WAV file. */
+async function aiSpeech(text, c, voice) {
+  const s = S.settings;
+  const body = JSON.stringify({
+    model: s.voiceModel || 'openai/gpt-4o-audio-preview',
+    modalities: ['text', 'audio'], audio: { voice, format: 'pcm16' }, stream: true,
+    messages: [
+      { role: 'system', content: `You are a voice actress playing ${c.name}: ${VOICE_STYLE[c.style] || VOICE_STYLE.real}. Read the user's line aloud exactly as written, with natural emotion, breathing, pauses and intonation that fit the words (teasing, shy, happy, sad…). Say only the line. Never add words, never answer it, never describe it.` },
+      { role: 'user', content: text },
+    ],
+  });
+  const r = await httpPost('https://openrouter.ai/api/v1/chat/completions',
+    { Authorization: 'Bearer ' + s.apiKey, 'Content-Type': 'application/json', 'X-Title': 'Wanas' }, body);
+  if (r.status !== 200) {
+    let m = r.text; try { const j = JSON.parse(r.text); m = (j.error && (j.error.message || j.error)) || m; } catch (e) { /* SSE or text */ }
+    throw new Error(`HTTP ${r.status}: ${String(m).slice(0, 120)}`);
+  }
+  const parts = []; let full = null;
+  for (const line of r.text.split('\n')) {
+    const l = line.trim(); if (!l.startsWith('data:')) continue;
+    const d = l.slice(5).trim(); if (!d || d === '[DONE]') continue;
+    let j; try { j = JSON.parse(d); } catch (e) { continue; }
+    if (j.error) throw new Error(j.error.message || 'stream error');
+    const ch = j.choices && j.choices[0];
+    const a = ch && ((ch.delta && ch.delta.audio) || (ch.message && ch.message.audio));
+    if (a && a.data) parts.push(a.data);
+  }
+  if (!parts.length) { // maybe a non-streamed JSON reply
+    try { const j = JSON.parse(r.text); const a = j.choices[0].message.audio; if (a && a.data) full = a.data; } catch (e) { /* none */ }
+    if (!full) throw new Error('no audio in reply');
+    return 'data:audio/wav;base64,' + full;
+  }
+  const chunks = parts.map((b) => Uint8Array.from(atob(b), (x) => x.charCodeAt(0)));
+  const len = chunks.reduce((n, a) => n + a.length, 0);
+  const wav = new Uint8Array(44 + len), dv = new DataView(wav.buffer);
+  const str = (o, t) => [...t].forEach((ch, i) => dv.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); dv.setUint32(4, 36 + len, true); str(8, 'WAVE'); str(12, 'fmt '); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 24000, true); dv.setUint32(28, 48000, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, len, true);
+  let o = 44; chunks.forEach((a) => { wav.set(a, o); o += a.length; });
+  return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+}
 
 /* ---------- navigation ---------- */
 const App = { tab: 'home', stack: [], feedMode: 'foryou', discCat: 'All', meSeg: 'created', q: '', form: null };
@@ -417,7 +499,7 @@ function drawMsgs(scroll) {
     if (m.role === 'me') return `<div class="m me" data-mi="${i}"><div class="b">${fmt(m.text)}</div></div>`;
     const n = m.alts.length, last = i === lastAi && !CH.busy;
     return `<div class="m ai" data-mi="${i}">${i === 0 ? `<div class="mname">${esc(c.name)}</div>` : ''}<div class="b">${fmt(msgText(m))}</div>
-      <div class="tools"><button data-say="${i}" class="${Voice.speaking === m.id ? 'on' : ''}">${icon(Voice.speaking === m.id ? 'pause' : 'volume-2', 16)}</button>
+      <div class="tools"><button data-say="${i}" class="${Voice.speaking === m.id || Voice.loading === m.id ? 'on' : ''}">${Voice.loading === m.id ? '<span class="spin xs"></span>' : icon(Voice.speaking === m.id ? 'pause' : 'volume-2', 16)}</button>
       ${last && i > 0 ? `${n > 1 ? `<button data-alt="-1">${icon('chevron-left', 16)}</button><span>${(m.alt || 0) + 1}/${n}</span><button data-alt="1">${icon('chevron-right', 16)}</button>` : ''}
         <button data-regen>${icon('refresh-cw', 15)}</button>` : ''}
       ${last && i > 0 ? `<button data-rate="up" class="${m.rate === 'up' ? 'on' : ''}">${icon('thumbs-up', 15)}</button><button data-rate="down" class="${m.rate === 'down' ? 'on' : ''}">${icon('thumbs-down', 15)}</button>` : ''}</div></div>`;
@@ -621,6 +703,12 @@ V.settings = () => {
     <p class="hint">Get one at openrouter.ai → Keys. It is stored only on this phone.</p>
     <label class="l">AI model</label><input class="field" id="sModel" value="${esc(s.model)}" autocapitalize="off" spellcheck="false">
     <div class="chips" style="margin-top:8px">${MODEL_SUGGESTIONS.map((m) => `<button class="chip ${s.model === m ? 'on' : ''}" data-m="${m}">${m.split('/')[1]}</button>`).join('')}</div>
+    <label class="l">${icon('volume-2', 16)} Voice</label>
+    <div class="chips"><button class="chip ${s.voiceMode === 'ai' ? 'on' : ''}" data-vm="ai">✨ AI voice (most natural)</button><button class="chip ${s.voiceMode !== 'ai' ? 'on' : ''}" data-vm="phone">iPhone voice (free)</button></div>
+    ${s.voiceMode === 'ai' ? `<div class="chips" style="margin-top:10px">${['', ...AI_VOICES].map((v) => `<button class="chip ${s.aiVoice === v ? 'on' : ''}" data-av="${v}">${v ? v[0].toUpperCase() + v.slice(1) : 'Auto (each girl her own)'}</button>`).join('')}</div>
+      <p class="hint">Real AI girl voices from your OpenRouter key (about 1–2 cents per message read aloud). If it fails, the iPhone voice is used.</p>`
+    : `<p class="hint">Best iPhone voice found: <b>${esc(Voice.bestPhoneVoiceName())}</b>. For a much more natural girl voice, download a Premium voice: iPhone Settings → Accessibility → Spoken Content → Voices → English → <b>Ava (Premium)</b> or <b>Zoe (Premium)</b>.</p>`}
+    <button class="btn sm dark" id="vTest" style="margin-top:10px">${icon('play', 16)} Test voice</button>
     <div class="list" style="margin:18px -16px 0">
       <div class="li">${icon('volume-2', 20)}<span>Read replies aloud</span><button class="switch ${s.autoVoice ? 'on' : ''}" data-sw="autoVoice"></button></div>
       ${S.me.age === '14-17' ? '' : `<div class="li">${icon('flame', 20)}<span>Spicy mode 🌶 <small class="muted" style="display:block;font-size:12px">18+ · max flirting, kisses and romance 🔥 (not explicit)</small></span><button class="switch ${s.spicy ? 'on' : ''}" id="spicy"></button></div>`}
@@ -637,6 +725,9 @@ A.settings = () => {
   $$('[data-sg]').forEach((b) => (b.onclick = () => { keep(); S.me.gender = b.dataset.sg; save(); render(); }));
   $$('[data-sa]').forEach((b) => (b.onclick = () => { keep(); S.me.age = b.dataset.sa; if (S.me.age === '14-17') s.spicy = false; save(); render(); }));
   $$('[data-sw]').forEach((b) => (b.onclick = () => { s[b.dataset.sw] = !s[b.dataset.sw]; b.classList.toggle('on', s[b.dataset.sw]); save(); }));
+  $$('[data-vm]').forEach((b) => (b.onclick = () => { keep(); s.voiceMode = b.dataset.vm; save(); render(); }));
+  $$('[data-av]').forEach((b) => (b.onclick = () => { keep(); s.aiVoice = b.dataset.av; save(); render(); }));
+  $('#vTest').onclick = () => { keep(); const c = BUILTIN[0]; Voice.speak("Hey you! I missed you today. *smiles* Tell me everything, okay?", c, 'vtest'); };
   const sp = $('#spicy'); if (sp) sp.onclick = () => {
     if (!s.spicy && !confirm('Spicy mode is for adults only. Are you 18 or older?')) return;
     s.spicy = !s.spicy; sp.classList.toggle('on', s.spicy); save();
