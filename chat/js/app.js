@@ -5,7 +5,7 @@
 let S = null;
 const saveSoon = debounce(() => Store.set('state', S), 400);
 const save = () => saveSoon();
-const CARD_AT = [5, 15, 30]; // messages you send to unlock each collectible card
+const CARD_AT = [5, 15, 30, 50, 80, 120]; // messages you send to unlock each collectible card
 
 function freshState() {
   return {
@@ -339,7 +339,7 @@ V.profile = ({ id }) => {
         <button class="btn dark" style="width:56px;flex:none;${liked ? 'color:var(--like)' : ''}" data-like="${c.id}">${icon('heart', 22)}</button></div>
       <div class="box"><h4>Intro</h4>${esc(c.intro)}</div>
       <div class="box"><h4>Greeting <button data-voice="${c.id}" class="gold">${icon('volume-2', 18)}</button></h4>${fmt(c.greeting)}</div>
-      ${cards.length ? `<div class="box"><h4>Cards <span>${Math.min(cards.length, CARD_AT.filter((n) => sent >= n).length)}/${cards.length}</span></h4>
+      ${cards.length ? `<div class="box"><h4>Cards <button class="gold" data-moments="${c.id}">View all ›</button></h4><h4 style="margin-top:-4px"><span></span><span>${Math.min(cards.length, CARD_AT.filter((n) => sent >= n).length)}/${cards.length}</span></h4>
         <div class="cards3">${cards.map((k, i) => { const open = sent >= CARD_AT[i];
           return `<button class="gcard ${open ? '' : 'lock'}" data-card="${i}"><img src="${k.photo}" alt="">${open ? '' : `<span class="lk">${icon('lock', 18)}Send ${CARD_AT[i]} messages</span>`}</button>`; }).join('')}</div>
         ${next ? `<div class="prog"><div style="width:${Math.round(sent / next * 100)}%"></div></div><p class="hint">${next - sent} more messages to unlock the next card</p>` : '<p class="hint">All cards collected 🎉</p>'}</div>` : ''}
@@ -352,7 +352,8 @@ A.profile = ({ id }) => {
   $('[data-pfollow]').onclick = () => { const i = S.follows.indexOf(id); if (i >= 0) S.follows.splice(i, 1); else S.follows.push(id); save(); render(); };
   $('[data-like]').onclick = () => { const i = S.likes.indexOf(id); if (i >= 0) S.likes.splice(i, 1); else S.likes.push(id); save(); render(); };
   $$('[data-card]').forEach((b) => (b.onclick = () => { const i = +b.dataset.card;
-    if (userMsgs(id) >= CARD_AT[i]) showCard(c, i, false); else toast(`Chat more with ${c.name} to unlock this card`); }));
+    if (userMsgs(id) >= CARD_AT[i]) go('moments', { id, start: i }); else toast(`Chat more with ${c.name} to unlock this card`); }));
+  $$('[data-moments]').forEach((b) => (b.onclick = () => go('moments', { id })));
   $('#pmore').onclick = () => opts(c.name, [
     ...(c.custom ? [{ icon: 'pencil', label: 'Edit character', run: () => go('create', { edit: c.id }) },
       { icon: 'trash-2', label: 'Delete character', red: true, run: () => { if (!confirm(`Delete ${c.name}?`)) return; S.custom = S.custom.filter((x) => x.id !== c.id); delete S.chats[c.id]; save(); App.feedOrder = null; App.stack = []; render(); } }] : []),
@@ -365,6 +366,21 @@ function showCard(c, i, isNew) {
     <p class="muted" style="margin:0 0 16px">${esc(c.name)} · ${esc(k.title)}</p><button class="btn" id="cardOk">${isNew ? 'Keep chatting' : 'Close'}</button></div>`,
     (box) => ($('#cardOk', box).onclick = closeSheet));
 }
+
+/* Moments: swipe through a character's collected cards */
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+V.moments = ({ id }) => {
+  const c = charById(id), sent = userMsgs(id), cards = c.cards || [];
+  const got = cards.filter((k, i) => sent >= CARD_AT[i]).length;
+  return `<div class="screen" style="background:#000"><div class="bar mbar"><button class="ib glass" data-back>${icon('chevron-left', 26)}</button>
+    <h2>${esc(c.name)} · Moments</h2><span class="mcount">${got}/${cards.length}</span></div>
+    <div class="mtrack" id="mtrack">${cards.map((k, i) => { const open = sent >= CARD_AT[i];
+      return `<section class="mslide ${open ? '' : 'lock'}"><div class="mimg" style="background-image:url('${k.photo}')"></div>
+        <div class="mcap">${open ? `<b>${esc(c.name)}</b><span>${esc(cap(k.title))}</span>` : `${icon('lock', 22)}<b>Locked moment</b><span>Send ${CARD_AT[i] - sent} more messages to ${esc(c.name)} to unlock</span>`}
+        <div class="mdots">${cards.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div></div></section>`; }).join('')}</div>
+    <button class="btn mchat" data-chat="${c.id}">${icon('message-circle', 20)} Chat with ${esc(c.name)}</button></div>`;
+};
+A.moments = ({ start }) => { const t = $('#mtrack'); if (start) t.scrollLeft = start * t.clientWidth; };
 
 /* Chat */
 V.chat = ({ id }) => {
@@ -471,7 +487,7 @@ function chatMenu() {
   opts(c.name, [
     { icon: 'user', label: 'View profile', run: () => go('profile', { id: c.id }) },
     { icon: 'brain', label: `Memories (${(ch.memory || []).length})`, run: () => memories() },
-    { icon: 'layers', label: 'Cards', run: () => go('profile', { id: c.id }) },
+    { icon: 'layers', label: 'Moments & cards', run: () => go('moments', { id: c.id }) },
     { icon: 'volume-2', label: 'Read replies aloud', sw: S.settings.autoVoice, run: (b) => { S.settings.autoVoice = !S.settings.autoVoice; save(); $('.switch', b).classList.toggle('on', S.settings.autoVoice); } },
     ...(S.me.age === '14-17' ? [] : [{ icon: 'flame', label: 'Spicy mode 🌶', sw: S.settings.spicy, run: (b) => {
       if (!S.settings.spicy && !confirm('Spicy mode is for adults only. Are you 18 or older?')) return;
