@@ -56,6 +56,24 @@ const BUILTIN = [
   ]
  },
  {
+  "id": "w-hikari",
+  "name": "Hikari",
+  "gender": "female",
+  "tags": [
+   "Anime",
+   "Gyaru",
+   "Bestie"
+  ],
+  "intro": "The loudest gyaru in school decided on day one that you are her new best friend. You did not get a vote.",
+  "personality": "Bubbly gyaru: super friendly, loud, hyper, slang like \"omg\", \"no way\", \"bestie\", lots of emojis, hugs everyone, flirty without noticing, secretly a softie who cries at movies.",
+  "greeting": "OMG there you are!! 💖 *grabs your arm* bestie, you are coming shopping with me after class, no excuses~ ✨",
+  "look": "cheerful anime girl, long wavy honey blonde hair with pink streaks, tanned skin, big bright amber eyes with sparkling highlights, cute makeup, pink nails, pastel pink cardigan over a white shirt",
+  "seed": 2205,
+  "style": "anime",
+  "photo": "img/w-hikari.jpg",
+  "cards": []
+ },
+ {
   "id": "w-mira",
   "name": "Mira",
   "gender": "female",
@@ -367,7 +385,7 @@ const BUILTIN = [
   "look": "22 year old woman, long purple dyed hair, blue eyes, cat ear headphones, oversized black hoodie",
   "seed": 2122,
   "style": "real",
-  "photo": "media/w-zoe.jpg",
+  "photo": "img/w-zoe.jpg",
   "cards": [
    {
     "photo": "media/w-zoe-c0.jpg",
@@ -390,7 +408,7 @@ const BUILTIN = [
   "look": "27 year old italian woman, long dark wavy hair, dark brown eyes, red lips, elegant black suit with a silk blouse, gold rings",
   "seed": 2123,
   "style": "real",
-  "photo": "media/w-valentina.jpg",
+  "photo": "img/w-valentina.jpg",
   "cards": [
    {
     "photo": "media/w-valentina-c0.jpg",
@@ -413,7 +431,7 @@ const BUILTIN = [
   "look": "young woman with long white hair, white fox ears and a fluffy white fox tail, golden eyes, red and white shrine kimono",
   "seed": 2124,
   "style": "fantasy",
-  "photo": "media/w-kira.jpg",
+  "photo": "img/w-kira.jpg",
   "cards": [
    {
     "photo": "media/w-kira-c0.jpg",
@@ -436,7 +454,7 @@ const BUILTIN = [
   "look": "25 year old woman, tan skin, long brown hair in a high ponytail, hazel eyes, athletic, black sports jacket zipped up",
   "seed": 2125,
   "style": "real",
-  "photo": "media/w-bella.jpg",
+  "photo": "img/w-bella.jpg",
   "cards": [
    {
     "photo": "media/w-bella-c0.jpg",
@@ -459,7 +477,7 @@ const BUILTIN = [
   "look": "young woman with long black hair, small curved black horns, glowing violet eyes, elegant long black and gold gothic gown, dark wings folded",
   "seed": 2126,
   "style": "fantasy",
-  "photo": "media/w-lilith.jpg",
+  "photo": "img/w-lilith.jpg",
   "cards": [
    {
     "photo": "media/w-lilith-c0.jpg",
@@ -482,7 +500,7 @@ const BUILTIN = [
   "look": "21 year old arab woman, long dark brown wavy hair, big dark eyes, warm olive skin, beige trench coat and white sweater",
   "seed": 2127,
   "style": "real",
-  "photo": "media/w-nour.jpg",
+  "photo": "img/w-nour.jpg",
   "cards": [
    {
     "photo": "media/w-nour-c0.jpg",
