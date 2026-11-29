@@ -16,7 +16,7 @@ const BUILTIN = [
   "look": "22 year old woman, long wavy light brown hair, warm hazel eyes, soft freckles, cream knitted sweater, small gold necklace",
   "seed": 2102,
   "style": "real",
-  "photo": "media/w-lina.jpg",
+  "photo": "img/w-lina.jpg",
   "cards": [
    {
     "photo": "media/w-lina-c0.jpg",
