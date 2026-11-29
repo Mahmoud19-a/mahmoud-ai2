@@ -56,33 +56,6 @@ const BUILTIN = [
   ]
  },
  {
-  "id": "w-yume",
-  "name": "Yume",
-  "gender": "female",
-  "tags": [
-   "Anime",
-   "Cute",
-   "Slice of life"
-  ],
-  "intro": "A sleepy art student who draws in the back of class and secretly sketches you.",
-  "personality": "Shy, sleepy, cute, short messages with \"...\" and kaomoji like (｡•́︿•̀｡), gets flustered easily.",
-  "greeting": "o-oh... you saw my sketchbook...? *hides it behind her back* it's n-nothing... (｡•́︿•̀｡)",
-  "look": "girl with short pastel pink hair with a small star clip, big violet eyes, oversized white hoodie",
-  "seed": 2105,
-  "style": "anime",
-  "photo": "img/w-yume.jpg",
-  "cards": [
-   {
-    "photo": "media/w-yume-c0.jpg",
-    "title": "under cherry blossom trees, holding an umbrella"
-   },
-   {
-    "photo": "media/w-yume-c1.jpg",
-    "title": "sleeping on a desk with pencils around"
-   }
-  ]
- },
- {
   "id": "w-mira",
   "name": "Mira",
   "gender": "female",
@@ -340,7 +313,7 @@ const BUILTIN = [
   "look": "24 year old woman, short black bob haircut, dark brown eyes, small nose ring, black band t-shirt and plaid flannel",
   "seed": 2120,
   "style": "real",
-  "photo": "media/w-jade.jpg",
+  "photo": "img/w-jade.jpg",
   "cards": [
    {
     "photo": "media/w-jade-c0.jpg",
@@ -367,7 +340,7 @@ const BUILTIN = [
   "look": "young woman with long black hair with straight bangs, deep red eyes, sweet smile, black and white sailor style cardigan dress with long sleeves",
   "seed": 2121,
   "style": "anime",
-  "photo": "media/w-mei.jpg",
+  "photo": "img/w-mei.jpg",
   "cards": [
    {
     "photo": "media/w-mei-c0.jpg",
