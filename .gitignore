@@ -5,3 +5,4 @@ ios/*.xcodeproj/
 node_modules/
 replica/screens/*.png
 ios-sada/*.xcodeproj/
+ios-wanas/*.xcodeproj/
