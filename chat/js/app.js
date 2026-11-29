@@ -10,7 +10,7 @@ const CARD_AT = [5, 15, 30]; // messages you send to unlock each collectible car
 function freshState() {
   return {
     onboarded: false, me: { name: '', gender: '', age: '' },
-    settings: { apiKey: '', model: DEFAULT_MODEL, autoVoice: false, pings: true },
+    settings: { apiKey: '', model: DEFAULT_MODEL, autoVoice: false, pings: true, spicy: false },
     custom: [], follows: [], likes: [], chats: {}, seen: [],
   };
 }
@@ -371,7 +371,7 @@ V.chat = ({ id }) => {
   const c = charById(id);
   return `<div class="screen chat"><div class="bg" style="background-image:url('${c.photo}')"></div><div class="shade"></div>
     <div class="bar"><button class="ib" data-back>${icon('chevron-left', 28)}</button>
-      <div class="who" data-prof="${c.id}"><img class="av sm" src="${c.photo}" alt=""><div><b>${esc(c.name)}</b><small>${creator(c)}</small></div></div>
+      <div class="who" data-prof="${c.id}"><img class="av sm" src="${c.photo}" alt=""><div><b>${esc(c.name)}${S.settings.spicy && S.me.age !== '14-17' ? ' 🌶' : ''}</b><small>${creator(c)}</small></div></div>
       <button class="ib" id="cmore">${icon('ellipsis', 24)}</button></div>
     <div class="msgs" id="msgs"></div>
     <div class="sugs" id="sugs"></div>
@@ -473,6 +473,9 @@ function chatMenu() {
     { icon: 'brain', label: `Memories (${(ch.memory || []).length})`, run: () => memories() },
     { icon: 'layers', label: 'Cards', run: () => go('profile', { id: c.id }) },
     { icon: 'volume-2', label: 'Read replies aloud', sw: S.settings.autoVoice, run: (b) => { S.settings.autoVoice = !S.settings.autoVoice; save(); $('.switch', b).classList.toggle('on', S.settings.autoVoice); } },
+    ...(S.me.age === '14-17' ? [] : [{ icon: 'flame', label: 'Spicy mode 🌶', sw: S.settings.spicy, run: (b) => {
+      if (!S.settings.spicy && !confirm('Spicy mode is for adults only. Are you 18 or older?')) return;
+      S.settings.spicy = !S.settings.spicy; save(); $('.switch', b).classList.toggle('on', S.settings.spicy); } }]),
     { icon: 'rotate-ccw', label: 'Restart chat', red: true, run: () => { if (!confirm('Start over? Messages and memories are deleted.')) return; delete S.chats[c.id]; save(); App.stack.pop(); openChat(c.id); } },
   ]);
 }
@@ -604,6 +607,7 @@ V.settings = () => {
     <div class="chips" style="margin-top:8px">${MODEL_SUGGESTIONS.map((m) => `<button class="chip ${s.model === m ? 'on' : ''}" data-m="${m}">${m.split('/')[1]}</button>`).join('')}</div>
     <div class="list" style="margin:18px -16px 0">
       <div class="li">${icon('volume-2', 20)}<span>Read replies aloud</span><button class="switch ${s.autoVoice ? 'on' : ''}" data-sw="autoVoice"></button></div>
+      ${S.me.age === '14-17' ? '' : `<div class="li">${icon('flame', 20)}<span>Spicy mode 🌶 <small class="muted" style="display:block;font-size:12px">18+ · bolder flirting and romance, never explicit</small></span><button class="switch ${s.spicy ? 'on' : ''}" id="spicy"></button></div>`}
       <div class="li">${icon('bell', 20)}<span>Characters message me first</span><button class="switch ${s.pings ? 'on' : ''}" data-sw="pings"></button></div>
       <div class="li" id="wipe" style="color:#FF6B6B">${icon('trash-2', 20)}<span>Delete all data</span></div>
     </div>
@@ -615,8 +619,12 @@ A.settings = () => {
   ['#sName', '#sKey', '#sModel'].forEach((k) => ($(k).onchange = keep));
   $$('[data-m]').forEach((b) => (b.onclick = () => { keep(); s.model = b.dataset.m; save(); render(); }));
   $$('[data-sg]').forEach((b) => (b.onclick = () => { keep(); S.me.gender = b.dataset.sg; save(); render(); }));
-  $$('[data-sa]').forEach((b) => (b.onclick = () => { keep(); S.me.age = b.dataset.sa; save(); render(); }));
+  $$('[data-sa]').forEach((b) => (b.onclick = () => { keep(); S.me.age = b.dataset.sa; if (S.me.age === '14-17') s.spicy = false; save(); render(); }));
   $$('[data-sw]').forEach((b) => (b.onclick = () => { s[b.dataset.sw] = !s[b.dataset.sw]; b.classList.toggle('on', s[b.dataset.sw]); save(); }));
+  const sp = $('#spicy'); if (sp) sp.onclick = () => {
+    if (!s.spicy && !confirm('Spicy mode is for adults only. Are you 18 or older?')) return;
+    s.spicy = !s.spicy; sp.classList.toggle('on', s.spicy); save();
+  };
   $('#wipe').onclick = async () => { if (!confirm('Delete all chats, characters and settings?')) return; S = freshState(); await Store.set('state', S); App.ob = null; App.stack = []; render(); };
 };
 
