@@ -485,7 +485,7 @@ const BUILTIN = [
   "photo": "img/w-lilith.jpg",
   "cards": [
    {
-    "photo": "media/w-lilith-c0.jpg",
+    "photo": "img/w-lilith-c0.jpg",
     "title": "on a gothic balcony with spread wings under a red moon"
    }
   ]
@@ -508,7 +508,7 @@ const BUILTIN = [
   "photo": "img/w-nour.jpg",
   "cards": [
    {
-    "photo": "media/w-nour-c0.jpg",
+    "photo": "img/w-nour-c0.jpg",
     "title": "holding coffee on a rooftop at sunset in a city"
    }
   ]
