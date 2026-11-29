@@ -264,6 +264,10 @@ const BUILTIN = [
    {
     "photo": "media/w-aiko-c0.jpg",
     "title": "eating ice cream on a bench, looking away embarrassed"
+   },
+   {
+    "photo": "media/w-aiko-c1.jpg",
+    "title": "holding an umbrella over someone in the rain, annoyed face"
    }
   ]
  },
@@ -287,6 +291,10 @@ const BUILTIN = [
    {
     "photo": "media/w-clara-c0.jpg",
     "title": "drinking espresso at an italian cafe terrace"
+   },
+   {
+    "photo": "media/w-clara-c1.jpg",
+    "title": "walking under string lights in a piazza at night"
    }
   ]
  },
@@ -352,7 +360,12 @@ const BUILTIN = [
   "seed": 2121,
   "style": "anime",
   "photo": "media/w-mei.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-mei-c0.jpg",
+    "title": "holding a heart shaped bento box, blushing"
+   }
+  ]
  },
  {
   "id": "w-zoe",
@@ -370,7 +383,12 @@ const BUILTIN = [
   "seed": 2122,
   "style": "real",
   "photo": "media/w-zoe.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-zoe-c0.jpg",
+    "title": "laughing with a controller on a bed"
+   }
+  ]
  },
  {
   "id": "w-valentina",
@@ -388,7 +406,12 @@ const BUILTIN = [
   "seed": 2123,
   "style": "real",
   "photo": "media/w-valentina.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-valentina-c0.jpg",
+    "title": "stepping out of a black car at night in the rain"
+   }
+  ]
  },
  {
   "id": "w-kira",
@@ -406,7 +429,12 @@ const BUILTIN = [
   "seed": 2124,
   "style": "fantasy",
   "photo": "media/w-kira.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-kira-c0.jpg",
+    "title": "sitting in cherry blossoms eating sweets"
+   }
+  ]
  },
  {
   "id": "w-bella",
@@ -424,7 +452,12 @@ const BUILTIN = [
   "seed": 2125,
   "style": "real",
   "photo": "media/w-bella.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-bella-c0.jpg",
+    "title": "jogging on a beach boardwalk at sunrise"
+   }
+  ]
  },
  {
   "id": "w-lilith",
@@ -442,7 +475,12 @@ const BUILTIN = [
   "seed": 2126,
   "style": "fantasy",
   "photo": "media/w-lilith.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-lilith-c0.jpg",
+    "title": "on a gothic balcony with spread wings under a red moon"
+   }
+  ]
  },
  {
   "id": "w-nour",
@@ -460,6 +498,11 @@ const BUILTIN = [
   "seed": 2127,
   "style": "real",
   "photo": "media/w-nour.jpg",
-  "cards": []
+  "cards": [
+   {
+    "photo": "media/w-nour-c0.jpg",
+    "title": "holding coffee on a rooftop at sunset in a city"
+   }
+  ]
  }
 ];
