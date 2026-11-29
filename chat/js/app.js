@@ -499,7 +499,7 @@ function leftChat(id) {
 
 /* Create / edit a character */
 const STYLES = { anime: 'anime illustration, detailed, soft cinematic lighting, high quality digital art', real: 'realistic photo, cinematic lighting, shallow depth of field, 35mm', fantasy: 'fantasy digital painting, detailed, dramatic lighting, artstation' };
-const TAGS = ['Romance', 'Girlfriend', 'Boyfriend', 'Friend', 'Anime', 'Fantasy', 'Adventure', 'Mystery', 'Funny', 'Sweet', 'Villain', 'Horror', 'Sci-fi', 'Game', 'Advice', 'Roleplay'];
+const TAGS = ['Romance', 'Girlfriend', 'Boyfriend', 'Friend', 'Tsundere', 'Teacher', 'Girl next door', 'Roommate', 'Anime', 'Fantasy', 'Adventure', 'Mystery', 'Funny', 'Sweet', 'Villain', 'Horror', 'Sci-fi', 'Game', 'Advice', 'Roleplay'];
 V.create = ({ edit }) => {
   if (!App.form || App.form.for !== (edit || 'new')) {
     const c = edit ? charById(edit) : null;
