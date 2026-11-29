@@ -318,6 +318,10 @@ const BUILTIN = [
    {
     "photo": "media/w-maddie-c0.jpg",
     "title": "watering flowers in a garden at sunset"
+   },
+   {
+    "photo": "media/w-maddie-c1.jpg",
+    "title": "holding a tray of cookies in a kitchen"
    }
   ]
  },
@@ -341,6 +345,10 @@ const BUILTIN = [
    {
     "photo": "media/w-jade-c0.jpg",
     "title": "eating pizza on the floor at night with fairy lights"
+   },
+   {
+    "photo": "media/w-jade-c1.jpg",
+    "title": "leaning on a balcony railing at sunset"
    }
   ]
  },
