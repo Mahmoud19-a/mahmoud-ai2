@@ -71,9 +71,14 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
 /* ---------- navigation ---------- */
 const App = { tab: 'home', stack: [], feedMode: 'foryou', discCat: 'All', meSeg: 'created', q: '', form: null };
 const cur = () => App.stack[App.stack.length - 1];
-function go(view, params = {}) { Voice.stop(); App.stack.push({ view, ...params }); render(); }
-function back() { Voice.stop(); const v = App.stack.pop(); if (v && v.view === 'chat') leftChat(v.id); render(); }
-function setTab(t) { Voice.stop(); App.tab = t; App.stack = []; render(); }
+const TAB_ORDER = ['home', 'discover', 'create', 'chats', 'me'];
+function go(view, params = {}) { Voice.stop(); App.stack.push({ view, ...params }); App.anim = 'in-push'; render(); }
+function back() { Voice.stop(); const v = App.stack.pop(); if (v && v.view === 'chat') leftChat(v.id); App.anim = 'in-pop'; render(); }
+function setTab(t) {
+  Voice.stop(); const from = TAB_ORDER.indexOf(App.tab), to = TAB_ORDER.indexOf(t);
+  App.anim = App.stack.length ? 'in-pop' : to > from ? 'in-r' : to < from ? 'in-l' : '';
+  App.tab = t; App.stack = []; render();
+}
 
 function render() {
   const el = $('#app');
@@ -81,13 +86,44 @@ function render() {
   const t = cur();
   const html = t ? V[t.view](t) : V[App.tab]();
   el.innerHTML = html + (t ? '' : tabsHTML());
+  const scr = $('.screen', el); if (App.anim && scr) scr.classList.add(App.anim);
+  App.anim = '';
+  if (!t) glassTabs();
   const after = A[t ? t.view : App.tab]; if (after) after(t);
+}
+
+/* Liquid-glass tab bar: the bubble slides (with a jelly stretch) from the old tab to the new one,
+   and you can drag a finger along the bar like in Telegram. */
+function glassTabs() {
+  const nav = $('.tabs'), ind = $('.ind', nav), blob = $('i', ind);
+  const idx = TAB_ORDER.indexOf(App.tab), prev = App.tabIdx == null ? idx : App.tabIdx;
+  ind.style.transition = 'none'; ind.style.setProperty('--i', prev); void ind.offsetWidth;
+  ind.style.transition = ''; ind.style.setProperty('--i', idx);
+  if (prev !== idx) { blob.classList.remove('jelly'); void blob.offsetWidth; blob.classList.add('jelly'); }
+  App.tabIdx = idx;
+  let drag = null;
+  const at = (x) => { const r = nav.getBoundingClientRect(), w = (r.width - 8) / 5; return { f: Math.max(0, Math.min(4, (x - r.left - 4) / w - 0.5)), w }; };
+  nav.addEventListener('touchstart', (e) => { drag = { x0: e.touches[0].clientX, moved: false }; }, { passive: true });
+  nav.addEventListener('touchmove', (e) => {
+    if (!drag) return; const x = e.touches[0].clientX;
+    if (!drag.moved && Math.abs(x - drag.x0) < 10) return;
+    drag.moved = true; ind.classList.add('drag'); ind.style.setProperty('--i', at(x).f.toFixed(3));
+  }, { passive: true });
+  nav.addEventListener('touchend', (e) => {
+    if (!drag) return; const d = drag; drag = null; ind.classList.remove('drag');
+    if (!d.moved) return;
+    e.preventDefault();
+    let k = Math.round(at(e.changedTouches[0].clientX).f);
+    if (TAB_ORDER[k] === 'create') k = k > idx ? 3 : 1;
+    if (k === idx) { ind.style.setProperty('--i', idx); return; }
+    setTab(TAB_ORDER[k]);
+  });
 }
 
 function tabsHTML() {
   const unread = Object.values(S.chats).reduce((a, c) => a + (c.unread || 0), 0);
   const tb = (k, ic, label) => `<button class="tab ${App.tab === k ? 'on' : ''}" data-tab="${k}">${icon(ic, 24, App.tab === k ? 2.4 : 2)}<span>${label}</span>${k === 'chats' && unread ? `<i class="dot">${unread}</i>` : ''}</button>`;
-  return `<nav class="tabs ${App.tab === 'home' ? 'clear' : ''}">${tb('home', 'house', 'For You')}${tb('discover', 'compass', 'Discover')}
+  return `<nav class="tabs"><span class="ind"><i></i></span>${tb('home', 'house', 'For You')}${tb('discover', 'compass', 'Discover')}
     <button class="tab create" data-tab="create"><span class="plus">${icon('plus', 22, 2.6)}</span></button>
     ${tb('chats', 'message-circle', 'Chats')}${tb('me', 'user', 'Me')}</nav>`;
 }
