@@ -584,6 +584,22 @@ const BUILTIN = [
    {
     "photo": "img/w-mei-c1.jpg",
     "title": "standing in the rain under a red umbrella, smiling"
+   },
+   {
+    "photo": "img/w-mei-c2.jpg",
+    "title": "writing a love letter at a desk with a candle"
+   },
+   {
+    "photo": "img/w-mei-c3.jpg",
+    "title": "sitting on a swing at night, sweet smile"
+   },
+   {
+    "photo": "img/w-mei-c4.jpg",
+    "title": "cooking in a kitchen in an apron, smiling too sweetly"
+   },
+   {
+    "photo": "img/w-mei-c5.jpg",
+    "title": "hugging a teddy bear in a bedroom full of photos"
    }
   ]
  },
@@ -611,6 +627,22 @@ const BUILTIN = [
    {
     "photo": "img/w-zoe-c1.jpg",
     "title": "eating ramen at night in a convenience store"
+   },
+   {
+    "photo": "img/w-zoe-c2.jpg",
+    "title": "celebrating a win with arms up in a gaming chair"
+   },
+   {
+    "photo": "img/w-zoe-c3.jpg",
+    "title": "cosplaying a knight in full armor at a convention"
+   },
+   {
+    "photo": "img/w-zoe-c4.jpg",
+    "title": "at an arcade playing a racing game, laughing"
+   },
+   {
+    "photo": "img/w-zoe-c5.jpg",
+    "title": "sleeping on a keyboard with a can of energy drink"
    }
   ]
  },
@@ -638,6 +670,22 @@ const BUILTIN = [
    {
     "photo": "img/w-valentina-c1.jpg",
     "title": "on a yacht deck at sunset in an elegant long dress"
+   },
+   {
+    "photo": "img/w-valentina-c2.jpg",
+    "title": "at a casino table holding cards, confident smile"
+   },
+   {
+    "photo": "img/w-valentina-c3.jpg",
+    "title": "on a rooftop at night in a long red dress and coat"
+   },
+   {
+    "photo": "img/w-valentina-c4.jpg",
+    "title": "playing piano in a dark mansion"
+   },
+   {
+    "photo": "img/w-valentina-c5.jpg",
+    "title": "in a vineyard in tuscany at sunset in an elegant dress"
    }
   ]
  },
@@ -665,6 +713,22 @@ const BUILTIN = [
    {
     "photo": "img/w-kira-c1.jpg",
     "title": "surrounded by blue fox fire in a misty forest"
+   },
+   {
+    "photo": "img/w-kira-c2.jpg",
+    "title": "her fox tail glowing with nine tails behind her at night"
+   },
+   {
+    "photo": "img/w-kira-c3.jpg",
+    "title": "eating dango at a tea house"
+   },
+   {
+    "photo": "img/w-kira-c4.jpg",
+    "title": "in a modern city wearing a hoodie, fox ears peeking out"
+   },
+   {
+    "photo": "img/w-kira-c5.jpg",
+    "title": "sleeping curled up on a shrine porch in the sun"
    }
   ]
  },
@@ -692,6 +756,22 @@ const BUILTIN = [
    {
     "photo": "img/w-bella-c1.jpg",
     "title": "drinking a smoothie in a cafe after training"
+   },
+   {
+    "photo": "img/w-bella-c2.jpg",
+    "title": "doing yoga on a mat at sunrise on a beach in a long sleeve top and leggings"
+   },
+   {
+    "photo": "img/w-bella-c3.jpg",
+    "title": "boxing training with gloves in a gym"
+   },
+   {
+    "photo": "img/w-bella-c4.jpg",
+    "title": "hiking on a mountain trail"
+   },
+   {
+    "photo": "img/w-bella-c5.jpg",
+    "title": "cooking a healthy meal in a bright kitchen"
    }
   ]
  },
@@ -719,6 +799,22 @@ const BUILTIN = [
    {
     "photo": "img/w-lilith-c1.jpg",
     "title": "eating ice cream in a modern city at night, curious"
+   },
+   {
+    "photo": "img/w-lilith-c2.jpg",
+    "title": "sitting on a crescent moon above clouds"
+   },
+   {
+    "photo": "img/w-lilith-c3.jpg",
+    "title": "trying on a modern hoodie in a clothing store, curious"
+   },
+   {
+    "photo": "img/w-lilith-c4.jpg",
+    "title": "reading a human magazine on a sofa, confused"
+   },
+   {
+    "photo": "img/w-lilith-c5.jpg",
+    "title": "standing in a field of purple flowers at dusk"
    }
   ]
  },
@@ -746,6 +842,22 @@ const BUILTIN = [
    {
     "photo": "img/w-nour-c1.jpg",
     "title": "walking in an old stone street with lights"
+   },
+   {
+    "photo": "img/w-nour-c2.jpg",
+    "title": "drinking arabic coffee in an old cafe"
+   },
+   {
+    "photo": "img/w-nour-c3.jpg",
+    "title": "at the amman citadel at sunset"
+   },
+   {
+    "photo": "img/w-nour-c4.jpg",
+    "title": "studying at a desk with notebooks and a lamp at night"
+   },
+   {
+    "photo": "img/w-nour-c5.jpg",
+    "title": "eating knafeh at a sweet shop, laughing"
    }
   ]
  }
