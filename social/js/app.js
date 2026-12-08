@@ -22,10 +22,10 @@ function freshState() {
 /* ---------- small renderers ---------- */
 const hashN = (s) => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 function avatarURL(c) {
-  const prompt = c.look ? `photo of the same young woman ${c.name}: ${c.look}, smiling selfie, fully clothed, modest clothing, safe for work, candid iphone photo, realistic`
+  const prompt = c.look ? `close-up portrait photo of the same young woman ${c.name}: ${c.look}, smiling selfie, face in sharp focus, fully clothed, modest clothing, safe for work, realistic photo, beautiful detailed face, candid iphone photo`
     : (c.avatarPrompt || `candid instagram profile picture of a real person, ${c.name}, ${c.bio}, natural light, iphone photo`);
   if (typeof STARTER !== 'undefined' && STARTER[c.id]) return `media/a/${c.id}.jpg`;
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=256&height=282&nologo=true&model=sana&seed=${c.seed || hashN(c.id) % 100000}`;
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=512&height=560&nologo=true&model=sana&seed=${c.seed || hashN(c.id) % 100000}`;
 }
 function avatar(id, size = 42) {
   const st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.5)}px`;
@@ -43,7 +43,7 @@ const fakeFollowers = (c) => 120 + (hashN(c.handle) % 4800) + (S.followsByMe.inc
 /* A character's new photos use her fixed look + seed, so she stays the same person. */
 function imgURL(p, w = 1024) {
   const c = charById(p.author);
-  const prompt = c && c.look ? `photo of the same young woman ${c.name}: ${c.look}, ${p.imgPrompt}, fully clothed, modest clothing, safe for work, candid iphone photo, realistic, instagram` : p.imgPrompt;
+  const prompt = c && c.look ? `upper body photo of the same young woman ${c.name}: ${c.look}, ${p.imgPrompt}, face clearly visible and in focus, fully clothed, modest clothing, safe for work, realistic photo, beautiful detailed face, natural skin texture, sharp focus, candid iphone photo, instagram` : p.imgPrompt;
   const seed = c && c.seed ? c.seed + (hashN(p.id) % 7) : hashN(p.id) % 100000;
   return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${Math.round(w * 1.25)}&nologo=true&model=sana&seed=${seed}`;
 }
