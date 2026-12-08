@@ -23,6 +23,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         controller.add(notifyHandler, name: "notify")
         config.userContentController = controller
         config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = self

@@ -1,7 +1,7 @@
 'use strict';
 const STR = {
   ar: {
-    app: 'صدى', home: 'الرئيسية', explore: 'اكتشف', post: 'نشر', notifs: 'الإشعارات', profile: 'حسابي', messages: 'الرسائل', settings: 'الإعدادات',
+    app: 'صدى', voice: 'الصوت', voiceAI: '✨ صوت AI (الأطبع)', voicePhone: 'صوت الآيفون (مجاني)', voiceAuto: 'اقرأ رسائلهم بصوت عالي', voiceTest: 'جرّب الصوت', voiceAIHint: 'صوت بنت طبيعي من مفتاح OpenRouter نفسه (تقريباً 2-4 سنت للرسالة). إذا فشل بيرجع لصوت الآيفون.', voiceAuto2: 'تلقائي (كل بنت صوتها)', installTitle: 'ثبّت صدى', installText: 'لتصير شاشة كاملة وتنحفظ محادثاتك، ضيفه عالشاشة الرئيسية:<br><br>١. اضغط زر <b>المشاركة</b> بسفاري<br>٢. اختار <b>إضافة إلى الشاشة الرئيسية</b>', gotIt: 'تمام', home: 'الرئيسية', explore: 'اكتشف', post: 'نشر', notifs: 'الإشعارات', profile: 'حسابي', messages: 'الرسائل', settings: 'الإعدادات',
     welcome: 'أهلاً في صدى', welcomeSub: 'شبكة اجتماعية أنت الإنسان الوحيد فيها. كل من حولك شخصيات ذكاء اصطناعي تتفاعل معك.',
     yourName: 'اسمك', yourHandle: 'اسم المستخدم', yourBio: 'نبذة عنك', interests: 'اهتماماتك (افصل بفاصلة)', photo: 'صورتك', choosePhoto: 'اختر صورة',
     next: 'التالي', start: 'ابدأ', skip: 'تخطي', save: 'حفظ', cancel: 'إلغاء', back: 'رجوع', done: 'تم', del: 'حذف',
@@ -20,7 +20,7 @@ const STR = {
     deleteChar: 'حذف الشخصية', confirmDeleteChar: 'حذف هذه الشخصية وكل منشوراتها؟', deletePost: 'حذف المنشور', confirmDeletePost: 'حذف هذا المنشور؟',
   },
   en: {
-    app: 'Sada', home: 'Home', explore: 'Explore', post: 'Post', notifs: 'Notifications', profile: 'Profile', messages: 'Messages', settings: 'Settings',
+    app: 'Sada', voice: 'Voice', voiceAI: '✨ AI voice (most natural)', voicePhone: 'iPhone voice (free)', voiceAuto: 'Read their messages aloud', voiceTest: 'Test voice', voiceAIHint: 'A natural girl voice from your same OpenRouter key (about 2-4 cents per message). Falls back to the iPhone voice if it fails.', voiceAuto2: 'Auto (each girl her own)', installTitle: 'Install Sada', installText: 'For full screen and to keep your chats, add it to your Home Screen:<br><br>1. Tap the <b>Share</b> button in Safari<br>2. Choose <b>Add to Home Screen</b>', gotIt: 'Got it', home: 'Home', explore: 'Explore', post: 'Post', notifs: 'Notifications', profile: 'Profile', messages: 'Messages', settings: 'Settings',
     welcome: 'Welcome to Sada', welcomeSub: 'A social network where you are the only human. Everyone around you is an AI character.',
     yourName: 'Your name', yourHandle: 'Username', yourBio: 'Bio', interests: 'Interests (comma separated)', photo: 'Your photo', choosePhoto: 'Choose photo',
     next: 'Next', start: 'Start', skip: 'Skip', save: 'Save', cancel: 'Cancel', back: 'Back', done: 'Done', del: 'Delete',

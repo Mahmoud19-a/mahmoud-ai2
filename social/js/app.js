@@ -2,7 +2,8 @@
 /* Sada: UI, navigation and state. */
 
 let S = null;
-const App = { draft: { text: '', image: null }, replyTo: null, dmTyping: {}, generating: false, onPhoto: null, form: {} };
+const App = { draft: { text: '', image: null }, replyTo: null, dmTyping: {}, generating: false, onPhoto: null, form: {}, anim: null, tabIdx: null };
+const TAB_ORDER = ['home', 'explore', 'compose', 'notifs', 'profile'];
 const nav = { stack: [{ v: 'home', p: {} }] };
 const cur = () => nav.stack[nav.stack.length - 1];
 const saveSoon = debounce(() => Store.set('state', S), 400);
@@ -12,7 +13,7 @@ function freshState() {
   const chars = SEED_CHARACTERS.map((c) => ({ ...c }));
   return {
     me: { name: '', handle: '', bio: '', interests: '', avatar: null, emoji: '🙂' },
-    settings: { apiKey: '', model: DEFAULT_MODEL, charImages: true, lang: 'en' },
+    settings: { apiKey: '', model: DEFAULT_MODEL, charImages: true, lang: 'en', voiceMode: 'ai', aiVoice: '', voiceModel: 'openai/gpt-4o-audio-preview', autoVoice: false },
     chars, followsByMe: chars.slice(0, 16).map((c) => c.id), followsMe: shuffle(chars).slice(0, 3).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
   };
@@ -44,7 +45,7 @@ function imgURL(p, w = 1024) {
   const c = charById(p.author);
   const prompt = c && c.look ? `photo of the same young woman ${c.name}: ${c.look}, ${p.imgPrompt}, fully clothed, modest clothing, safe for work, candid iphone photo, realistic, instagram` : p.imgPrompt;
   const seed = c && c.seed ? c.seed + (hashN(p.id) % 7) : hashN(p.id) % 100000;
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${Math.round(w * 1.1)}&nologo=true&model=sana&seed=${seed}`;
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${w}&height=${Math.round(w * 1.25)}&nologo=true&model=sana&seed=${seed}`;
 }
 const hasPhoto = (p) => !!(p.photo || p.image || (p.imgPrompt && S.settings.charImages));
 const photoSrc = (p, w) => p.photo || p.image || imgURL(p, w);
@@ -83,6 +84,122 @@ function postGrid(posts) {
       : `<button class="cell txt" data-act="post" data-id="${p.id}" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span>${esc(p.text.slice(0, 90))}</span></button>`;
   }).join('')}</div>`;
 }
+
+
+/* ---------- voice (natural girl voice for DMs) ----------
+   "ai": a natural voice from the user's OpenRouter key (gpt-4o audio voices).
+   "phone": the best installed iPhone voice (Premium / Enhanced voices first). AI falls back to phone on any error. */
+const AI_VOICES = ['shimmer', 'coral', 'sage', 'ballad'];
+const VOICE_STYLE = 'a natural, warm young woman in her twenties, casual and friendly, like a voice note to a friend she likes';
+const Voice = {
+  speaking: null, loading: null, audio: null, cache: {}, el: null,
+  unlock() { if (this.el) return; this.el = new Audio(); this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; this.el.play().catch(() => {}); },
+  clean(text) { return text.replace(/\*[^*]*\*/g, ' ').replace(/[\u{1F300}-\u{1FAFF}☀-➿❤️]/gu, '').replace(/\s+/g, ' ').trim(); },
+  aiVoice(c) { return c.aiVoice || S.settings.aiVoice || AI_VOICES[hashN(c.id) % 3]; },
+  pick(c) {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    const en = vs.filter((v) => /^en/i.test(v.lang));
+    if (c.voice) { const v = vs.find((x) => x.name === c.voice); if (v) return v; }
+    const fem = /ava|zoe|samantha|allison|susan|nicky|karen|moira|tessa|victoria|fiona|serena|kate|evie|stephanie|female|siri.*(voice ?[24])/i;
+    const mal = /daniel|alex|fred|aaron|arthur|oliver|tom|rishi|gordon|male|evan|nathan/i;
+    const female = c.gender !== 'male';
+    const pool = en.filter((v) => (female ? fem : mal).test(v.name) && !(female && mal.test(v.name)));
+    const quality = (v) => (/premium/i.test(v.name + v.voiceURI) ? 3 : /enhanced/i.test(v.name + v.voiceURI) ? 2 : 1);
+    const best = (pool.length ? pool : en).slice().sort((a, b) => quality(b) - quality(a));
+    if (!best.length) return vs[0] || null;
+    const top = best.filter((v) => quality(v) === quality(best[0]));
+    return top[hashN(c.id) % top.length];
+  },
+  bestPhoneVoiceName() { const v = this.pick({ id: 'x', gender: 'female' }); return v ? v.name : 'none'; },
+  stop() {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (this.audio) { this.audio.pause(); this.audio.onended = this.audio.onerror = null; this.audio = null; }
+    this.speaking = null; this.loading = null;
+  },
+  async speak(text, c, id) {
+    c = c || { id: 'x', name: 'her' };
+    const wasMe = this.speaking === id || this.loading === id;
+    this.stop(); voiceRefresh();
+    if (wasMe) return;
+    const clean = this.clean(text); if (!clean) return;
+    if (S.settings.voiceMode === 'ai' && S.settings.apiKey) {
+      this.loading = id; voiceRefresh();
+      try {
+        const url = this.cache[id + this.aiVoice(c)] || (this.cache[id + this.aiVoice(c)] = await aiSpeech(clean, c, this.aiVoice(c)));
+        if (this.loading !== id) return; // cancelled meanwhile
+        this.loading = null; this.speaking = id;
+        const a = this.el || new Audio(); a.src = url; this.audio = a;
+        a.onended = a.onerror = () => { if (this.speaking === id) { this.speaking = null; this.audio = null; voiceRefresh(); } };
+        voiceRefresh(); await a.play();
+        return;
+      } catch (e) {
+        console.warn('AI voice failed', e);
+        if (this.loading !== id && this.speaking !== id) return;
+        this.loading = null; this.speaking = null;
+        if (!Voice.warned) { Voice.warned = true; toast('AI voice did not work (' + String(e.message || e).slice(0, 80) + '). Using the iPhone voice.', 5000); }
+      }
+    }
+    this.phone(clean, c, id);
+  },
+  phone(clean, c, id) {
+    if (!window.speechSynthesis) { toast('Voice is not available here'); return; }
+    const u = new SpeechSynthesisUtterance(clean);
+    const v = this.pick(c); if (v) { u.voice = v; u.lang = v.lang; }
+    if (/[؀-ۿ]/.test(clean)) { u.lang = 'ar-SA'; u.voice = (speechSynthesis.getVoices().find((x) => /^ar/i.test(x.lang)) || null); }
+    u.pitch = 1.05;
+    u.rate = 1.0;
+    u.onend = u.onerror = () => { if (this.speaking === id) { this.speaking = null; voiceRefresh(); } };
+    this.speaking = id; voiceRefresh();
+    speechSynthesis.speak(u);
+  },
+};
+if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => {}; }
+['touchend', 'click'].forEach((ev) => document.addEventListener(ev, () => Voice.unlock(), { once: true, capture: true }));
+
+/* Ask OpenRouter for spoken audio (gpt-4o audio). Streams PCM16 at 24 kHz; we wrap it in a WAV file. */
+async function aiSpeech(text, c, voice) {
+  const s = S.settings;
+  const body = JSON.stringify({
+    model: s.voiceModel || 'openai/gpt-4o-audio-preview',
+    modalities: ['text', 'audio'], audio: { voice, format: 'pcm16' }, stream: true,
+    messages: [
+      { role: 'system', content: `You are a voice actress playing ${c.name}: ${VOICE_STYLE}. Read the user's line aloud exactly as written, with natural emotion, breathing, pauses and intonation that fit the words (teasing, shy, happy, sad…). If the line is in Arabic, say it in natural spoken Arabic. Say only the line. Never add words, never answer it, never describe it.` },
+      { role: 'user', content: text },
+    ],
+  });
+  const r = await httpPost('https://openrouter.ai/api/v1/chat/completions',
+    { Authorization: 'Bearer ' + s.apiKey, 'Content-Type': 'application/json', 'X-Title': 'Sada' }, body);
+  if (r.status !== 200) {
+    let m = r.text; try { const j = JSON.parse(r.text); m = (j.error && (j.error.message || j.error)) || m; } catch (e) { /* SSE or text */ }
+    throw new Error(`HTTP ${r.status}: ${String(m).slice(0, 120)}`);
+  }
+  const parts = []; let full = null;
+  for (const line of r.text.split('\n')) {
+    const l = line.trim(); if (!l.startsWith('data:')) continue;
+    const d = l.slice(5).trim(); if (!d || d === '[DONE]') continue;
+    let j; try { j = JSON.parse(d); } catch (e) { continue; }
+    if (j.error) throw new Error(j.error.message || 'stream error');
+    const ch = j.choices && j.choices[0];
+    const a = ch && ((ch.delta && ch.delta.audio) || (ch.message && ch.message.audio));
+    if (a && a.data) parts.push(a.data);
+  }
+  if (!parts.length) { // maybe a non-streamed JSON reply
+    try { const j = JSON.parse(r.text); const a = j.choices[0].message.audio; if (a && a.data) full = a.data; } catch (e) { /* none */ }
+    if (!full) throw new Error('no audio in reply');
+    return 'data:audio/wav;base64,' + full;
+  }
+  const chunks = parts.map((b) => Uint8Array.from(atob(b), (x) => x.charCodeAt(0)));
+  const len = chunks.reduce((n, a) => n + a.length, 0);
+  const wav = new Uint8Array(44 + len), dv = new DataView(wav.buffer);
+  const str = (o, t) => [...t].forEach((ch, i) => dv.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF'); dv.setUint32(4, 36 + len, true); str(8, 'WAVE'); str(12, 'fmt '); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 24000, true); dv.setUint32(28, 48000, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); str(36, 'data'); dv.setUint32(40, len, true);
+  let o = 44; chunks.forEach((a) => { wav.set(a, o); o += a.length; });
+  return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+}
+
+function voiceRefresh() { if (S && cur().v === 'dm') render(); }
 
 /* ---------- views ---------- */
 const V = {};
@@ -200,7 +317,9 @@ V.dm = ({ id }) => {
   const msgs = S.dms[id] || [];
   return {
     title: `<button class="row" data-act="char" data-id="${id}">${avatar(id, 30)}<span>${esc(nameOf(id))}</span></button>`, backBtn: true, bar: 'dm',
-    html: `<div class="chat">${msgs.map((m) => `<div class="bub ${m.from === 'me' ? 'me' : 'them'}">${esc(m.text)}<small>${ago(m.at)}</small></div>`).join('')}
+    html: `<div class="chat">${msgs.map((m, k) => { const vid = m.id || id + k; const on = Voice.speaking === vid || Voice.loading === vid;
+      return m.from === 'me' ? `<div class="bub me">${esc(m.text)}<small>${ago(m.at)}</small></div>`
+        : `<div class="brow"><div class="bub them">${esc(m.text)}<small>${ago(m.at)}</small></div><button class="say ${on ? 'on' : ''}" data-act="say" data-id="${id}" data-i="${k}" aria-label="play">${Voice.loading === vid ? `<span class="spin">${icon('refresh-cw', 14)}</span>` : icon(Voice.speaking === vid ? 'pause' : 'volume-2', 16)}</button></div>`; }).join('')}
       ${App.dmTyping[id] ? `<div class="bub them typing">${t('typing')}</div>` : ''}</div>`,
   };
 };
@@ -212,6 +331,10 @@ V.settings = () => {
       <div><label>${t('apiKey')}</label><input class="field" id="sKey" type="password" dir="ltr" value="${esc(s.apiKey)}" autocapitalize="off" autocorrect="off" placeholder="sk-or-..."><p class="hint">${t('apiKeyHint')}</p></div>
       <div><label>${t('model')}</label><input class="field" id="sModel" dir="ltr" list="models" value="${esc(s.model)}" autocapitalize="off" autocorrect="off">
         <datalist id="models">${MODEL_SUGGESTIONS.map((m) => `<option value="${m}">`).join('')}</datalist><p class="hint">${t('modelHint')}</p></div>
+      <div><label>${t('voice')}</label><div class="chips" id="vModes"><button class="chip ${s.voiceMode === 'ai' ? 'on' : ''}" data-act="vmode" data-m="ai">${t('voiceAI')}</button><button class="chip ${s.voiceMode !== 'ai' ? 'on' : ''}" data-act="vmode" data-m="phone">${t('voicePhone')}</button></div>
+        <div id="aiVoices" class="${s.voiceMode === 'ai' ? '' : 'hidden'}"><p class="hint">${t('voiceAIHint')}</p><div class="chips" style="margin-top:8px">${['', ...AI_VOICES].map((v) => `<button class="chip ${s.aiVoice === v ? 'on' : ''}" data-act="avoice" data-v="${v}">${v ? v[0].toUpperCase() + v.slice(1) : t('voiceAuto2')}</button>`).join('')}</div></div>
+        <div class="row" style="margin-top:10px"><button class="btn small" data-act="vtest">${icon('volume-2', 16)}${t('voiceTest')}</button></div></div>
+      <label class="switch"><input type="checkbox" id="sAuto" ${s.autoVoice ? 'checked' : ''}> <span>${t('voiceAuto')}</span></label>
       <label class="switch"><input type="checkbox" id="sImg" ${s.charImages ? 'checked' : ''}> <span>${t('charImages')}</span></label><p class="hint" style="margin-top:-8px">${t('charImagesHint')}</p>
       <div><label>${t('language')}</label><div class="chips"><button class="chip ${LANG === 'ar' ? 'on' : ''}" data-act="lang" data-l="ar">العربية</button><button class="chip ${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</button></div></div>
       <button class="btn primary" data-act="saveSettings">${t('save')}</button>
@@ -253,12 +376,15 @@ function render(force = false) {
   $('#top').innerHTML = `${r.backBtn ? `<button class="ib flip" data-act="back" aria-label="${t('back')}">${icon('arrow-left', 22)}</button>` : ''}<h1>${r.title || ''}</h1>${r.right || ''}`;
   $('#top').classList.toggle('hidden', v === 'onboard');
   view.innerHTML = r.html;
+  if (App.anim) { view.classList.remove('in-r', 'in-l', 'in-push', 'in-pop'); void view.offsetWidth; view.classList.add(App.anim); App.anim = null; }
   $$('[data-keep]', view).forEach((el) => { if (keep[el.dataset.keep] != null) el.value = keep[el.dataset.keep]; });
   if (force || !sameView) renderBar(r.bar);
   if (sameView && !force) view.scrollTop = (v === 'dm' && nearBottom) ? view.scrollHeight : top;
   else view.scrollTop = v === 'dm' ? view.scrollHeight : 0;
   render.last = v + JSON.stringify(p);
   $('#tabs').classList.toggle('hidden', r.tabs === false || !!r.bar);
+  $('#app').classList.toggle('tabs-on', !(r.tabs === false || !!r.bar));
+  $('#app').classList.toggle('no-top', v === 'onboard');
   renderTabs();
   if (v === 'notifs' && S.notifs.some((n) => !n.read)) setTimeout(() => { S.notifs.forEach((n) => { n.read = true; }); save(); }, 1500);
 }
@@ -276,13 +402,47 @@ function renderBar(kind) {
 function renderTabs() {
   const v = nav.stack[0].v, unread = S.notifs.filter((n) => !n.read).length;
   const b = (id, ic, extra = '') => `<button class="tab ${v === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-label="${t(id)}">${ic}${extra}</button>`;
-  $('#tabs').innerHTML = b('home', icon('house', 24)) + b('explore', icon('compass', 24))
+  $('#tabs').innerHTML = '<span class="ind"><i></i></span>' + b('home', icon('house', 24)) + b('explore', icon('compass', 24))
     + `<button class="tab plus" data-act="compose" aria-label="${t('post')}"><span>${icon('plus', 22)}</span></button>`
     + b('notifs', icon('bell', 24), unread ? `<span class="badge">${unread > 99 ? '99+' : unread}</span>` : '') + b('profile', icon('user', 24));
+  const ind = $('#tabs .ind'), blob = $('i', ind), idx = TAB_ORDER.indexOf(v);
+  ind.style.opacity = idx < 0 ? '0' : '';
+  if (idx < 0) return;
+  const prev = App.tabIdx == null ? idx : App.tabIdx;
+  ind.style.transition = 'none'; ind.style.setProperty('--i', prev); void ind.offsetWidth;
+  ind.style.transition = ''; ind.style.setProperty('--i', idx);
+  if (prev !== idx) { blob.classList.remove('jelly'); void blob.offsetWidth; blob.classList.add('jelly'); }
+  App.tabIdx = idx;
 }
-function go(v, p = {}) { App.replyTo = null; nav.stack.push({ v, p }); render(true); }
-function back() { App.replyTo = null; if (nav.stack.length > 1) nav.stack.pop(); render(true); }
-function tab(v) { App.replyTo = null; nav.stack = [{ v, p: {} }]; render(true); }
+/* drag your finger along the glass bar to slide the bubble between tabs */
+function bindTabDrag() {
+  const bar = $('#tabs'); let drag = null;
+  const at = (x) => { const r = bar.getBoundingClientRect(), w = (r.width - 8) / 5; return Math.max(0, Math.min(4, (x - r.left - 4) / w - 0.5)); };
+  bar.addEventListener('touchstart', (e) => { drag = { x0: e.touches[0].clientX, moved: false }; }, { passive: true });
+  bar.addEventListener('touchmove', (e) => {
+    if (!drag) return; const x = e.touches[0].clientX;
+    if (!drag.moved && Math.abs(x - drag.x0) < 10) return;
+    drag.moved = true; const ind = $('#tabs .ind'); ind.classList.add('drag'); ind.style.setProperty('--i', at(x).toFixed(3));
+  }, { passive: true });
+  bar.addEventListener('touchend', (e) => {
+    if (!drag) return; const d = drag; drag = null; const ind = $('#tabs .ind'); ind.classList.remove('drag');
+    if (!d.moved) return;
+    if (e.cancelable) e.preventDefault();
+    const cur0 = TAB_ORDER.indexOf(nav.stack[0].v);
+    let k = Math.round(at(e.changedTouches[0].clientX));
+    if (TAB_ORDER[k] === 'compose') k = k > cur0 ? 3 : 1;
+    if (k === cur0) { ind.style.setProperty('--i', cur0); return; }
+    tab(TAB_ORDER[k]);
+  });
+}
+function go(v, p = {}) { Voice.stop(); App.replyTo = null; nav.stack.push({ v, p }); App.anim = 'in-push'; render(true); }
+function back() { Voice.stop(); App.replyTo = null; if (nav.stack.length > 1) { nav.stack.pop(); App.anim = 'in-pop'; } render(true); }
+function tab(v) {
+  Voice.stop(); App.replyTo = null;
+  const from = TAB_ORDER.indexOf(nav.stack[0].v), to = TAB_ORDER.indexOf(v);
+  App.anim = nav.stack.length > 1 ? 'in-pop' : from === to ? null : to > from ? 'in-r' : 'in-l';
+  nav.stack = [{ v, p: {} }]; render(true);
+}
 
 /* ---------- actions ---------- */
 const val = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
@@ -326,6 +486,8 @@ async function sendDM(text) {
   App.dmTyping[id] = true; render();
   try { await Engine.dmReply(id); await new Promise((r) => setTimeout(r, rand(400, 1400))); } catch (e) { aiFail(e); }
   App.dmTyping[id] = false; S.dmRead[id] = cur().v === 'dm' && cur().p.id === id ? Date.now() : S.dmRead[id]; save(); render();
+  const ms = S.dms[id] || [], last = ms[ms.length - 1];
+  if (S.settings.autoVoice && last && last.from === 'them' && cur().v === 'dm' && cur().p.id === id) Voice.speak(last.text, charById(id), last.id || id + (ms.length - 1));
 }
 function pickPhoto(cb) { App.onPhoto = cb; $('#photoInput').click(); }
 
@@ -360,6 +522,11 @@ document.addEventListener('click', async (e) => {
       save(); render(); break;
     }
     case 'dm': go('dm', { id }); break;
+    case 'say': { const ms = S.dms[id] || [], k = +el.dataset.i, m = ms[k]; if (m) Voice.speak(m.text, charById(id), m.id || id + k); break; }
+    case 'vmode': S.settings.voiceMode = el.dataset.m; save(); $$('#vModes .chip').forEach((x) => x.classList.toggle('on', x === el)); $('#aiVoices').classList.toggle('hidden', el.dataset.m !== 'ai'); break;
+    case 'avoice': S.settings.aiVoice = el.dataset.v; save(); $$('[data-act="avoice"]').forEach((x) => x.classList.toggle('on', x === el)); break;
+    case 'vtest': { const k = val('sKey'); if (k) S.settings.apiKey = k; Voice.speak(LANG === 'ar' ? 'هلا والله! اشتقتلك اليوم، احكيلي شو صار معك؟' : 'Hey you! I missed you today. Tell me everything, okay?', S.chars[0] || { id: 'x', name: 'Layan' }, 'vtest'); break; }
+    case 'a2hsOk': S.a2hsDone = true; save(); $('#a2hs') && $('#a2hs').remove(); break;
     case 'story': openStory(+el.dataset.i); break;
     case 'storyNext': Story.i++; showStory(); break;
     case 'storyPrev': Story.i = Math.max(0, Story.i - 1); showStory(); break;
@@ -392,7 +559,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'saveSettings':
-      Object.assign(S.settings, { apiKey: val('sKey'), model: val('sModel') || DEFAULT_MODEL, charImages: $('#sImg').checked });
+      Object.assign(S.settings, { apiKey: val('sKey'), model: val('sModel') || DEFAULT_MODEL, charImages: $('#sImg').checked, autoVoice: $('#sAuto').checked });
       save(); toast('✓'); back(); break;
     case 'lang': S.settings.lang = el.dataset.l; setLang(el.dataset.l); save(); render(true); break;
     case 'export': {
@@ -503,7 +670,9 @@ function scheduleNativeNotifications() {
     if (ex) { ex.look = ex.look || sc.look; ex.seed = ex.seed || sc.seed; }
     else if (!(S.deletedSeeds || []).includes(sc.id)) S.chars.push({ ...sc });
   });
+  S.settings = { ...freshState().settings, ...S.settings };
   setLang(S.settings.lang || 'en');
+  bindTabDrag();
   addStarterPosts();
   render(true);
   setInterval(() => { if (S.queue.length) Engine.tick(); }, 1000);
@@ -513,5 +682,13 @@ function scheduleNativeNotifications() {
   window.__onForeground = () => { Native.notify({ op: 'clear' }); if (S.queue.length) Engine.tick(); render(); };
   Native.notify({ op: 'clear' });
   document.addEventListener('visibilitychange', () => { if (document.hidden) window.__onBackground(); else window.__onForeground(); });
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (!Native.has('store') && !standalone && /iPhone|iPad|iPod/.test(navigator.userAgent) && !S.a2hsDone) {
+    setTimeout(() => {
+      const d = document.createElement('div'); d.id = 'a2hs'; d.className = 'a2hs';
+      d.innerHTML = `<div class="a2hs-box"><h2>${t('installTitle')}</h2><p class="muted">${t('installText')}</p><button class="btn accent" data-act="a2hsOk">${t('gotIt')}</button></div>`;
+      document.body.appendChild(d);
+    }, 1200);
+  }
   window.__ready = true;
 })();
