@@ -746,3 +746,21 @@ textarea.field { min-height: 90px; resize: vertical; }
 .cf-big { width: 64px; height: 64px; border-radius: 50%; background: var(--cf); color: #fff; display: grid; place-items: center; }
 .cfp.on .chk { background: var(--cf); border-color: var(--cf); }
 .st-cf svg, .cf-ic svg, .cf-big svg { fill: currentColor; stroke: currentColor; stroke-width: 1; }
+
+/* toast with an action, saved collections */
+.toast.act { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 18px; pointer-events: auto; }
+[dir=rtl] .toast.act { padding: 9px 18px 9px 10px; }
+.toast.act button { color: var(--accent); font-weight: 700; font-size: 14px; padding: 2px 8px; white-space: nowrap; }
+.colls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; padding: 12px; }
+.coll { display: flex; flex-direction: column; gap: 7px; text-align: start; }
+.coll b { font-size: 14px; padding-inline-start: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-c { display: grid; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--raise2); gap: 1.5px; }
+.coll-c.n2, .coll-c.n3, .coll-c.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.coll-c.n2 img { grid-row: span 2; }
+.coll-c.n3 img:first-child { grid-row: span 2; }
+.coll-c img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.coll-c.empty { place-items: center; color: var(--muted); }
+.coll-s { width: 46px; height: 46px; flex: none; }
+.coll-s .coll-c { width: 46px; height: 46px; border-radius: 8px; }
+.coll-s.new { display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); }
+.pc-add span.av { flex: none; }

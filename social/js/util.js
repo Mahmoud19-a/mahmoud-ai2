@@ -24,8 +24,11 @@ function richText(s) {
 }
 
 let toastT;
-function toast(msg, ms = 2600) {
-  const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in');
+function toast(msg, ms = 2600, action = null) {
+  const el = $('#toast');
+  if (action) { el.innerHTML = `<span></span><button data-act="${action.act}" data-id="${action.id || ''}">${action.label}</button>`; el.firstChild.textContent = msg; el.classList.add('act'); }
+  else { el.textContent = msg; el.classList.remove('act'); }
+  el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in');
   clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.classList.add('hidden'), 260); }, ms);
 }
 

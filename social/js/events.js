@@ -202,7 +202,32 @@ document.addEventListener('click', async (e) => {
 
     /* posts */
     case 'like': likePost(id); { const b = el; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } break;
-    case 'save': { const p = P(); if (!p) break; p.saved = !p.saved; p.savedAt = Date.now(); save(); patchPost(id); toast(p.saved ? t('savedToast') : t('removedSaved'), 1400); if (el.dataset.close) closeSheet(); break; }
+    case 'save': {
+      const p = P(); if (!p) break; p.saved = !p.saved; p.savedAt = Date.now();
+      if (!p.saved) S.collections.forEach((c) => { c.posts = c.posts.filter((x) => x !== id); });
+      save(); patchPost(id); if (el.dataset.close) closeSheet();
+      if (p.saved) toast(t('savedToast'), 3200, { act: 'collPick', id, label: t('saveToColl') }); else toast(t('removedSaved'), 1400);
+      break;
+    }
+    case 'collPick': $('#toast').classList.add('hidden'); collSheet(id); break;
+    case 'collT': {
+      const c = S.collections.find((x) => x.id === el.dataset.c), p = P(); if (!c || !p) break;
+      const on = !c.posts.includes(id); c.posts = on ? c.posts.concat(id) : c.posts.filter((x) => x !== id);
+      if (on && !p.saved) { p.saved = true; p.savedAt = Date.now(); patchPost(id); }
+      save(); el.classList.toggle('on', on); toast(on ? t('savedToColl').replace('{c}', c.name) : t('removedSaved'), 1500); break;
+    }
+    case 'collNew': {
+      const name = (prompt(t('collName'), '') || '').trim().slice(0, 40); if (!name) break;
+      const c = { id: uid(), name, posts: [], at: Date.now() };
+      if (id) { c.posts.push(id); const p = P(); if (p && !p.saved) { p.saved = true; p.savedAt = Date.now(); patchPost(id); } }
+      S.collections.push(c); save(); closeSheet(true); toast(id ? t('savedToColl').replace('{c}', name) : t('collMade'), 1500);
+      if (['saved', 'profile'].includes(cur().v)) render(true);
+      break;
+    }
+    case 'openColl': go('saved', { c: id }); break;
+    case 'collMenu': sheet(`<div class="menu">${menuRow('collRename', 'pencil', t('rename'), `data-id="${id}"`)}${menuRow('collDel', 'trash-2', t('deleteColl'), `data-id="${id}"`, 'danger')}</div>`); break;
+    case 'collRename': { const c = S.collections.find((x) => x.id === id); if (!c) break; const name = (prompt(t('collName'), c.name) || '').trim().slice(0, 40); closeSheet(true); if (!name) break; c.name = name; save(); render(true); break; }
+    case 'collDel': { closeSheet(true); if (!(await ask(t('deleteCollQ'), t('deleteCollSub'), t('del')))) break; S.collections = S.collections.filter((x) => x.id !== id); save(); back(); break; }
     case 'comments': closeSheet(true); go('post', { id }); break;
     case 'share': closeSheet(true); shareSheet(id); break;
     case 'expand': App.expanded['c' + id] = true; { const pc = $('#p-' + id); if (pc) pc.outerHTML = postCard(P()); } break;
@@ -368,7 +393,7 @@ document.addEventListener('click', async (e) => {
     case 'unsend': { const arr = S.dms[cur().p.id] || []; arr.splice(+el.dataset.k, 1); save(); closeSheet(); render(); break; }
 
     /* settings */
-    case 'openSaved': go('list', { src: 'saved' }); break;
+    case 'openSaved': go('saved'); break;
     case 'openLiked': go('list', { src: 'liked' }); break;
     case 'setChip': {
       const k = el.dataset.k; S.settings[k] = el.dataset.v; save();

@@ -160,6 +160,7 @@ function listSource(src) {
   if (k === 'user') return own(v);
   if (k === 'me') return own('me');
   if (k === 'saved') return S.posts.filter((p) => p.saved).sort((a, b) => (b.savedAt || b.at) - (a.savedAt || a.at));
+  if (k === 'coll') { const c = S.collections.find((x) => x.id === v); return c ? c.posts.map((id) => S.posts.find((p) => p.id === id)).filter(Boolean).reverse() : []; }
   if (k === 'liked') return S.posts.filter((p) => p.likedByMe).sort((a, b) => b.at - a.at);
   if (k === 'archived') return S.posts.filter((p) => p.archived && p.author === 'me');
   if (k === 'tagged') return taggedPosts(v);
@@ -171,7 +172,36 @@ function taggedPosts(id) {
   const h = '@' + handleOf(id).toLowerCase();
   return S.posts.filter((p) => p.author !== id && ((p.tags || []).includes(id) || (p.text || '').toLowerCase().includes(h))).sort((a, b) => b.at - a.at);
 }
-const LIST_TITLE = { explore: 'explore', saved: 'saved', liked: 'likedPosts', archived: 'archive', me: 'posts', user: 'posts', tagged: 'tagged', tag: 'posts', place: 'posts', one: 'post' };
+/* ---------- saved collections ---------- */
+function collCover(posts) {
+  const ph = posts.slice(0, 4).map((p) => postPhotos(p)[0]).filter(Boolean);
+  if (!ph.length) return `<span class="coll-c empty">${icon('bookmark', 30, 1.4)}</span>`;
+  return `<span class="coll-c n${Math.min(ph.length, 4)}">${ph.slice(0, 4).map((s) => img(s)).join('')}</span>`;
+}
+function collTiles() {
+  const all = listSource('saved');
+  return `<div class="colls"><button class="coll" data-act="openColl" data-id="all">${collCover(all)}<b>${t('allPosts')}</b></button>${S.collections.map((c) => `<button class="coll" data-act="openColl" data-id="${c.id}">${collCover(listSource('coll:' + c.id))}<b dir="auto">${esc(c.name)}</b></button>`).join('')}</div>`;
+}
+V.saved = (p) => {
+  if (p.c) {
+    const c = p.c === 'all' ? null : S.collections.find((x) => x.id === p.c);
+    const posts = c ? listSource('coll:' + c.id) : listSource('saved');
+    return {
+      head: head(c ? esc(c.name) : t('allPosts'), { right: c ? `<button class="ib" data-act="collMenu" data-id="${c.id}">${icon('ellipsis', 24)}</button>` : '' }),
+      html: posts.length ? postGrid(posts, { src: c ? 'coll:' + c.id : 'saved' }) : empty('bookmark', t('collEmpty'), t('collEmptySub')),
+    };
+  }
+  return {
+    head: head(t('saved'), { right: `<button class="ib" data-act="collNew" aria-label="${t('newCollection')}">${icon('plus', 26)}</button>` }),
+    html: listSource('saved').length || S.collections.length ? collTiles() : empty('bookmark', t('noSaved'), t('noSavedSub')),
+  };
+};
+function collSheet(pid) {
+  sheet(`<div class="sh-h"><b>${t('saveTo')}</b></div><div class="list">${S.collections.map((c) => `<button class="prow pick ${c.posts.includes(pid) ? 'on' : ''}" data-act="collT" data-id="${pid}" data-c="${c.id}"><span class="coll-s">${collCover(listSource('coll:' + c.id))}</span><span class="prow-b"><b dir="auto">${esc(c.name)}</b><small>${c.posts.length} ${t(c.posts.length === 1 ? 'post1Lc' : 'postsLc')}</small></span><i class="chk">${icon('check', 16, 3)}</i></button>`).join('')}
+    <button class="prow" data-act="collNew" data-id="${pid}"><span class="coll-s new">${icon('plus', 26, 1.6)}</span><span class="prow-b"><b>${t('newCollection')}</b></span></button></div>`);
+}
+
+const LIST_TITLE = { explore: 'explore', saved: 'saved', coll: 'saved', liked: 'likedPosts', archived: 'archive', me: 'posts', user: 'posts', tagged: 'tagged', tag: 'posts', place: 'posts', one: 'post' };
 V.list = ({ src, id }) => {
   const list = listSource(src), k = String(src).split(':')[0];
   const who = k === 'user' ? src.slice(5) : k === 'me' ? 'me' : null;
@@ -272,7 +302,7 @@ V.profile = () => {
   const tabN = App.profTab.me || 'grid';
   let body;
   if (tabN === 'grid') body = posts.length ? postGrid(posts, { src: 'me' }) : `<div class="empty"><span class="empty-ic">${icon('camera', 40, 1.4)}</span><h3>${t('shareFirst')}</h3><p>${t('shareFirstSub')}</p><button class="link" data-act="tab" data-v="create">${t('shareFirstBtn')}</button></div>`;
-  else if (tabN === 'saved') { const sv = listSource('saved'); body = sv.length ? postGrid(sv, { src: 'saved' }) : empty('bookmark', t('noSaved'), t('noSavedSub')); }
+  else if (tabN === 'saved') { const sv = listSource('saved'); body = sv.length ? (S.collections.length ? collTiles() : postGrid(sv, { src: 'saved' })) : empty('bookmark', t('noSaved'), t('noSavedSub')); }
   else { const tp = taggedPosts('me'); body = tp.length ? postGrid(tp, { src: 'tagged:me' }) : empty('square-user', t('noTaggedMe'), t('noTaggedMeSub')); }
   return {
     head: `<div class="hd"><button class="me-h" data-act="accountSheet">${S.settings.private ? icon('lock', 16, 2.4) : ''}<b dir="ltr">${esc(S.me.handle)}</b>${icon('chevron-down', 16, 2.4)}</button><div class="hd-r">

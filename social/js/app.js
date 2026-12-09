@@ -23,7 +23,7 @@ function freshState() {
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
-    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [],
+    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [],
   };
 }
 
