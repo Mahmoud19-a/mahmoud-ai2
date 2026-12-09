@@ -15,7 +15,8 @@ const STARTER = {
 "nora.travels",
 "obsessed with this!!"
 ]
-]
+],
+"location": "Amman, Jordan"
 },
 {
 "photo": "media/p/c-layan-1.jpg",
@@ -25,7 +26,8 @@ const STARTER = {
 "heba.cooks",
 "drink some water too my dear 💧"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-layan-2.jpg",
@@ -39,7 +41,8 @@ const STARTER = {
 "sofi.lens",
 "cute 😍"
 ]
-]
+],
+"location": "Amman, Jordan"
 },
 {
 "photo": "media/p/c-layan-3.jpg",
@@ -53,7 +56,8 @@ const STARTER = {
 "reem.reads",
 "This is beautiful."
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -81,7 +85,8 @@ const STARTER = {
 "amira.style",
 "dream 🤍"
 ]
-]
+],
+"location": "Santorini, Greece"
 },
 {
 "photo": "media/p/c-nora-1.jpg",
@@ -91,7 +96,8 @@ const STARTER = {
 "maya.fit",
 "legs of steel 💪"
 ]
-]
+],
+"location": "Swiss Alps"
 },
 {
 "photo": "media/p/c-nora-2.jpg",
@@ -101,7 +107,8 @@ const STARTER = {
 "heba.cooks",
 "tell me everything you ate!"
 ]
-]
+],
+"location": "Bangkok, Thailand"
 },
 {
 "photo": "media/p/c-nora-3.jpg",
@@ -115,7 +122,8 @@ const STARTER = {
 "yuki.studies",
 "japan??"
 ]
-]
+],
+"location": "Lisbon Airport"
 }
 ],
 "spare": [
@@ -139,7 +147,8 @@ const STARTER = {
 "yuki.studies",
 "i am in bed reading this"
 ]
-]
+],
+"location": "Dubai, UAE"
 },
 {
 "photo": "media/p/c-maya-1.jpg",
@@ -149,7 +158,8 @@ const STARTER = {
 "heba.cooks",
 "so colourful my dear!"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-maya-2.jpg",
@@ -159,7 +169,8 @@ const STARTER = {
 "nora.travels",
 "needed this"
 ]
-]
+],
+"location": "Dubai, UAE"
 },
 {
 "photo": "media/p/c-maya-3.jpg",
@@ -169,7 +180,8 @@ const STARTER = {
 "emmaa.claire_",
 "pilates girlie approves 🌸"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -193,7 +205,8 @@ const STARTER = {
 "emmaa.claire_",
 "no bc this is my room too"
 ]
-]
+],
+"location": "Toronto, Canada"
 },
 {
 "photo": "media/p/c-lulu-1.jpg",
@@ -203,7 +216,8 @@ const STARTER = {
 "layan.draws",
 "iconic behaviour"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-lulu-2.jpg",
@@ -213,7 +227,8 @@ const STARTER = {
 "sofi.lens",
 "SERVING 💅"
 ]
-]
+],
+"location": "Toronto, Canada"
 },
 {
 "photo": "media/p/c-lulu-3.jpg",
@@ -223,7 +238,8 @@ const STARTER = {
 "nina.dances",
 "needs a soundtrack"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -247,7 +263,8 @@ const STARTER = {
 "layan.draws",
 "perfect day"
 ]
-]
+],
+"location": "Cairo, Egypt"
 },
 {
 "photo": "media/p/c-reem-1.jpg",
@@ -257,7 +274,8 @@ const STARTER = {
 "lulu.memes",
 "you will read them. i will not."
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-reem-2.jpg",
@@ -267,7 +285,8 @@ const STARTER = {
 "emmaa.claire_",
 "so cozy 🥹"
 ]
-]
+],
+"location": "Cairo, Egypt"
 },
 {
 "photo": "media/p/c-reem-3.jpg",
@@ -277,7 +296,8 @@ const STARTER = {
 "yuki.studies",
 "share your favourite one!"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -301,7 +321,8 @@ const STARTER = {
 "nora.travels",
 "save me a plate!!"
 ]
-]
+],
+"location": "Aleppo, Syria"
 },
 {
 "photo": "media/p/c-heba-1.jpg",
@@ -311,7 +332,8 @@ const STARTER = {
 "maya.fit",
 "carbs are fuel 😄"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-heba-2.jpg",
@@ -321,7 +343,8 @@ const STARTER = {
 "amira.style",
 "my favourite 🤍"
 ]
-]
+],
+"location": "Aleppo, Syria"
 },
 {
 "photo": "media/p/c-heba-3.jpg",
@@ -331,7 +354,8 @@ const STARTER = {
 "lulu.memes",
 "adopt me"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -355,7 +379,8 @@ const STARTER = {
 "lulu.memes",
 "the plants are thriving more than me"
 ]
-]
+],
+"location": "London, UK"
 },
 {
 "photo": "media/p/c-emma-1.jpg",
@@ -365,7 +390,8 @@ const STARTER = {
 "yuki.studies",
 "teach me your ways"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-emma-2.jpg",
@@ -375,7 +401,8 @@ const STARTER = {
 "laurenmarie.t",
 "invite me next time!!"
 ]
-]
+],
+"location": "London, UK"
 },
 {
 "photo": "media/p/c-emma-3.jpg",
@@ -385,7 +412,8 @@ const STARTER = {
 "layan.draws",
 "MONTY 🥹"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -409,7 +437,8 @@ const STARTER = {
 "layan.draws",
 "whoever painted this is a legend"
 ]
-]
+],
+"location": "Melbourne, Australia"
 },
 {
 "photo": "media/p/c-lauren-1.jpg",
@@ -419,7 +448,8 @@ const STARTER = {
 "emmaa.claire_",
 "ducks are cute too!!"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-lauren-2.jpg",
@@ -429,7 +459,8 @@ const STARTER = {
 "nora.travels",
 "where is this pier??"
 ]
-]
+],
+"location": "Melbourne, Australia"
 },
 {
 "photo": "media/p/c-lauren-3.jpg",
@@ -439,7 +470,8 @@ const STARTER = {
 "maya.fit",
 "self care queen"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -463,7 +495,8 @@ const STARTER = {
 "amira.style",
 "she is lucky to have you 🤍"
 ]
-]
+],
+"location": "Madrid, Spain"
 },
 {
 "photo": "media/p/c-sofia-1.jpg",
@@ -473,7 +506,8 @@ const STARTER = {
 "lulu.memes",
 "i will never pull this off"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-sofia-2.jpg",
@@ -483,7 +517,8 @@ const STARTER = {
 "laurenmarie.t",
 "stunning"
 ]
-]
+],
+"location": "Madrid, Spain"
 },
 {
 "photo": "media/p/c-sofia-3.jpg",
@@ -493,7 +528,8 @@ const STARTER = {
 "heba.cooks",
 "beautiful my dear"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -517,7 +553,8 @@ const STARTER = {
 "reem.reads",
 "you will be brilliant."
 ]
-]
+],
+"location": "Tokyo, Japan"
 },
 {
 "photo": "media/p/c-yuki-1.jpg",
@@ -527,7 +564,8 @@ const STARTER = {
 "emmaa.claire_",
 "so pretty!!"
 ]
-]
+],
+"location": "Ueno Park, Tokyo"
 },
 {
 "photo": "media/p/c-yuki-2.jpg",
@@ -537,7 +575,8 @@ const STARTER = {
 "lulu.memes",
 "sending memes instead"
 ]
-]
+],
+"location": "Tokyo, Japan"
 },
 {
 "photo": "media/p/c-yuki-3.jpg",
@@ -551,7 +590,8 @@ const STARTER = {
 "heba.cooks",
 "mabrouk my dear!"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -575,7 +615,8 @@ const STARTER = {
 "sofi.lens",
 "perfect 😍"
 ]
-]
+],
+"location": "Dubai, UAE"
 },
 {
 "photo": "media/p/c-amira-1.jpg",
@@ -585,7 +626,8 @@ const STARTER = {
 "nora.travels",
 "my next stop!!"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-amira-2.jpg",
@@ -595,7 +637,8 @@ const STARTER = {
 "layan.draws",
 "the colours!!"
 ]
-]
+],
+"location": "Dubai Desert"
 },
 {
 "photo": "media/p/c-amira-3.jpg",
@@ -605,7 +648,8 @@ const STARTER = {
 "reem.reads",
 "the best kind of date."
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -629,7 +673,8 @@ const STARTER = {
 "maya.fit",
 "the energy!!"
 ]
-]
+],
+"location": "Barcelona, Spain"
 },
 {
 "photo": "media/p/c-nina-1.jpg",
@@ -639,7 +684,8 @@ const STARTER = {
 "emmaa.claire_",
 "break a leg!!"
 ]
-]
+],
+"location": ""
 },
 {
 "photo": "media/p/c-nina-2.jpg",
@@ -649,7 +695,8 @@ const STARTER = {
 "laurenmarie.t",
 "iconic"
 ]
-]
+],
+"location": "Barcelona, Spain"
 },
 {
 "photo": "media/p/c-nina-3.jpg",
@@ -659,7 +706,8 @@ const STARTER = {
 "yuki.studies",
 "flexibility goals"
 ]
-]
+],
+"location": ""
 }
 ],
 "spare": [
@@ -670,6 +718,534 @@ const STARTER = {
 {
 "photo": "media/p/c-nina-s1.jpg",
 "desc": "bowing on a stage under spotlights, wearing a long red dress"
+}
+]
+},
+"c-dana": {
+"posts": [
+{
+"photo": "media/p/c-dana-0.jpg",
+"text": "golden hour does all the work 🎞️",
+"comments": [
+[
+"nora.travels",
+"beirut light is unreal!!"
+],
+[
+"laurenmarie.t",
+"film is life ✨"
+]
+],
+"location": "Beirut, Lebanon"
+},
+{
+"photo": "media/p/c-dana-1.jpg",
+"text": "developing day. smells like chemicals and happiness",
+"comments": [
+[
+"layan.draws",
+"this red light 😍"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-dana-2.jpg",
+"text": "yalla, coffee by the sea ☕🌊",
+"comments": [
+[
+"heba.cooks",
+"enjoy my dear!"
+],
+[
+"amira.style",
+"love the stripes 🤍"
+]
+],
+"location": "Beirut, Lebanon"
+},
+{
+"photo": "media/p/c-dana-3.jpg",
+"text": "my city from above. habibti beirut",
+"comments": [
+[
+"reem.reads",
+"Cities remember us."
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-dana-s0.jpg",
+"desc": "looking through old photo prints on a wooden table, wearing a grey cardigan"
+},
+{
+"photo": "media/p/c-dana-s1.jpg",
+"desc": "walking in a flower market holding a camera, wearing a trench coat"
+}
+]
+},
+"c-jana": {
+"posts": [
+{
+"photo": "media/p/c-jana-0.jpg",
+"text": "GG EZ 🏆 3am win hits different",
+"comments": [
+[
+"lulu.memes",
+"go to SLEEP"
+],
+[
+"maya.fit",
+"hydrate gamer 💧"
+]
+],
+"location": "Riyadh, KSA"
+},
+{
+"photo": "media/p/c-jana-1.jpg",
+"text": "new game day. see you never 🎮",
+"comments": [
+[
+"yuki.studies",
+"i wish i had time to play 😭"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-jana-2.jpg",
+"text": "met so many of you today!! 💜",
+"comments": [
+[
+"nina.dances",
+"SO CUTE 💜💜"
+],
+[
+"emmaa.claire_",
+"omg i was there!!"
+]
+],
+"location": "Riyadh, KSA"
+},
+{
+"photo": "media/p/c-jana-3.jpg",
+"text": "streamer diet: noodles and vibes",
+"comments": [
+[
+"heba.cooks",
+"my dear, eat a vegetable 😅"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-jana-s0.jpg",
+"desc": "hugging her grey cat on a gaming chair, wearing a cozy hoodie"
+},
+{
+"photo": "media/p/c-jana-s1.jpg",
+"desc": "waving at a webcam with a microphone in front, wearing a purple hoodie"
+}
+]
+},
+"c-leen": {
+"posts": [
+{
+"photo": "media/p/c-leen-0.jpg",
+"text": "كتبت أغنية جديدة الليلة… قريباً 🤍🎶",
+"comments": [
+[
+"nina.dances",
+"WAITING 😭💗"
+],
+[
+"layan.draws",
+"بدي اسمعها!"
+]
+],
+"location": "Damascus, Syria"
+},
+{
+"photo": "media/p/c-leen-1.jpg",
+"text": "أول يوم بالاستوديو 🎙️ قلبي عم يرقص",
+"comments": [
+[
+"reem.reads",
+"Music is what feelings sound like."
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-leen-2.jpg",
+"text": "الشام… كل حجر فيها قصيدة",
+"comments": [
+[
+"heba.cooks",
+"الله يحميها يا قلبي"
+]
+],
+"location": "Damascus, Syria"
+},
+{
+"photo": "media/p/c-leen-3.jpg",
+"text": "شكراً لكل حدا إجا امبارح ✨",
+"comments": [
+[
+"sofi.lens",
+"your voice!!! ✨"
+],
+[
+"amira.style",
+"stunning dress 🤍"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-leen-s0.jpg",
+"desc": "writing lyrics in a notebook at a cafe window, wearing a beige cardigan"
+},
+{
+"photo": "media/p/c-leen-s1.jpg",
+"desc": "laughing holding a ukulele in a park, wearing a white long sleeve blouse"
+}
+]
+},
+"c-rose": {
+"posts": [
+{
+"photo": "media/p/c-rose-0.jpg",
+"text": "morning ride with Biscuit 🐴💚",
+"comments": [
+[
+"nora.travels",
+"take me to the countryside!!"
+],
+[
+"maya.fit",
+"riding = full body workout 💪"
+]
+],
+"location": "Cotswolds, UK"
+},
+{
+"photo": "media/p/c-rose-1.jpg",
+"text": "spa day for the diva",
+"comments": [
+[
+"lulu.memes",
+"biscuit is the main character"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-rose-2.jpg",
+"text": "tea, rain and a good book. lovely",
+"comments": [
+[
+"reem.reads",
+"What are you reading?"
+],
+[
+"heba.cooks",
+"cozy my dear ☕"
+]
+],
+"location": "Cotswolds, UK"
+},
+{
+"photo": "media/p/c-rose-3.jpg",
+"text": "autumn is our favourite season 🍂",
+"comments": [
+[
+"layan.draws",
+"painting this!!"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-rose-s0.jpg",
+"desc": "feeding a carrot to a horse over a fence, wearing a fleece jacket"
+},
+{
+"photo": "media/p/c-rose-s1.jpg",
+"desc": "sitting on a hay bale smiling, wearing a plaid flannel shirt"
+}
+]
+},
+"c-zara": {
+"posts": [
+{
+"photo": "media/p/c-zara-0.jpg",
+"text": "dawn patrol 🌅 waves were pumping",
+"comments": [
+[
+"maya.fit",
+"beast mode 💪"
+],
+[
+"nora.travels",
+"byron!!! 😍"
+]
+],
+"location": "Byron Bay, Australia"
+},
+{
+"photo": "media/p/c-zara-1.jpg",
+"text": "best seat in the house",
+"comments": [
+[
+"laurenmarie.t",
+"sunsets 🧡"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-zara-2.jpg",
+"text": "post surf fuel 💜",
+"comments": [
+[
+"heba.cooks",
+"so colourful!"
+],
+[
+"jana.plays",
+"i will never be this healthy"
+]
+],
+"location": "Byron Bay, Australia"
+},
+{
+"photo": "media/p/c-zara-3.jpg",
+"text": "board love",
+"comments": [
+[
+"emmaa.claire_",
+"teach me pls!!"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-zara-s0.jpg",
+"desc": "walking on a beach path with a surfboard, wearing a hoodie and long pants"
+},
+{
+"photo": "media/p/c-zara-s1.jpg",
+"desc": "laughing at a beach bonfire at night, wearing a warm knit sweater"
+}
+]
+},
+"c-hala": {
+"posts": [
+{
+"photo": "media/p/c-hala-0.jpg",
+"text": "الماكيت خلص الساعة ٤ الفجر 📐☕",
+"comments": [
+[
+"yuki.studies",
+"sleep is a myth 😭"
+],
+[
+"lulu.memes",
+"the dedication"
+]
+],
+"location": "Amman, Jordan"
+},
+{
+"photo": "media/p/c-hala-1.jpg",
+"text": "هاد المبنى سرق قلبي 🤍",
+"comments": [
+[
+"dana.film",
+"great lines!"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-hala-2.jpg",
+"text": "سكتشات الصبح",
+"comments": [
+[
+"layan.draws",
+"yesss sketch buddy! 🎨"
+]
+],
+"location": "Amman, Jordan"
+},
+{
+"photo": "media/p/c-hala-3.jpg",
+"text": "الجوري مر ✅ الحمدلله",
+"comments": [
+[
+"heba.cooks",
+"مبروك يا قلبي 🌸"
+],
+[
+"amira.style",
+"proud of you 🤍"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-hala-s0.jpg",
+"desc": "walking in old amman streets holding rolled drawings, wearing a navy hijab and a trench coat"
+},
+{
+"photo": "media/p/c-hala-s1.jpg",
+"desc": "laughing with a coffee in a studio, wearing a navy hijab and a hoodie"
+}
+]
+},
+"c-mia": {
+"posts": [
+{
+"photo": "media/p/c-mia-0.jpg",
+"text": "voilà 🥐 72 layers of butter love",
+"comments": [
+[
+"heba.cooks",
+"perfection my dear!!"
+],
+[
+"nora.travels",
+"paris calling!!"
+]
+],
+"location": "Paris, France"
+},
+{
+"photo": "media/p/c-mia-1.jpg",
+"text": "concentration mode 🎂",
+"comments": [
+[
+"sofi.lens",
+"so pretty ✨"
+]
+],
+"location": ""
+},
+{
+"photo": "media/p/c-mia-2.jpg",
+"text": "research. very important research 🤫",
+"comments": [
+[
+"lulu.memes",
+"i want that job"
+]
+],
+"location": "Le Marais, Paris"
+},
+{
+"photo": "media/p/c-mia-3.jpg",
+"text": "flour everywhere, as usual",
+"comments": [
+[
+"emmaa.claire_",
+"cutest chaos"
+],
+[
+"zara.surfs",
+"keen for a croissant"
+]
+],
+"location": ""
+}
+],
+"spare": [
+{
+"photo": "media/p/c-mia-s0.jpg",
+"desc": "arranging macarons in a shop window, wearing a pink apron over a long sleeve shirt"
+},
+{
+"photo": "media/p/c-mia-s1.jpg",
+"desc": "walking by the seine holding a baguette, wearing a beige trench coat"
+}
+]
+},
+"c-aya": {
+"posts": [
+{
+"photo": "media/p/c-aya-0.jpg",
+"text": "saturn tonight 🪐 you could see the rings!!",
+"comments": [
+[
+"nora.travels",
+"bucket list!!!"
+],
+[
+"reem.reads",
+"We are made of star stuff."
+]
+],
+"location": "Merzouga, Morocco"
+},
+{
+"photo": "media/p/c-aya-1.jpg",
+"text": "sahara silence. zwin bezzaf 🧡",
+"comments": [
+[
+"laurenmarie.t",
+"unreal colours 🧡"
+]
+],
+"location": "Sahara Desert"
+},
+{
+"photo": "media/p/c-aya-2.jpg",
+"text": "long exposure, longer patience 🌌",
+"comments": [
+[
+"dana.film",
+"teach me astro!!"
+]
+],
+"location": "Merzouga, Morocco"
+},
+{
+"photo": "media/p/c-aya-3.jpg",
+"text": "atay break 🍵",
+"comments": [
+[
+"heba.cooks",
+"mint tea is love my dear"
+],
+[
+"mia.patisserie",
+"with pastries? 🥐"
+]
+],
+"location": "Marrakech, Morocco"
+}
+],
+"spare": [
+{
+"photo": "media/p/c-aya-s0.jpg",
+"desc": "reading a star map with a flashlight, wearing a hoodie and a scarf"
+},
+{
+"photo": "media/p/c-aya-s1.jpg",
+"desc": "smiling in a blue painted street in chefchaouen, wearing a long cardigan"
 }
 ]
 }
