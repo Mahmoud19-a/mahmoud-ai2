@@ -37,7 +37,7 @@ const Story = {
     const foot = this.mine
       ? `<div class="st-f mine"><button data-act="stViewers">${avatarsStack(mineSt ? mineSt.viewers : [])}<span>${t('activity')}${mineSt ? ' · ' + mineSt.viewers.length : ''}</span></button><span class="spacer"></span>
           <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
-      : `<div class="st-f"><input id="stMsg" placeholder="${t('sendMessage')}" autocomplete="off" dir="auto"><button class="st-like ${liked ? 'on' : ''}" data-act="stLike" aria-label="like">${icon('heart', 27)}</button><button data-act="stSend" aria-label="${t('send')}">${icon('send', 25)}</button></div>`;
+      : `<div class="st-quick"><small>${t('quickReactions')}</small><div>${QUICK.map((q) => `<button type="button" data-e="${q}">${q}</button>`).join('')}</div></div><div class="st-f"><input id="stMsg" placeholder="${t('sendMessage')}" autocomplete="off" dir="auto"><button class="st-like ${liked ? 'on' : ''}" data-act="stLike" aria-label="like">${icon('heart', 27)}</button><button data-act="stSend" aria-label="${t('send')}">${icon('send', 25)}</button></div>`;
     this.el().innerHTML = `<div class="st-wrap">
       <div class="st-bg" style="background-image:url('${esc(it.src)}')"></div>
       <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" src="${esc(it.src)}" alt=""></div>
@@ -54,9 +54,10 @@ const Story = {
   },
   bind() {
     const w = $('.st-wrap', this.el()); let d = null, hold = null;
-    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input');
+    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button');
     w.addEventListener('pointerdown', (e) => {
       if (inUI(e)) return;
+      if (w.classList.contains('typing')) { const i = $('#stMsg'); if (i) i.blur(); return; }
       d = { x: e.clientX, y: e.clientY, t: Date.now() };
       hold = setTimeout(() => { this.paused = true; w.classList.add('held'); }, 180);
     });
@@ -78,6 +79,9 @@ const Story = {
       inp.addEventListener('focus', () => { this.paused = true; w.classList.add('typing'); });
       inp.addEventListener('blur', () => { setTimeout(() => { if (!inp.value) { this.paused = false; w.classList.remove('typing'); } }, 120); });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.reply(); } });
+      inp.addEventListener('input', () => w.classList.toggle('hasText', !!inp.value));
+      // react on touch-down so the keyboard closing cannot swallow the tap
+      $$('.st-quick button', w).forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.quick(b.dataset.e); }));
     }
   },
   loop(now) {
@@ -116,9 +120,24 @@ const Story = {
     S.queue.push({ at: sec(4, 40), kind: 'dmreply', who: o, hint: `The human just replied to your story${it.text ? ' that says "' + it.text + '"' : ''} with: "${text}". Answer them.` });
     save(); inp.value = ''; inp.blur(); toast(t('sent')); this.paused = false;
   },
+  quick(emo) {
+    const it = this.cur(), o = this.owner; if (!it || this.mine) return;
+    (S.dms[o] = S.dms[o] || []).push({ id: uid(), from: 'me', text: emo, at: Date.now(), kind: 'story', story: { src: it.src, mine: false, desc: it.text || '' } });
+    S.queue.push({ at: sec(4, 60), kind: 'dmreply', who: o, hint: `The human reacted ${emo} to your story${it.text ? ' that says "' + it.text + '"' : ''}. Answer them briefly.` });
+    save();
+    const w = $('.st-wrap', this.el()), inp = $('#stMsg');
+    if (inp) { inp.value = ''; inp.blur(); }
+    w.classList.remove('typing', 'hasText');
+    const fx = document.createElement('div'); fx.className = 'st-fly';
+    fx.innerHTML = [0, 1, 2, 3, 4, 5, 6].map((k) => `<i style="inset-inline-start:${8 + k * 13}%;animation-delay:${(k % 3) * 90 + k * 25}ms">${emo}</i>`).join('');
+    w.appendChild(fx); setTimeout(() => fx.remove(), 1800);
+    if (navigator.vibrate) navigator.vibrate(10);
+    toast(t('sent'), 1100); setTimeout(() => { this.paused = false; }, 900);
+  },
   refreshSeen() { const b = $('.st-f.mine [data-act="stViewers"]', this.el()); const st = S.myStories.find((s) => s.id === (this.cur() || {}).id); if (b && st) b.innerHTML = `${avatarsStack(st.viewers)}<span>${t('activity')} · ${st.viewers.length}</span>`; },
 };
 const avatarsStack = (ids) => `<span class="av3">${ids.slice(-3).map((id) => avatar(id, 22, { ring: false })).join('')}</span>`;
+const QUICK = ['😂', '😮', '😍', '😢', '👏', '🔥', '🎉', '💯'];
 function storyViewersSheet() {
   const st = S.myStories.find((s) => s.id === (Story.cur() || {}).id); if (!st) return;
   Story.paused = true;

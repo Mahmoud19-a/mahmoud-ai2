@@ -764,3 +764,16 @@ textarea.field { min-height: 90px; resize: vertical; }
 .coll-s .coll-c { width: 46px; height: 46px; border-radius: 8px; }
 .coll-s.new { display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); }
 .pc-add span.av { flex: none; }
+
+/* story quick reactions */
+.st-quick { position: absolute; left: 0; right: 0; top: 24%; display: none; flex-direction: column; align-items: center; gap: 20px; z-index: 4; }
+.st-wrap.typing:not(.hasText) .st-quick { display: flex; animation: stqIn .22s ease-out; }
+.st-wrap.typing .st-media, .st-wrap.typing .st-bg { filter: brightness(.4); transition: filter .2s; }
+.st-quick small { color: rgba(255,255,255,.85); font-size: 14px; font-weight: 600; }
+.st-quick div { display: grid; grid-template-columns: repeat(4, 64px); gap: 16px 18px; justify-content: center; }
+.st-quick button { font-size: 42px; line-height: 64px; height: 64px; transition: transform .12s; touch-action: manipulation; }
+.st-quick button:active { transform: scale(1.3); }
+@keyframes stqIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.st-fly { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
+.st-fly i { position: absolute; bottom: 110px; font-style: normal; font-size: 46px; opacity: 0; animation: stFly 1.5s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes stFly { 0% { opacity: 0; transform: translateY(0) scale(.5); } 15% { opacity: 1; transform: translateY(-50px) scale(1.15); } 100% { opacity: 0; transform: translateY(-62vh) scale(.95) rotate(-8deg); } }
