@@ -26,26 +26,35 @@ function suggestions(where = 'feed') {
       ${followBtn(c.id, 'sm wide')}</div>`).join('')}</div></section>`;
 }
 const PAGE = 6;
-function feedChunk(from, to) {
-  const list = feedPosts(); let html = '';
-  for (let i = from; i < Math.min(to, list.length); i++) {
-    const p = list[i];
+function feedChunk(posts, base = 0) {
+  let html = '';
+  posts.forEach((p, k) => {
+    const i = base + k;
     if (!App.caught && Date.now() - p.at > 2 * DAY && i > 0) { App.caught = true; html += `<div class="caught"><span class="caught-ic">${icon('circle-check', 44, 1.4)}</span><h3>${t('caughtUp')}</h3><p>${t('caughtSub')}</p></div><div class="sec-h older"><b>${t('olderPosts')}</b></div>`; }
     html += postCard(p);
     if (i === 2 && where0()) html += suggestions();
-  }
+  });
   return html;
 }
+/* next posts for infinite scroll: older ones below the last card first, then anything new that is not on screen yet (never a repeat) */
+function feedNext() {
+  const box = $('#feed'); if (!box) return [];
+  const cards = box.querySelectorAll('.pc'), have = new Set([...cards].map((e) => e.dataset.pid));
+  const list = feedPosts(), last = cards.length ? cards[cards.length - 1].dataset.pid : null;
+  const idx = last ? list.findIndex((p) => String(p.id) === last) : -1;
+  const older = list.slice(idx + 1).filter((p) => !have.has(String(p.id)));
+  return (older.length ? older : list.filter((p) => !have.has(String(p.id)))).slice(0, PAGE);
+}
 const where0 = () => S.chars.some((c) => !isFollowing(c.id) && !S.hiddenSugg.includes(c.id));
-function moreHTML() {
-  const done = App.feedN >= feedPosts().length;
+function moreHTML(done = !feedNext().length) {
   if (!done || S.settings.apiKey) return `<div id="more" class="more">${spinner()}</div>`;
   return `<div id="more" class="more end"><p>${t('noMoreKey')}</p><button class="btn sm" data-act="go" data-v="setAI">${t('addKey')}</button></div>`;
 }
 function appendFeed() {
   const box = $('#feed'); if (!box) return;
-  const n0 = App.feedN; App.feedN += PAGE;
-  box.insertAdjacentHTML('beforeend', feedChunk(n0, App.feedN));
+  const next = feedNext(), n0 = box.querySelectorAll('.pc').length;
+  if (next.length) box.insertAdjacentHTML('beforeend', feedChunk(next, n0));
+  App.feedN = n0 + next.length;
   const m = $('#more'); if (m) m.outerHTML = moreHTML();
   watchMore();
 }
@@ -56,8 +65,8 @@ V.home = (p) => {
     <button class="ib" data-act="go" data-v="dms" aria-label="${t('messages')}">${icon('send', 25)}${badge('dms')}</button></div></div>`;
   const list = feedPosts();
   const posting = App.posting ? `<div class="posting">${App.posting.thumb ? `<img src="${App.posting.thumb}" alt="">` : ''}<span>${t('posting')}</span><i class="pbar"></i></div>` : '';
-  const html = `<div id="ptr" class="ptr">${icon('refresh-cw', 22)}</div>${storiesRow()}${posting}<div id="feed">${list.length ? feedChunk(0, App.feedN) : ''}</div>
-    ${list.length ? moreHTML() : empty('camera', t('welcomeFeed'), t('welcomeFeedSub'), S.settings.apiKey ? `<button class="btn accent" data-act="refresh">${icon('sparkles', 18)}${t('refresh')}</button>` : `<button class="btn accent" data-act="go" data-v="setAI">${t('addKey')}</button>`)}`;
+  const html = `<div id="ptr" class="ptr">${icon('refresh-cw', 22)}</div>${storiesRow()}${posting}<div id="feed">${list.length ? feedChunk(list.slice(0, App.feedN)) : ''}</div>
+    ${list.length ? moreHTML(App.feedN >= list.length) : empty('camera', t('welcomeFeed'), t('welcomeFeedSub'), S.settings.apiKey ? `<button class="btn accent" data-act="refresh">${icon('sparkles', 18)}${t('refresh')}</button>` : `<button class="btn accent" data-act="go" data-v="setAI">${t('addKey')}</button>`)}`;
   return { head, html };
 };
 

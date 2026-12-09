@@ -340,8 +340,7 @@ function watchMore() {
 async function loadMore() {
   const { v } = cur();
   if (v === 'home') {
-    const list = feedPosts();
-    if (App.feedN < list.length) { appendFeed(); return; }
+    if (feedNext().length) { appendFeed(); return; }
     if (!S.settings.apiKey || App.generating) return;
     await refreshFeed(4, { quiet: true });
     appendFeed();
