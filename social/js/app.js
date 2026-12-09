@@ -390,6 +390,37 @@ document.addEventListener('scroll', (e) => {
   const art = car.closest('.pc, .reel'); if (art) $$('.dots i', art).forEach((d, i) => d.classList.toggle('on', i === k));
 }, true);
 
+/* ---------- hold a grid photo to peek at it, lift to close ---------- */
+const Peek = { tmr: null, open: false, eat: false, x: 0, y: 0 };
+function peekShow(id) {
+  const p = S.posts.find((x) => x.id === id); if (!p) return;
+  const ph = postPhotos(p), g = p.bg || GRADS[hashN(p.id) % GRADS.length];
+  const media = ph.length ? img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '') : `<div class="peek-txt" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span>${esc(p.text.slice(0, 220))}</span></div>`;
+  document.body.insertAdjacentHTML('beforeend', `<div id="peek" class="peek"><div class="peek-c">
+    <div class="peek-h">${avatar(p.author, 30, { ring: false })}<b dir="ltr">${esc(handleOf(p.author))}</b>${tick(p.author)}</div>
+    <div class="peek-m">${media}</div>
+    <div class="peek-f">${icon('heart', 26)}${icon('message-circle', 26)}${icon('send', 25)}</div></div></div>`);
+  Peek.open = true; requestAnimationFrame(() => { const pk = $('#peek'); if (pk) pk.classList.add('on'); });
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+function peekEnd() {
+  clearTimeout(Peek.tmr); Peek.tmr = null;
+  if (!Peek.open) return;
+  Peek.open = false; Peek.eat = true;
+  const pk = $('#peek'); if (pk) { pk.classList.remove('on'); setTimeout(() => pk.remove(), 200); }
+}
+document.addEventListener('pointerdown', (e) => {
+  Peek.eat = false;
+  const cell = e.target.closest('.cell[data-id]'); if (!cell || e.button > 0) return;
+  Peek.x = e.clientX; Peek.y = e.clientY; clearTimeout(Peek.tmr);
+  Peek.tmr = setTimeout(() => { Peek.tmr = null; peekShow(cell.dataset.id); }, 430);
+});
+document.addEventListener('pointermove', (e) => { if (Peek.tmr && Math.hypot(e.clientX - Peek.x, e.clientY - Peek.y) > 10) { clearTimeout(Peek.tmr); Peek.tmr = null; } });
+['pointerup', 'pointercancel'].forEach((ev) => document.addEventListener(ev, peekEnd));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.cell')) e.preventDefault(); });
+// the tap that ends a peek must not also open the post
+document.addEventListener('click', (e) => { if (Peek.eat) { Peek.eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
 /* ---------- photo picker ---------- */
 function pickPhoto(cb, multi = false) { App.onPhoto = cb; const el = $('#photoInput'); el.multiple = !!multi; el.click(); }
 $('#photoInput').addEventListener('change', async (e) => {
