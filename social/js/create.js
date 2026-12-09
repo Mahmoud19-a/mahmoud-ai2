@@ -95,7 +95,7 @@ V.create = () => {
       html: `<div class="cr-st"><div class="cr-st-bg" style="background-image:url('${src}')"></div><img class="${c.filter !== 'normal' ? 'f-' + c.filter : ''}" src="${src}" alt="">
         <div class="cr-st-top"><button class="ib round" data-act="crStep" data-s="pick">${icon('x', 26)}</button><span class="spacer"></span><button class="ib round" data-act="crStFilter" aria-label="filter">${icon('wand-sparkles', 22)}</button><button class="ib round" data-act="crStText" aria-label="text">${icon('type', 22)}</button></div>
         <div class="cr-st-txt ${c.stText ? '' : 'hidden'}"><textarea id="stT" data-keep="stT" rows="2" dir="auto" maxlength="120" placeholder="${t('typeSomething')}">${esc(c.stText)}</textarea></div>
-        <div class="cr-st-f"><button class="yourstory" data-act="crStShare">${avatar('me', 26, { ring: false })}<span>${t('yourStory')}</span></button><button class="nextc" data-act="crStShare">${icon('arrow-right', 22)}</button></div></div>`,
+        <div class="cr-st-f"><button class="yourstory" data-act="crStShare">${avatar('me', 26, { ring: false })}<span>${t('yourStory')}</span></button><button class="yourstory cfb" data-act="crStShare" data-cf="1"><i class="cf-ic">${icon('star', 14, 0)}</i><span>${t('closeFriends')}</span></button><button class="nextc" data-act="crStShare">${icon('arrow-right', 22)}</button></div></div>`,
     };
   }
   return { head: head(''), html: '' };
@@ -148,14 +148,14 @@ async function sharePost() {
     Engine.reactToMyPost(post).catch(aiFail);
   } catch (e) { App.posting = null; render(true); toast(e.message); }
 }
-async function shareStory() {
+async function shareStory(cf = false) {
   const c = App.create; syncCreate();
   const src = c.media[c.sel] || c.media[0]; if (!src) return;
   App.create = null; nav.stack = [{ v: 'home', p: {} }]; App.anim = 'in-pop'; App.toTop = true; render(true);
   const data = await cropToAspect(src, 9 / 16, 1080);
-  await addMyStory(data, (c.stText || '').trim(), c.filter);
+  await addMyStory(data, (c.stText || '').trim(), c.filter, cf);
   if (cur().v === 'home') render(true);
-  toast(t('storyShared'));
+  toast(cf ? t('cfShared') : t('storyShared'));
 }
 function tagSheet() {
   const c = App.create; syncCreate();

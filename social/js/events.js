@@ -333,7 +333,8 @@ document.addEventListener('click', async (e) => {
     case 'crShare': sharePost(); break;
     case 'crStText': { const b = $('.cr-st-txt'); b.classList.remove('hidden'); $('#stT').focus(); break; }
     case 'crStFilter': { const c = App.create, order = FILTERS.map((f) => f[0]); c.filter = order[(order.indexOf(c.filter) + 1) % order.length]; syncCreate(); const im = $('.cr-st > img'); if (im) im.className = c.filter !== 'normal' ? 'f-' + c.filter : ''; toast(t('f_' + c.filter) === 'f_' + c.filter ? FILTERS.find((f) => f[0] === c.filter)[1] : t('f_' + c.filter), 900); break; }
-    case 'crStShare': shareStory(); break;
+    case 'crStShare': { const cf = !!el.dataset.cf; if (cf && !S.closeFriends.length) { toast(t('cfPickFirst'), 2000); go('closeFriends'); break; } shareStory(cf); break; }
+    case 'cfT': { const on = !S.closeFriends.includes(id); S.closeFriends = on ? S.closeFriends.concat(id) : S.closeFriends.filter((x) => x !== id); save(); el.classList.toggle('on', on); const n = $('#cfN'); if (n) n.textContent = S.closeFriends.length; break; }
     case 'aiIdea': { const ta = $('#aiP'); ta.value = el.dataset.q; App.create.aiPrompt = el.dataset.q; break; }
     case 'aiGen': aiGenerate(); break;
     case 'aiUse': aiUse(); break;

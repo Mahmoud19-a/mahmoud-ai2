@@ -22,7 +22,7 @@ V.settings = () => {
       <div class="sec-h"><b>${t('howYouUse')}</b></div><div class="menu">
         ${srow('openSaved', 'bookmark', t('saved'))}${srow('go', 'archive', t('archive'), '', 'data-v="archive"')}${srow('go', 'activity', t('yourActivity'), '', 'data-v="activity"')}${srow('go', 'bell', t('notifications'), s.push ? t('on') : t('off'), 'data-v="setNotifs"')}</div>
       <div class="sec-h"><b>${t('whoCanSee')}</b></div><div class="menu">
-        ${srow('go', 'lock', t('accountPrivacy'), s.private ? t('private') : t('public'), 'data-v="setPrivacy"')}${srow('go', 'user-plus', t('followRequests'), S.requests.length || '', 'data-v="requests"')}</div>
+        ${srow('go', 'lock', t('accountPrivacy'), s.private ? t('private') : t('public'), 'data-v="setPrivacy"')}${srow('go', 'star', t('closeFriends'), S.closeFriends.length || '', 'data-v="closeFriends"')}${srow('go', 'user-plus', t('followRequests'), S.requests.length || '', 'data-v="requests"')}</div>
       <div class="sec-h"><b>${t('yourApp')}</b></div><div class="menu">
         ${srow('go', 'sparkles', t('aiSettings'), s.apiKey ? t('connected') : t('notSet'), 'data-v="setAI"')}${srow('go', 'mic', t('voice'), s.voiceMode === 'ai' ? t('aiVoiceShort') : t('phoneVoiceShort'), 'data-v="setVoice"')}
         ${srow('go', 'palette', t('display'), themeName, 'data-v="setDisplay"')}${srow('langSheet', 'languages', t('language'), LANG === 'ar' ? 'العربية' : 'English')}</div>
@@ -69,6 +69,16 @@ V.setPrivacy = () => ({
   html: `<div class="menu">${stog('private', 'lock', t('privateAccount'), S.settings.private, t('privateHint'))}${stog('hideAllLikes', 'eye-off', t('hideLikeCounts'), S.settings.hideAllLikes, t('hideLikesHint'))}</div>`,
   after: bindSettings,
 });
+V.closeFriends = () => {
+  const ppl = S.chars.slice().sort((a, b) => (S.closeFriends.includes(b.id) - S.closeFriends.includes(a.id)) || ((S.dms[b.id] || []).length - (S.dms[a.id] || []).length));
+  return {
+    head: head(t('closeFriends')),
+    html: `<div class="cf-top"><span class="cf-big">${icon('star', 30, 0)}</span><p class="muted">${t('cfHint')}</p><b><span id="cfN">${S.closeFriends.length}</span> ${t('people')}</b></div>
+      <label class="sbox in">${icon('search', 16)}<input id="cfq" type="search" placeholder="${t('search')}" autocapitalize="off"></label>
+      <div class="list" id="cflist">${ppl.map((x) => `<button class="prow pick cfp ${S.closeFriends.includes(x.id) ? 'on' : ''}" data-act="cfT" data-id="${x.id}" data-q="${esc((x.handle + ' ' + x.name).toLowerCase())}">${avatar(x.id, 44, { ring: false })}<span class="prow-b"><b dir="ltr">${esc(x.handle)}</b><small>${esc(x.name)}</small></span><i class="chk">${icon('check', 16, 3)}</i></button>`).join('')}</div>`,
+    after: () => { const q = $('#cfq'); if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); $$('#cflist .cfp').forEach((r) => r.classList.toggle('hidden', !!v && !r.dataset.q.includes(v))); }; },
+  };
+};
 V.setNotifs = () => ({
   head: head(t('notifications')),
   html: `<div class="menu">${stog('push', 'bell', t('pushNotifs'), S.settings.push, t('pushHint'))}</div>`,

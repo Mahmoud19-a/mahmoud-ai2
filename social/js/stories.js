@@ -42,7 +42,7 @@ const Story = {
       <div class="st-bg" style="background-image:url('${esc(it.src)}')"></div>
       <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" src="${esc(it.src)}" alt=""></div>
       <div class="st-top"><div class="st-bars">${this.items.map((x, k) => `<i><b style="width:${k < this.ii ? 100 : 0}%"></b></i>`).join('')}</div>
-        <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small><span class="spacer"></span>
+        <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small>${it.cf ? `<span class="st-cf">${icon('star', 11, 0)}${t('closeFriends')}</span>` : ''}<span class="spacer"></span>
           ${it.post ? `<button class="st-pill" data-act="stPost">${t('viewPost')}</button>` : ''}<button data-act="stClose" aria-label="close">${icon('x', 28)}</button></div></div>
       ${it.text ? `<div class="st-cap" dir="auto"><span>${esc(it.text)}</span></div>` : ''}${foot}
       <i class="st-heart">${icon('heart', 110, 0)}</i></div>`;
@@ -124,9 +124,9 @@ function storyViewersSheet() {
   Story.paused = true;
   sheet(`<div class="sh-h"><b>${icon('eye', 18)} ${st.viewers.length} ${t('viewers')}</b></div><div class="list">${st.viewers.length ? st.viewers.slice().reverse().map((id) => personRow(id, nameOf(id), st.likes.includes(id) ? `<span class="redheart">${icon('heart', 18, 0)}</span>` : `<button class="ib" data-act="stMsgTo" data-id="${id}">${icon('send', 20)}</button>`)).join('') : `<p class="muted pad">${t('noViewers')}</p>`}</div>`);
 }
-async function addMyStory(dataOrRef, text = '', filter = 'normal') {
+async function addMyStory(dataOrRef, text = '', filter = 'normal', cf = false) {
   const media = dataOrRef.startsWith('data:') || dataOrRef.startsWith('http') ? await Media.put(dataOrRef) : dataOrRef;
-  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] };
+  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] }; if (cf) st.cf = true;
   S.myStories.push(st); if (S.myStories.length > 200) S.myStories = S.myStories.slice(-200);
   save(); Engine.reactToMyStory(st); return st;
 }

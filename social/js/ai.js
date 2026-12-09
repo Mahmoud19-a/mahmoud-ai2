@@ -218,7 +218,8 @@ Reply with JSON only: {"messages":[{"type":"text","text":"..."}],"heart":false}
 
   /* ---------- the human shared a story ---------- */
   reactToMyStory(story) {
-    const viewers = shuffle(S.chars.filter((c) => S.followsMe.includes(c.id) || S.followsByMe.includes(c.id))).slice(0, randi(6, 14));
+    const pool = story.cf ? S.chars.filter((c) => S.closeFriends.includes(c.id)) : S.chars.filter((c) => S.followsMe.includes(c.id) || S.followsByMe.includes(c.id));
+    const viewers = shuffle(pool).slice(0, randi(6, 14));
     viewers.forEach((c, i) => {
       S.queue.push({ at: sec(i < 3 ? 10 : 60, i < 3 ? 120 : 2400), kind: 'storyview', story: story.id, who: c.id });
       if (Math.random() < 0.35) S.queue.push({ at: sec(120, 2600), kind: 'storylike', story: story.id, who: c.id });

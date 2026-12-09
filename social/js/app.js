@@ -23,7 +23,7 @@ function freshState() {
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
-    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [],
+    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [],
   };
 }
 
@@ -89,9 +89,9 @@ const FILTERS = [['normal', 'Normal'], ['warm', 'Warm'], ['cool', 'Cool'], ['viv
 /* ---------- stories (data) ---------- */
 function storyItems(id) {
   const now = Date.now();
-  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true }));
+  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf }));
   const c = charById(id); if (!c) return [];
-  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at }));
+  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id) }));
   const posts = S.posts.filter((p) => p.author === id && now - p.at < DAY && hasPhoto(p)).map((p) => ({ id: 'p' + p.id, src: postPhotos(p)[0], text: '', at: p.at, post: p.id }));
   const all = [...own, ...posts].sort((a, b) => a.at - b.at);
   if (!all.length && isFollowing(id)) {
@@ -103,15 +103,19 @@ function storyItems(id) {
 const storySeenAll = (id) => { const it = storyItems(id); return it.length && it.every((x) => (S.storySeen[id] || []).includes(x.id)); };
 function storyRing(id) {
   const it = storyItems(id); if (!it.length) return '';
-  return storySeenAll(id) ? 'seen' : 'new';
+  if (storySeenAll(id)) return 'seen';
+  const seen = S.storySeen[id] || [];
+  return it.some((x) => x.cf && !seen.includes(x.id)) ? 'cf' : 'new';
 }
+/* people you chat with a lot, who follow you back, sometimes share a story with their close friends: you */
+const cfStory = (id, sid) => S.followsMe.includes(id) && (S.dms[id] || []).length >= 4 && hashN(String(sid)) % 3 === 0;
 function storyUsers() {
   const ids = S.followsByMe.filter((id) => charById(id) && storyItems(id).length && !S.muted.includes(id));
   return ids.sort((a, b) => (storySeenAll(a) - storySeenAll(b)) || (Math.max(...storyItems(b).map((x) => x.at)) - Math.max(...storyItems(a).map((x) => x.at)))).slice(0, 30);
 }
 
 /* ---------- header, tabs, render ---------- */
-const STATIC_VIEWS = new Set(['settings', 'setAccount', 'setAI', 'setVoice', 'setDisplay', 'setPrivacy', 'editProfile', 'createChar', 'onboard', 'create', 'search']);
+const STATIC_VIEWS = new Set(['closeFriends', 'settings', 'setAccount', 'setAI', 'setVoice', 'setDisplay', 'setPrivacy', 'editProfile', 'createChar', 'onboard', 'create', 'search']);
 function head(title, { back = true, right = '', left = '', cls = '' } = {}) {
   return `<div class="hd ${cls}">${back ? `<button class="ib flip" data-act="back" aria-label="${t('back')}">${icon('arrow-left', 24)}</button>` : left}<h1>${title}</h1>${right ? `<div class="hd-r">${right}</div>` : ''}</div>`;
 }
