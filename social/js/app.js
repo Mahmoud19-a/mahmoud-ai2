@@ -154,7 +154,7 @@ function renderTabs() {
   const v = nav.stack[0].v;
   const b = (id, ic) => `<button class="tab ${v === id ? 'on' : ''}" data-act="tab" data-v="${id}" aria-label="${t(id)}">${ic}</button>`;
   const me = `<span class="tab-me ${v === 'profile' ? 'on' : ''}">${avatar('me', 26, { ring: false })}</span>`;
-  $('#tabs').innerHTML = '<span class="ind"><i></i></span>' + b('home', icon('house', 25, v === 'home' ? 2.5 : 2)) + b('explore', icon('search', 25, v === 'explore' ? 2.8 : 2))
+  $('#tabs').innerHTML = '<span class="ind"><i></i></span>' + b('home', icon(v === 'home' ? 'house-on' : 'house', 25, 2)) + b('explore', icon('search', 25, v === 'explore' ? 2.8 : 2))
     + `<button class="tab" data-act="tab" data-v="create" aria-label="${t('post')}">${icon('square-plus', 25)}</button>`
     + b('reels', icon('clapperboard', 25, v === 'reels' ? 2.5 : 2)) + `<button class="tab" data-act="tab" data-v="profile" aria-label="${t('profile')}">${me}</button>`;
   const ind = $('#tabs .ind'), blob = $('i', ind), idx = TAB_ORDER.indexOf(v);
@@ -490,6 +490,7 @@ async function main() {
   const refs = [S.me.avatar, ...S.posts.flatMap((p) => p.media || []), ...S.myStories.map((s) => s.media), ...S.chars.map((c) => c.avatar), ...S.drafts.flatMap((d) => d.media),
     ...Object.values(S.dms).flat().map((m) => m.media || (m.story && m.story.media))];
   await Media.load(refs.filter(Boolean));
+  if (!S.blackV1) { S.settings.theme = 'dark'; S.blackV1 = true; } // the all-black look is the default for everyone once
   setLang(S.settings.lang || 'en'); applyTheme();
   addStarter(); prune();
   bindTabDrag(); bindPull();

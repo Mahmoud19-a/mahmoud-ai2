@@ -777,3 +777,15 @@ textarea.field { min-height: 90px; resize: vertical; }
 .st-fly { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
 .st-fly i { position: absolute; bottom: 110px; font-style: normal; font-size: 46px; opacity: 0; animation: stFly 1.5s cubic-bezier(.2,.7,.3,1) forwards; }
 @keyframes stFly { 0% { opacity: 0; transform: translateY(0) scale(.5); } 15% { opacity: 1; transform: translateY(-50px) scale(1.15); } 100% { opacity: 0; transform: translateY(-62vh) scale(.95) rotate(-8deg); } }
+
+/* ---------- solid black chrome: no glass, flat header, flush bottom bar ---------- */
+.top { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.tabs { left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 54px); border-radius: 0; padding: 0 8px var(--sab); background: var(--bg);
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 .5px 0 var(--line); }
+.tabs::before, .tabs .ind { display: none; }
+.tab { color: var(--ink); }
+.tab.on { color: var(--ink); }
+#app.tabs-on .view { padding-bottom: calc(var(--sab) + 64px); }
+.bar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.reel-side, .reel-info { bottom: calc(var(--sab) + 74px); }
+:root:not([data-theme=light]) { --raise: #0d0d0d; --raise2: #1a1a1a; --line: #222; --sheet: #121212; }
