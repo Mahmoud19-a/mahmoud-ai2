@@ -1004,7 +1004,7 @@ const STARTER = {
 },
 {
 "photo": "media/p/c-zara-1.jpg",
-"text": "best seat in the house",
+"text": "last wave of the day 🌅",
 "comments": [
 [
 "laurenmarie.t",
@@ -1030,7 +1030,7 @@ const STARTER = {
 },
 {
 "photo": "media/p/c-zara-3.jpg",
-"text": "board love",
+"text": "cold morning, warm coffee ☕",
 "comments": [
 [
 "emmaa.claire_",
