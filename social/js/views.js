@@ -81,7 +81,7 @@ function personRow(id, sub, right) {
 
 /* ---------- explore ---------- */
 function explorePosts(topic = App.exploreTopic) {
-  const list = S.posts.filter((p) => p.author !== 'me' && !p.hidden && hasPhoto(p) && (topic === 'all' || (charById(p.author) || {}).topic === topic));
+  const list = S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && hasPhoto(p) && (topic === 'all' || (charById(p.author) || {}).topic === topic));
   const day = Math.floor(Date.now() / (6 * 3600000));
   return list.sort((a, b) => (hashN(a.id + day) % 1000) - (hashN(b.id + day) % 1000)).slice(0, 90);
 }

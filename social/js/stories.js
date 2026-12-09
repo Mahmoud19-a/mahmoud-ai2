@@ -158,7 +158,7 @@ function highlightSheet() {
 
 /* ---------- reels ---------- */
 function reelPool() {
-  return S.posts.filter((p) => p.author !== 'me' && !p.hidden && hasPhoto(p));
+  return S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && hasPhoto(p));
 }
 function reelHTML(p) {
   const c = charById(p.author) || {}, ph = postPhotos(p), n = p.likes + (p.likedByMe ? 1 : 0);
