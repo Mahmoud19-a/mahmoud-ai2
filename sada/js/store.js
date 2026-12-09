@@ -31,3 +31,13 @@ const Store = (() => {
     async del(k) { return native ? call({ op: 'del', key: k }) : tx('readwrite', (s) => s.delete(k)); },
   };
 })();
+
+/* Big images (your photos, story photos, DM photos) live in their own keys, not inside the main state,
+   so saving the state stays small and fast. MEDIA keeps them in memory for drawing. */
+const MEDIA = {};
+const Media = {
+  async put(dataURL) { const id = 'm' + uid(); MEDIA[id] = dataURL; await Store.set('m:' + id, dataURL); return id; },
+  url(ref) { if (!ref) return ''; if (ref.startsWith('data:') || ref.startsWith('http') || ref.startsWith('media/') || ref.startsWith('blob:')) return ref; return MEDIA[ref] || ''; },
+  async load(ids) { await Promise.all(ids.filter((id) => id && !MEDIA[id] && /^m[a-z0-9]+$/.test(id)).map(async (id) => { const v = await Store.get('m:' + id, null); if (v) MEDIA[id] = v; })); },
+  async drop(id) { if (id && MEDIA[id]) { delete MEDIA[id]; try { await Store.del('m:' + id); } catch (e) { /* ignore */ } } },
+};
