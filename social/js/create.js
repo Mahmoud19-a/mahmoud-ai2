@@ -32,6 +32,10 @@ V.create = () => {
       head: head(isStory ? t('newStory') : t('newPost'), { back: false, left: close, right: nextBtn(isStory ? 'crStory' : 'crEdit', t('next'), !c.media.length), cls: 'crhd' }),
       html: `<div class="create">${preview}${thumbs}
         <div class="cr-src"><button data-act="crPick">${icon('image', 26)}<span>${t('gallery')}</span></button><button data-act="crAI">${icon('wand-sparkles', 26)}<span>${t('aiPhoto')}</span></button>${isStory ? '' : `<button data-act="crText">${icon('type', 26)}<span>${t('textPost')}</span></button>`}</div>
+        ${!isStory && !c.media.length && S.drafts.length ? `<div class="cr-drafts"><b>${t('drafts')} <small class="muted">${S.drafts.length}</small></b><div class="cr-dr">${S.drafts.map((d) => {
+          const src = d.media.length ? Media.url(d.media[0]) : '', g = GRADS[(d.bg || 0) % GRADS.length];
+          return `<button data-act="crDraft" data-id="${d.id}">${src ? `<img src="${src}" alt="" class="${d.filter && d.filter !== 'normal' ? 'f-' + d.filter : ''}">` : `<span class="crd-t" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc(d.text.slice(0, 40))}</span>`}${d.media.length > 1 ? `<em>${icon('layout-grid', 13)}</em>` : ''}<i data-act="crDraftDel" data-id="${d.id}">${icon('x', 12, 3)}</i></button>`;
+        }).join('')}</div></div>` : ''}
         ${modeSw}</div>`,
       tabs: false,
     };

@@ -10,7 +10,7 @@ const spinner = () => `<span class="spin">${icon('refresh-cw', 22)}</span>`;
 
 /* ---------- home ---------- */
 function feedPosts() {
-  return S.posts.filter((p) => !p.hidden && !p.archived && (p.author === 'me' || isFollowing(p.author))).sort((a, b) => b.at - a.at);
+  return S.posts.filter((p) => !p.hidden && !p.archived && (p.author === 'me' || (isFollowing(p.author) && !S.muted.includes(p.author)))).sort((a, b) => b.at - a.at);
 }
 function storiesRow() {
   const mine = storyItems('me').length;
@@ -155,7 +155,7 @@ V.tag = ({ q, place }) => {
 /* ---------- a scrolling list of posts (opened from a grid) ---------- */
 function listSource(src) {
   const [k, ...rest] = String(src).split(':'); const v = rest.join(':');
-  const own = (a) => S.posts.filter((p) => p.author === a && !p.archived).sort((x, y) => y.at - x.at);
+  const own = (a) => S.posts.filter((p) => p.author === a && !p.archived).sort((x, y) => (y.pinned || 0) - (x.pinned || 0) || y.at - x.at);
   if (k === 'explore') return explorePosts();
   if (k === 'user') return own(v);
   if (k === 'me') return own('me');
@@ -268,7 +268,7 @@ V.char = ({ id }) => {
   };
 };
 V.profile = () => {
-  const posts = S.posts.filter((p) => p.author === 'me' && !p.archived).sort((a, b) => b.at - a.at);
+  const posts = S.posts.filter((p) => p.author === 'me' && !p.archived).sort((a, b) => (b.pinned || 0) - (a.pinned || 0) || b.at - a.at);
   const tabN = App.profTab.me || 'grid';
   let body;
   if (tabN === 'grid') body = posts.length ? postGrid(posts, { src: 'me' }) : `<div class="empty"><span class="empty-ic">${icon('camera', 40, 1.4)}</span><h3>${t('shareFirst')}</h3><p>${t('shareFirstSub')}</p><button class="link" data-act="tab" data-v="create">${t('shareFirstBtn')}</button></div>`;

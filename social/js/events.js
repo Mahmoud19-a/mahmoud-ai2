@@ -10,6 +10,27 @@ function ask(title, text, okLabel, danger = true) {
   });
 }
 
+/* three-way sheet: resolves true (first button), 'alt' (second) or false (keep going) */
+function ask3(title, text, okLabel, altLabel, noLabel) {
+  return new Promise((res) => {
+    App.askRes = res;
+    sheet(`<div class="ask"><h3>${title}</h3>${text ? `<p class="muted">${text}</p>` : ''}<button class="btn wide accent" data-act="askOk">${okLabel}</button><button class="btn wide danger" data-act="askAlt">${altLabel}</button><button class="btn wide ghost" data-act="askNo">${noLabel}</button></div>`);
+  });
+}
+/* drafts keep photos in the media store, not inside the state */
+async function saveDraft(c) {
+  const media = await Promise.all(c.media.map((m) => (m.startsWith('data:') ? Media.put(m) : m)));
+  const all = [{ id: uid(), at: Date.now(), media, aspect: c.aspect, filter: c.filter, text: c.text, location: c.location, tags: c.tags, bg: c.bg }, ...S.drafts];
+  all.slice(12).forEach((d) => d.media.forEach((m) => Media.drop(m)));
+  S.drafts = all.slice(0, 12); save(); toast(t('draftSaved'), 1500);
+}
+function openDraft(id) {
+  const d = S.drafts.find((x) => x.id === id), c = App.create; if (!d || !c) return;
+  Object.assign(c, { media: d.media.map((m) => Media.url(m)).filter(Boolean), sel: 0, aspect: d.aspect || '4:5', filter: d.filter || 'normal', text: d.text || '', location: d.location || '', tags: d.tags || [], bg: d.bg || 0 });
+  S.drafts = S.drafts.filter((x) => x !== d); d.media.forEach((m) => Media.drop(m)); save();
+  if (c.media.length) render(true); else setStep('text');
+}
+
 /* ---------- comments ---------- */
 async function sendComment(text) {
   const p = S.posts.find((x) => x.id === cur().p.id); if (!p) return;
@@ -100,7 +121,7 @@ async function copyText(s) { try { await navigator.clipboard.writeText(s); } cat
 function postMenu(id) {
   const p = S.posts.find((x) => x.id === id); if (!p) return;
   if (p.author === 'me') {
-    sheet(`<div class="menu">${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
+    sheet(`<div class="menu">${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${p.archived ? '' : menuRow('pmPin', 'pin', p.pinned ? t('unpin') : t('pinToProfile'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
       ${menuRow('pmComments', 'message-circle', p.noComments ? t('turnOnComments') : t('turnOffComments'), `data-id="${id}"`)}${menuRow('pmEdit', 'pencil', t('editCaption'), `data-id="${id}"`)}
       ${menuRow('pmCopy', 'link', t('copyLink'), `data-id="${id}"`)}${menuRow('pmDelete', 'trash-2', t('del'), `data-id="${id}"`, 'danger')}</div>`);
     return;
@@ -108,7 +129,7 @@ function postMenu(id) {
   const c = charById(p.author);
   sheet(`<div class="sh-top3"><button data-act="save" data-id="${id}" data-close="1">${icon('bookmark', 24)}<small>${p.saved ? t('unsave') : t('save')}</small></button><button data-act="share" data-id="${id}">${icon('send', 24)}<small>${t('share')}</small></button><button data-act="pmCopy" data-id="${id}">${icon('link', 24)}<small>${t('copyLink')}</small></button></div>
     <div class="menu">${menuRow('pmFav', 'star', c && c.fav ? t('removeFav') : t('addFav'), `data-id="${p.author}"`)}${isFollowing(p.author) ? menuRow('pmUnfollow', 'user-minus', t('unfollow'), `data-id="${p.author}"`) : menuRow('pmFollow', 'user-plus', t('follow'), `data-id="${p.author}"`)}
-    ${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${p.author}"`)}${menuRow('pmHide', 'eye-off', t('notInterested'), `data-id="${id}"`)}${menuRow('pmCopyCap', 'copy', t('copyCaption'), `data-id="${id}"`)}${menuRow('pmReport', 'flag', t('report'), `data-id="${id}"`, 'danger')}</div>`);
+    ${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${p.author}"`)}${menuRow('pmHide', 'eye-off', t('notInterested'), `data-id="${id}"`)}${menuRow('pmMute', 'bell-off', S.muted.includes(p.author) ? t('unmute') : t('mute'), `data-id="${p.author}"`)}${menuRow('pmCopyCap', 'copy', t('copyCaption'), `data-id="${id}"`)}${menuRow('pmReport', 'flag', t('report'), `data-id="${id}"`, 'danger')}</div>`);
 }
 function aboutAccount(id) {
   const c = charById(id); if (!c) return;
@@ -120,7 +141,7 @@ function aboutAccount(id) {
 }
 function charMenu(id) {
   const c = charById(id); if (!c) return;
-  sheet(`<div class="menu">${menuRow('pmFav', 'star', c.fav ? t('removeFav') : t('addFav'), `data-id="${id}"`)}${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${id}"`)}
+  sheet(`<div class="menu">${menuRow('pmFav', 'star', c.fav ? t('removeFav') : t('addFav'), `data-id="${id}"`)}${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${id}"`)}${menuRow('pmMute', 'bell-off', S.muted.includes(id) ? t('unmute') : t('mute'), `data-id="${id}"`)}
     ${menuRow('copyProfile', 'link', t('copyProfileUrl'), `data-id="${id}"`)}${menuRow('dm', 'send', t('sendMessage'), `data-id="${id}"`)}
     ${S.followsMe.includes(id) ? menuRow('removeFollower', 'user-minus', t('removeFollower'), `data-id="${id}"`) : ''}${menuRow('delChar', 'trash-2', t('deleteChar'), `data-id="${id}"`, 'danger')}</div>`);
 }
@@ -169,6 +190,7 @@ document.addEventListener('click', async (e) => {
     case 'closeSheetR': closeSheet(); render(true); break;
     case 'askOk': closeSheet(); if (App.askRes) App.askRes(true); App.askRes = null; break;
     case 'askNo': closeSheet(); if (App.askRes) App.askRes(false); App.askRes = null; break;
+    case 'askAlt': closeSheet(); if (App.askRes) App.askRes('alt'); App.askRes = null; break;
     case 'char': closeSheet(true); if (Story.open) Story.close(); if (id && id !== 'me') { if (!(cur().v === 'char' && cur().p.id === id)) go('char', { id }); } else tab('profile'); break;
     case 'avatar': if (id !== 'me' && storyItems(id).length && !storySeenAll(id)) Story.openUser(id); else if (id === 'me') tab('profile'); else go('char', { id }); break;
     case 'handle': { const c = charByHandle(el.dataset.h); if (c) go('char', { id: c.id }); else if (el.dataset.h.toLowerCase() === (S.me.handle || '').toLowerCase()) tab('profile'); break; }
@@ -204,6 +226,8 @@ document.addEventListener('click', async (e) => {
     case 'pmDelete': closeSheet(true); if (await ask(t('confirmDeletePost'), t('deletePostSub'), t('del'))) { const p = P(); (p.media || []).forEach((m) => Media.drop(m)); S.posts = S.posts.filter((x) => x.id !== id); S.notifs = S.notifs.filter((n) => n.post !== id); save(); if (cur().v === 'post' || (cur().v === 'list' && String(cur().p.src).startsWith('one'))) back(); else render(true); } break;
     case 'pmCopy': closeSheet(); copyText(postLink(P())); break;
     case 'pmCopyCap': closeSheet(); copyText(P().text || ''); break;
+    case 'pmPin': { const p = P(); if (!p) break; if (p.pinned) delete p.pinned; else { const pins = S.posts.filter((x) => x.author === 'me' && x.pinned).sort((a, b) => a.pinned - b.pinned); if (pins.length >= 3) delete pins[0].pinned; p.pinned = Date.now(); } save(); closeSheet(); toast(p.pinned ? t('pinned') : t('unpinned'), 1400); render(true); break; }
+    case 'pmMute': { const on = !S.muted.includes(id); S.muted = on ? S.muted.concat(id) : S.muted.filter((x) => x !== id); save(); closeSheet(); toast((on ? t('mutedT') : t('unmutedT')).replace('{u}', handleOf(id)), 1800); if (cur().v === 'home') render(true); break; }
     case 'pmFav': { const c = charById(id); c.fav = !c.fav; save(); closeSheet(); toast(c.fav ? t('addedFav') : t('removedFav'), 1400); break; }
     case 'pmUnfollow': closeSheet(true); toggleFollow(id); break;
     case 'pmFollow': closeSheet(); toggleFollow(id); break;
@@ -282,7 +306,14 @@ document.addEventListener('click', async (e) => {
     case 'archOpen': { const st = S.myStories.find((s) => s.id === id); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); break; }
 
     /* create */
-    case 'crClose': if (App.create && (App.create.media.length || App.create.text) && !(await ask(t('discardQ'), t('discardSub'), t('discard')))) break; App.create = null; back(); break;
+    case 'crClose': {
+      const c = App.create, dirty = c && (c.media.length || c.text);
+      if (dirty && c.mode === 'post') { const r = await ask3(t('saveDraftQ'), t('saveDraftSub'), t('saveDraft'), t('discard'), t('keepEditing')); if (!r) break; if (r === true) await saveDraft(c); }
+      else if (dirty && !(await ask(t('discardQ'), t('discardSub'), t('discard')))) break;
+      App.create = null; back(); break;
+    }
+    case 'crDraft': openDraft(id); break;
+    case 'crDraftDel': { e.stopPropagation(); const d = S.drafts.find((x) => x.id === id); if (!d || !(await ask(t('delDraftQ'), '', t('del')))) break; d.media.forEach((m) => Media.drop(m)); S.drafts = S.drafts.filter((x) => x !== d); save(); render(true); break; }
     case 'crMode': syncCreate(); App.create.mode = el.dataset.m; if (App.create.mode === 'story') App.create.media = App.create.media.slice(0, 1); App.create.sel = 0; render(true); break;
     case 'crPick': createPick(); break;
     case 'crSel': App.create.sel = +el.dataset.k; render(true); break;

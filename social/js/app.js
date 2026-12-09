@@ -23,7 +23,7 @@ function freshState() {
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
-    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {},
+    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [],
   };
 }
 
@@ -106,7 +106,7 @@ function storyRing(id) {
   return storySeenAll(id) ? 'seen' : 'new';
 }
 function storyUsers() {
-  const ids = S.followsByMe.filter((id) => charById(id) && storyItems(id).length);
+  const ids = S.followsByMe.filter((id) => charById(id) && storyItems(id).length && !S.muted.includes(id));
   return ids.sort((a, b) => (storySeenAll(a) - storySeenAll(b)) || (Math.max(...storyItems(b).map((x) => x.at)) - Math.max(...storyItems(a).map((x) => x.at)))).slice(0, 30);
 }
 
@@ -274,8 +274,9 @@ function postGrid(posts, { reels = false, src = 'one' } = {}) {
   if (!posts.length) return '';
   return `<div class="grid ${reels ? 'reels' : ''}">${posts.map((p) => {
     const g = p.bg || GRADS[hashN(p.id) % GRADS.length], ph = postPhotos(p);
-    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : ''}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
-      : `<button class="cell txt" data-act="openList" data-src="${esc(src)}" data-id="${p.id}" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><span>${esc(p.text.slice(0, 90))}</span></button>`;
+    const pin = p.pinned && !reels ? `<span class="cell-i pin">${icon('pin', 16)}</span>` : '';
+    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${pin || (ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : '')}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
+      : `<button class="cell txt" data-act="openList" data-src="${esc(src)}" data-id="${p.id}" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${pin}<span>${esc(p.text.slice(0, 90))}</span></button>`;
   }).join('')}</div>`;
 }
 /* update the like / save / comment bits of a post wherever it is on screen, without redrawing */
@@ -451,7 +452,7 @@ async function main() {
   // move big inline photos out of the saved state (older versions kept them inside)
   for (const p of S.posts) if (p.image && p.image.startsWith('data:')) { p.media = [await Media.put(p.image)]; delete p.image; }
   if (S.me.avatar && S.me.avatar.startsWith('data:')) S.me.avatar = await Media.put(S.me.avatar);
-  const refs = [S.me.avatar, ...S.posts.flatMap((p) => p.media || []), ...S.myStories.map((s) => s.media), ...S.chars.map((c) => c.avatar),
+  const refs = [S.me.avatar, ...S.posts.flatMap((p) => p.media || []), ...S.myStories.map((s) => s.media), ...S.chars.map((c) => c.avatar), ...S.drafts.flatMap((d) => d.media),
     ...Object.values(S.dms).flat().map((m) => m.media || (m.story && m.story.media))];
   await Media.load(refs.filter(Boolean));
   setLang(S.settings.lang || 'en'); applyTheme();
