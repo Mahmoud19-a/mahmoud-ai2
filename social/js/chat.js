@@ -20,6 +20,7 @@ Object.assign(STR.en, {
   ch_mute: 'Mute messages', ch_unmute: 'Unmute messages', ch_pin: 'Pin chat', ch_unpin: 'Unpin chat', ch_pinMax: 'You can pin up to 3 chats',
   ch_del: 'Delete chat', ch_delQ: 'Delete this chat?', ch_delSub: 'This removes the conversation from your inbox.', ch_stickers: 'Stickers',
   ch_themeSet: 'Theme changed', ch_save: 'Save', ch_add: 'Add', ch_you: 'You', ch_mutedT: 'Messages muted', ch_unmutedT: 'Messages unmuted',
+  ch_forward: 'Forward', ch_sentTo: 'Sent', ch_edited: 'Edited', ch_fwded: 'Forwarded', ch_editMsg: 'Edit message',
   ch_pinnedT: 'Chat pinned', ch_unpinnedT: 'Chat unpinned', ch_sentSticker: 'Sent a sticker', ch_report: 'Report', ch_reported: 'Thanks for letting us know',
   th_default: 'Default', th_ocean: 'Ocean', th_sunset: 'Sunset', th_berry: 'Berry', th_forest: 'Forest', th_lavender: 'Lavender', th_gold: 'Gold', th_mono: 'Mono', th_love: 'Love',
 });
@@ -32,6 +33,7 @@ Object.assign(STR.ar, {
   ch_mute: 'كتم الرسائل', ch_unmute: 'إلغاء كتم الرسائل', ch_pin: 'تثبيت الدردشة', ch_unpin: 'إلغاء التثبيت', ch_pinMax: 'فيك تثبّت لحد ٣ محادثات',
   ch_del: 'حذف الدردشة', ch_delQ: 'حذف هالدردشة؟', ch_delSub: 'هيك بتنحذف المحادثة من صندوق الرسائل.', ch_stickers: 'ملصقات',
   ch_themeSet: 'تغيّرت السمة', ch_save: 'حفظ', ch_add: 'إضافة', ch_you: 'إنت', ch_mutedT: 'انكتمت الرسائل', ch_unmutedT: 'انلغى الكتم',
+  ch_forward: 'إعادة توجيه', ch_sentTo: 'انبعتت', ch_edited: 'معدّلة', ch_fwded: 'محوّلة', ch_editMsg: 'تعديل الرسالة',
   ch_pinnedT: 'انثبتت الدردشة', ch_unpinnedT: 'انلغى التثبيت', ch_sentSticker: 'بعت ملصق', ch_report: 'إبلاغ', ch_reported: 'شكراً إنك خبّرتنا',
   th_default: 'الافتراضي', th_ocean: 'محيط', th_sunset: 'غروب', th_berry: 'توت', th_forest: 'غابة', th_lavender: 'خزامى', th_gold: 'ذهبي', th_mono: 'أبيض وأسود', th_love: 'حب',
 });
@@ -322,6 +324,31 @@ Object.assign(ACTS, {
     delete S.dms[id]; delete S.dmRead[id]; S.pinnedChats = (S.pinnedChats || []).filter((x) => x !== id); save();
     if (cur().v === 'dm') back(); else render(true);
     updateBadges();
+  },
+  editMsg: (el) => {
+    const id = cur().p.id, k = +el.dataset.k, m = (S.dms[id] || [])[k]; if (!m) return;
+    sheet(`<div class="sh-h"><b>${t('ch_editMsg')}</b></div><div class="pad0"><textarea id="emT" class="gin" rows="3" dir="auto" maxlength="1000">${esc(m.text)}</textarea></div>
+      <div class="sh-foot"><button class="btn accent wide" data-act="editMsgOk" data-k="${k}">${t('ch_save')}</button></div>`, (box) => { const ta = $('#emT', box); setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 300); });
+  },
+  editMsgOk: (el) => {
+    const id = cur().p.id, m = (S.dms[id] || [])[+el.dataset.k], v = ($('#emT') || {}).value; if (!m) return;
+    const txt = String(v || '').trim(); closeSheet(); if (!txt || txt === m.text) return;
+    m.text = txt; m.edited = true; save(); render();
+  },
+  fwdMsg: (el) => {
+    const from = cur().p.id, m = (S.dms[from] || [])[+el.dataset.k]; if (!m) return;
+    const done = (ids) => {
+      closeSheet(true);
+      ids.forEach((id) => {
+        const copy = { id: uid(), from: 'me', at: Date.now(), fwd: true, text: m.text || '' };
+        if (m.kind === 'photo' && m.media) { copy.kind = 'photo'; copy.media = m.media; }
+        (S.dms[id] = S.dms[id] || []).push(copy);
+        S.queue.push({ at: sec(5, 45), kind: 'dmreply', who: id, hint: m.kind === 'photo' ? 'The human forwarded you a photo. React to it.' : `The human forwarded you this message: "${String(m.text).slice(0, 200)}". React to it naturally.` });
+      });
+      save(); updateBadges(); toast(t('ch_sentTo'), 1400);
+    };
+    done.min = 1;
+    pickPeopleSheet(t('ch_forward'), t('send'), [from], done);
   },
   stickers: () => stickerSheet(),
   sendSticker: (el) => { closeSheet(true); const e = el.dataset.e; if (cur().v === 'group') sendGroup(e); else if (cur().v === 'dm') sendDM(e); },

@@ -427,7 +427,7 @@ function dmBubble(cid, m, k, msgs) {
     const big = /^(\p{Extended_Pictographic}|‍|️){1,3}$/u.test((m.text || '').trim());
     inner = (st ? `<div class="strep"><small>${st.mine ? (mine ? t('youRepliedYourStory') : t('repliedYourStory')) : t('youRepliedTheirStory')}</small>${stImg ? `<img src="${esc(stImg)}" alt="">` : ''}</div>` : '')
       + (m.replyTo ? `<div class="rq-q ${mine ? 'me' : ''}"><small>${m.replyTo.from === 'me' ? t('youRepliedTo') : t('repliedToYou')}</small><span>${esc((m.replyTo.text || t('photo')).slice(0, 80))}</span></div>` : '')
-      + `<div class="bub ${mine ? 'me' : 'them'} ${big ? 'emo' : ''}" dir="auto">${richText(m.text)}</div>`;
+      + `<div class="bub ${mine ? 'me' : 'them'} ${big ? 'emo' : ''}" dir="auto">${richText(m.text)}</div>${m.edited ? `<small class="edited">${t('ch_edited')}</small>` : ''}${m.fwd ? `<small class="edited">${t('ch_fwded')}</small>` : ''}`;
   }
   const react = (mine && m.herLike) || (!mine && m.myLike) ? `<span class="react ${mine ? 'me' : ''}">${m.react || '❤️'}</span>` : '';
   const sep = !prev || m.at - prev.at > 3600000 ? `<div class="dsep">${dmTime(m.at)}</div>` : '';
@@ -483,5 +483,7 @@ function msgMenu(k) {
   sheet(`${m.from !== 'me' ? `<div class="reacts">${['❤️', '😂', '😮', '😢', '😡', '👍'].map((e) => `<button data-act="reactMsg" data-k="${k}" data-e="${e}">${e}</button>`).join('')}</div>` : ''}
     <div class="menu">${menuRow('dmReplyTo', 'reply', t('reply'), `data-k="${k}"`)}${m.text ? menuRow('copyMsg', 'copy', t('copy'), `data-k="${k}"`) : ''}
     ${m.kind === 'voice' ? menuRow('say', 'volume-2', t('play'), `data-id="${id}" data-mid="${m.id || id + k}"`) : ''}
+    ${m.from === 'me' && !m.kind && m.text && Date.now() - m.at < 15 * 60000 ? menuRow('editMsg', 'pencil', t('edit'), `data-k="${k}"`) : ''}
+    ${(!m.kind && m.text) || (m.kind === 'photo' && m.media) ? menuRow('fwdMsg', 'send', t('ch_forward'), `data-k="${k}"`) : ''}
     ${m.from === 'me' ? menuRow('unsend', 'rotate-ccw', t('unsend'), `data-k="${k}"`, 'danger') : ''}</div>`);
 }
