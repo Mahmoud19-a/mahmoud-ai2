@@ -5,10 +5,12 @@
 Object.assign(STR.en, {
   pvView: 'View full screen', pvSave: 'Save photo', pvSaveHint: 'Tap “Save Image” to keep it in Photos', pvSavedWeb: 'Photo saved',
   pvFail: "Couldn't save this photo", pvWait: 'This photo is still loading', pvProfile: 'Profile photo',
+  hiQOpt: 'Upload at highest quality', hiQHint: 'Your photos keep more detail (bigger files)',
 });
 Object.assign(STR.ar, {
   pvView: 'عرض بملء الشاشة', pvSave: 'حفظ الصورة', pvSaveHint: 'اضغط «حفظ الصورة» لتنحفظ بالصور', pvSavedWeb: 'تم حفظ الصورة',
   pvFail: 'ما قدرنا نحفظ الصورة', pvWait: 'الصورة لسا عم تتحمّل', pvProfile: 'صورة البروفايل',
+  hiQOpt: 'الرفع بأعلى جودة', hiQHint: 'صورك بتحافظ على تفاصيل أكثر (حجم أكبر)',
 });
 
 /* ---------- grid thumbnails (media/t holds 480px copies of media/p) ---------- */

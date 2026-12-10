@@ -64,7 +64,7 @@ V.setDisplay = () => ({
   html: `<div class="form"><div><label>${t('theme')}</label>${chipsRow('theme', [['dark', t('dark')], ['light', t('light')], ['system', t('system')]], S.settings.theme)}</div>
     <div><label>${t('imageQuality')}</label><p class="hint">${t('imageQualityHint')}</p>${chipsRow('quality', [['high', t('qHigh')], ['low', t('qLow')]], S.settings.quality)}</div>
     <div><label>${t('phEngine')}</label><p class="hint">${t('phHint')}</p>${chipsRow('photoEngine', [['free', t('phFree')], ['best', t('phBest')]], S.settings.photoEngine || 'free')}</div></div>
-    <div class="menu">${stog('enhance', 'sparkles', t('enhOpt'), S.settings.enhance !== false, t('enhHint'))}${Gen.order.length ? `<button class="mrow" data-act="genClear">${icon('trash-2', 22)}<span>${t('phClear')}<small class="hint">${t('phCached').replace('{n}', Gen.order.length)}</small></span></button>` : ''}</div>`,
+    <div class="menu">${stog('hiQ', 'image-plus', t('hiQOpt'), S.settings.hiQ !== false, t('hiQHint'))}${stog('enhance', 'sparkles', t('enhOpt'), S.settings.enhance !== false, t('enhHint'))}${Gen.order.length ? `<button class="mrow" data-act="genClear">${icon('trash-2', 22)}<span>${t('phClear')}<small class="hint">${t('phCached').replace('{n}', Gen.order.length)}</small></span></button>` : ''}</div>`,
   after: bindSettings,
 });
 V.setPrivacy = () => ({

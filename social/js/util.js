@@ -32,8 +32,23 @@ function toast(msg, ms = 2600, action = null) {
   clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => el.classList.add('hidden'), 260); }, ms);
 }
 
+/* Sharp, alias-free downscale: halve step by step with high-quality smoothing, then draw at the final size. */
+function hqCanvas(im, sx, sy, sw, sh, dw, dh) {
+  let src = im, x0 = sx, y0 = sy, w = sw, h = sh;
+  while (w / 2 >= dw && h / 2 >= dh) {
+    const c = document.createElement('canvas'); c.width = Math.round(w / 2); c.height = Math.round(h / 2);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(src, x0, y0, w, h, 0, 0, c.width, c.height);
+    src = c; x0 = 0; y0 = 0; w = c.width; h = c.height;
+  }
+  const c = document.createElement('canvas'); c.width = dw; c.height = dh;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(src, x0, y0, w, h, 0, 0, dw, dh);
+  return c;
+}
+const hiQ = () => !(typeof S !== 'undefined' && S.settings && S.settings.hiQ === false);
 /* Downscale a picked photo to a JPEG data URL. */
-function fileToDataURL(file, maxDim = 1440, q = 0.86) {
+function fileToDataURL(file, maxDim = hiQ() ? 2048 : 1440, q = hiQ() ? 0.9 : 0.86) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onerror = () => rej(r.error);
@@ -41,8 +56,7 @@ function fileToDataURL(file, maxDim = 1440, q = 0.86) {
       const im = new Image();
       im.onload = () => {
         const s = Math.min(1, maxDim / Math.max(im.naturalWidth, im.naturalHeight));
-        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const c = hqCanvas(im, 0, 0, im.naturalWidth, im.naturalHeight, Math.round(im.naturalWidth * s), Math.round(im.naturalHeight * s));
         res(c.toDataURL('image/jpeg', q));
       };
       im.onerror = () => rej(new Error('bad image'));
@@ -66,14 +80,15 @@ function shrinkDataURL(src, maxDim = 768) {
 }
 /* Crop an image (data URL or URL) to an aspect ratio (w/h), centred. Returns a JPEG data URL. */
 function cropToAspect(src, aspect, maxW = 1440) {
+  if (maxW === 1440 && hiQ()) maxW = 1620;
   return new Promise((res) => {
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => {
       try {
         let w = im.naturalWidth, h = im.naturalHeight, sx = 0, sy = 0;
         if (aspect) { if (w / h > aspect) { const nw = h * aspect; sx = (w - nw) / 2; w = nw; } else { const nh = w / aspect; sy = (h - nh) / 2; h = nh; } }
-        const s = Math.min(1, maxW / w), c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-        c.getContext('2d').drawImage(im, sx, sy, w, h, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.88));
+        const s = Math.min(1, maxW / w), c = hqCanvas(im, sx, sy, w, h, Math.round(w * s), Math.round(h * s));
+        res(c.toDataURL('image/jpeg', hiQ() ? 0.92 : 0.88));
       } catch (e) { res(src); }
     };
     im.onerror = () => res(src); im.src = src;
