@@ -166,7 +166,7 @@ const Gen = {
   async clear() { for (const u of Gen.order) Store.del(Gen.idx[u]).catch(() => {}); Gen.order = []; Gen.idx = {}; await Gen.saveIdx(); },
 };
 /* background-image for an AI photo (stories, calls): ready URL, or nothing yet */
-function genBg(u) { if (!Gen.isGen(u)) return `background-image:url('${esc(u)}')`; const r = Gen.ready(u); return r ? `background-image:url('${esc(r)}')` : ''; }
+function genBg(u) { if (!Gen.isGen(u)) return `background-image:url('${esc(typeof thumbOf === 'function' ? thumbOf(u) : u)}')`; const r = Gen.ready(u); return r ? `background-image:url('${esc(r)}')` : ''; }
 function genBgAttr(u) { return Gen.isGen(u) && !Gen.mem[u] ? `data-gen="${esc(u)}"` : ''; }
 
 Object.assign(ACTS, {
