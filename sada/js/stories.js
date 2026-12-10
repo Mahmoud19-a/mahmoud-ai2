@@ -36,25 +36,26 @@ const Story = {
     const liked = !!S.storyLiked[it.id];
     const foot = this.mine
       ? `<div class="st-f mine"><button data-act="stViewers">${avatarsStack(mineSt ? mineSt.viewers : [])}<span>${t('activity')}${mineSt ? ' · ' + mineSt.viewers.length : ''}</span></button><span class="spacer"></span>
-          <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
+          <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stSave" aria-label="${t('pvSave')}">${icon('download', 22)}<small>${t('save')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
       : `<div class="st-quick"><small>${t('quickReactions')}</small><div>${QUICK.map((q) => `<button type="button" data-e="${q}">${q}</button>`).join('')}</div></div><div class="st-f"><input id="stMsg" placeholder="${t('sendMessage')}" autocomplete="off" dir="auto"><button class="st-like ${liked ? 'on' : ''}" data-act="stLike" aria-label="like">${icon('heart', 27)}</button><button data-act="stSend" aria-label="${t('send')}">${icon('send', 25)}</button></div>`;
     this.el().innerHTML = `<div class="st-wrap">
-      <div class="st-bg" style="background-image:url('${esc(it.src)}')"></div>
-      <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" src="${esc(it.src)}" alt=""></div>
+      <div class="st-bg" style="${genBg(it.src)}" ${genBgAttr(it.src)}></div>
+      <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" ${Gen.isGen(it.src) ? Gen.imgAttrs(it.src) : `src="${esc(it.src)}"`} alt=""></div>
       <div class="st-top"><div class="st-bars">${this.items.map((x, k) => `<i><b style="width:${k < this.ii ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small>${it.cf ? `<span class="st-cf">${icon('star', 11, 0)}${t('closeFriends')}</span>` : ''}<span class="spacer"></span>
           ${it.post ? `<button class="st-pill" data-act="stPost">${t('viewPost')}</button>` : ''}<button data-act="stClose" aria-label="close">${icon('x', 28)}</button></div></div>
-      ${it.text ? `<div class="st-cap" dir="auto"><span>${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${foot}
+      ${it.text ? `<div class="st-cap" dir="auto"><span style="${capStyle(it)}">${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${it.slider ? sliderHTML(it.slider, it.id) : ''}${it.ask ? askHTML(it.ask, it.id, this.mine) : ''}${it.quiz ? quizHTML(it.quiz, it.id) : ''}${it.cd ? countdownHTML(it.cd, it.id) : ''}${foot}
       <i class="st-heart">${icon('heart', 110, 0)}</i></div>`;
     const im = $('#stImg');
-    const ok = () => { this.loaded = true; };
-    if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { this.loaded = true; this.elapsed = this.dur - 600; }; }
+    const ok = () => { if (!im.dataset.gen) this.loaded = true; };
+    im.onload = ok;
+    if (im.complete && im.naturalWidth) ok(); else { im.onerror = () => { this.loaded = true; this.elapsed = this.dur - 600; }; }
     if (o !== 'me' && this.mode === 'user') { const s = (S.storySeen[o] = S.storySeen[o] || []); if (!s.includes(it.id)) { s.push(it.id); if (s.length > 200) s.splice(0, s.length - 200); save(); } }
     this.bind();
   },
   bind() {
     const w = $('.st-wrap', this.el()); let d = null, hold = null;
-    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button, .st-poll');
+    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button, .st-poll, .st-slider, .st-ask, .st-quiz, .st-cd');
     w.addEventListener('pointerdown', (e) => {
       if (inUI(e)) return;
       if (w.classList.contains('typing')) { const i = $('#stMsg'); if (i) i.blur(); return; }
@@ -75,6 +76,7 @@ const Story = {
     };
     w.addEventListener('pointerup', up); w.addEventListener('pointercancel', () => { clearTimeout(hold); d = null; w.style.transform = ''; this.paused = false; });
     w.addEventListener('pointerdown', (e) => { const b = e.target.closest('.st-poll .po[data-v]'); if (!b) return; e.preventDefault(); votePoll(b.closest('.st-poll').dataset.sid, b.dataset.v); });
+    bindSlider(w); bindQuiz(w); bindCountdown(w);
     const inp = $('#stMsg');
     if (inp) {
       inp.addEventListener('focus', () => { this.paused = true; w.classList.add('typing'); });
@@ -142,11 +144,11 @@ const QUICK = ['😂', '😮', '😍', '😢', '👏', '🔥', '🎉', '💯'];
 function storyViewersSheet() {
   const st = S.myStories.find((s) => s.id === (Story.cur() || {}).id); if (!st) return;
   Story.paused = true;
-  sheet(`<div class="sh-h"><b>${icon('eye', 18)} ${st.viewers.length} ${t('viewers')}</b></div><div class="list">${st.viewers.length ? st.viewers.slice().reverse().map((id) => personRow(id, st.poll && st.poll.votes[id] ? `${t('voted')}: ${st.poll[st.poll.votes[id]]}` : nameOf(id), st.likes.includes(id) ? `<span class="redheart">${icon('heart', 18, 0)}</span>` : `<button class="ib" data-act="stMsgTo" data-id="${id}">${icon('send', 20)}</button>`)).join('') : `<p class="muted pad">${t('noViewers')}</p>`}</div>`);
+  sheet(`<div class="sh-h"><b>${icon('eye', 18)} ${st.viewers.length} ${t('viewers')}</b></div>${st.ask ? askResponsesHTML(st) + '<div class="sec-h"></div>' : ''}<div class="list">${st.viewers.length ? st.viewers.slice().reverse().map((id) => personRow(id, st.poll && st.poll.votes[id] ? `${t('voted')}: ${st.poll[st.poll.votes[id]]}` : nameOf(id), st.likes.includes(id) ? `<span class="redheart">${icon('heart', 18, 0)}</span>` : `<button class="ib" data-act="stMsgTo" data-id="${id}">${icon('send', 20)}</button>`)).join('') : `<p class="muted pad">${t('noViewers')}</p>`}</div>`);
 }
-async function addMyStory(dataOrRef, text = '', filter = 'normal', cf = false, poll = null) {
+async function addMyStory(dataOrRef, text = '', filter = 'normal', cf = false, poll = null, look = {}) {
   const media = dataOrRef.startsWith('data:') || dataOrRef.startsWith('http') ? await Media.put(dataOrRef) : dataOrRef;
-  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] }; if (cf) st.cf = true; if (poll) st.poll = { ...poll, votes: {} };
+  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] }; if (cf) st.cf = true; if (poll) st.poll = { ...poll, votes: {} }; if (look.tc) st.tc = look.tc; if (look.tbg) st.tbg = true; if (look.ask) st.ask = { q: look.ask.q, answers: [] };
   S.myStories.push(st); if (S.myStories.length > 200) S.myStories = S.myStories.slice(-200);
   save(); Engine.reactToMyStory(st); return st;
 }

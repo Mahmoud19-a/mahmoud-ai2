@@ -20,9 +20,9 @@ V.settings = () => {
     html: `<label class="sbox in">${icon('search', 16)}<input id="setq" type="search" placeholder="${t('search')}"></label><div id="setlist">
       <div class="accc" data-act="go" data-v="editProfile">${avatar('me', 50, { ring: false })}<span class="accc-b"><b>${esc(S.me.name)}</b><small dir="ltr">@${esc(S.me.handle)}</small></span>${icon('chevron-right', 18)}</div>
       <div class="sec-h"><b>${t('howYouUse')}</b></div><div class="menu">
-        ${srow('openSaved', 'bookmark', t('saved'))}${srow('go', 'archive', t('archive'), '', 'data-v="archive"')}${srow('go', 'activity', t('yourActivity'), '', 'data-v="activity"')}${srow('go', 'bell', t('notifications'), s.push ? t('on') : t('off'), 'data-v="setNotifs"')}</div>
+        ${srow('openSaved', 'bookmark', t('saved'))}${srow('go', 'archive', t('archive'), '', 'data-v="archive"')}${srow('go', 'activity', t('yourActivity'), '', 'data-v="activity"')}${srow('go', 'clock', t('tb_title'), +s.breakMins || +s.dailyMins ? t('on') : '', 'data-v="setTime"')}${srow('go', 'bell', t('notifications'), s.push ? t('on') : t('off'), 'data-v="setNotifs"')}</div>
       <div class="sec-h"><b>${t('whoCanSee')}</b></div><div class="menu">
-        ${srow('go', 'lock', t('accountPrivacy'), s.private ? t('private') : t('public'), 'data-v="setPrivacy"')}${srow('go', 'star', t('closeFriends'), S.closeFriends.length || '', 'data-v="closeFriends"')}${srow('go', 'ban', t('blocked'), S.blocked.length || '', 'data-v="blocked"')}${srow('go', 'user-plus', t('followRequests'), S.requests.length || '', 'data-v="requests"')}</div>
+        ${srow('go', 'lock', t('accountPrivacy'), s.private ? t('private') : t('public'), 'data-v="setPrivacy"')}${srow('go', 'star', t('closeFriends'), S.closeFriends.length || '', 'data-v="closeFriends"')}${srow('go', 'ban', t('blocked'), S.blocked.length || '', 'data-v="blocked"')}${srow('go', 'volume-x', t('mu_title'), S.muted.length || '', 'data-v="mutedList"')}${srow('go', 'eye-off', t('hw_title'), (S.hiddenWords || []).length ? t('hw_count').replace('{n}', S.hiddenWords.length) : '', 'data-v="hiddenWords"')}${srow('go', 'user-plus', t('followRequests'), S.requests.length || '', 'data-v="requests"')}</div>
       <div class="sec-h"><b>${t('yourApp')}</b></div><div class="menu">
         ${srow('go', 'sparkles', t('aiSettings'), s.apiKey ? t('connected') : t('notSet'), 'data-v="setAI"')}${srow('go', 'mic', t('voice'), s.voiceMode === 'ai' ? t('aiVoiceShort') : t('phoneVoiceShort'), 'data-v="setVoice"')}
         ${srow('go', 'palette', t('display'), themeName, 'data-v="setDisplay"')}${srow('langSheet', 'languages', t('language'), LANG === 'ar' ? 'العربية' : 'English')}</div>
@@ -62,7 +62,10 @@ V.setVoice = () => {
 V.setDisplay = () => ({
   head: head(t('display')),
   html: `<div class="form"><div><label>${t('theme')}</label>${chipsRow('theme', [['dark', t('dark')], ['light', t('light')], ['system', t('system')]], S.settings.theme)}</div>
-    <div><label>${t('imageQuality')}</label><p class="hint">${t('imageQualityHint')}</p>${chipsRow('quality', [['high', t('qHigh')], ['low', t('qLow')]], S.settings.quality)}</div></div>`,
+    <div><label>${t('imageQuality')}</label><p class="hint">${t('imageQualityHint')}</p>${chipsRow('quality', [['high', t('qHigh')], ['low', t('qLow')]], S.settings.quality)}</div>
+    <div><label>${t('phEngine')}</label><p class="hint">${t('phHint')}</p>${chipsRow('photoEngine', [['free', t('phFree')], ['best', t('phBest')]], S.settings.photoEngine || 'free')}</div></div>
+    <div class="menu">${stog('hiQ', 'image-plus', t('hiQOpt'), S.settings.hiQ !== false, t('hiQHint'))}${stog('enhance', 'sparkles', t('enhOpt'), S.settings.enhance !== false, t('enhHint'))}${Gen.order.length ? `<button class="mrow" data-act="genClear">${icon('trash-2', 22)}<span>${t('phClear')}<small class="hint">${t('phCached').replace('{n}', Gen.order.length)}</small></span></button>` : ''}</div>`,
+  after: bindSettings,
 });
 V.setPrivacy = () => ({
   head: head(t('accountPrivacy')),

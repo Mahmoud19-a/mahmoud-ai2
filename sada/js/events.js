@@ -121,14 +121,15 @@ async function copyText(s) { try { await navigator.clipboard.writeText(s); } cat
 function postMenu(id) {
   const p = S.posts.find((x) => x.id === id); if (!p) return;
   if (p.author === 'me') {
-    sheet(`<div class="menu">${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${p.archived ? '' : menuRow('pmPin', 'pin', p.pinned ? t('unpin') : t('pinToProfile'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
+    const pvRows = postPhotos(p).length ? menuRow('pvPost', 'image', t('pvView'), `data-id="${id}"`) + menuRow('pvSavePost', 'download', t('pvSave'), `data-id="${id}"`) : '';
+    sheet(`<div class="menu">${pvRows}${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${p.archived ? '' : menuRow('pmPin', 'pin', p.pinned ? t('unpin') : t('pinToProfile'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
       ${menuRow('pmComments', 'message-circle', p.noComments ? t('turnOnComments') : t('turnOffComments'), `data-id="${id}"`)}${menuRow('pmEdit', 'pencil', t('editCaption'), `data-id="${id}"`)}
       ${menuRow('pmCopy', 'link', t('copyLink'), `data-id="${id}"`)}${menuRow('pmDelete', 'trash-2', t('del'), `data-id="${id}"`, 'danger')}</div>`);
     return;
   }
   const c = charById(p.author);
   sheet(`<div class="sh-top3"><button data-act="save" data-id="${id}" data-close="1">${icon('bookmark', 24)}<small>${p.saved ? t('unsave') : t('save')}</small></button><button data-act="share" data-id="${id}">${icon('send', 24)}<small>${t('share')}</small></button><button data-act="pmCopy" data-id="${id}">${icon('link', 24)}<small>${t('copyLink')}</small></button></div>
-    <div class="menu">${menuRow('pmFav', 'star', c && c.fav ? t('removeFav') : t('addFav'), `data-id="${p.author}"`)}${isFollowing(p.author) ? menuRow('pmUnfollow', 'user-minus', t('unfollow'), `data-id="${p.author}"`) : menuRow('pmFollow', 'user-plus', t('follow'), `data-id="${p.author}"`)}
+    <div class="menu">${postPhotos(p).length ? menuRow('pvPost', 'image', t('pvView'), `data-id="${id}"`) + menuRow('pvSavePost', 'download', t('pvSave'), `data-id="${id}"`) : ''}${menuRow('pmFav', 'star', c && c.fav ? t('removeFav') : t('addFav'), `data-id="${p.author}"`)}${isFollowing(p.author) ? menuRow('pmUnfollow', 'user-minus', t('unfollow'), `data-id="${p.author}"`) : menuRow('pmFollow', 'user-plus', t('follow'), `data-id="${p.author}"`)}
     ${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${p.author}"`)}${menuRow('pmHide', 'eye-off', t('notInterested'), `data-id="${id}"`)}${menuRow('pmMute', 'bell-off', S.muted.includes(p.author) ? t('unmute') : t('mute'), `data-id="${p.author}"`)}${menuRow('pmCopyCap', 'copy', t('copyCaption'), `data-id="${id}"`)}${menuRow('pmReport', 'flag', t('report'), `data-id="${id}"`, 'danger')}</div>`);
 }
 function aboutAccount(id) {
@@ -152,7 +153,7 @@ function openNotif(n) {
   if (n.kind === 'follow' || n.kind === 'request') return n.kind === 'request' ? go('requests') : go('char', { id: n.who });
   if (n.kind === 'dm') return openDM(n.who);
   if (n.kind === 'live') return Live.open(n.who);
-  if (n.kind === 'storyLike') { const st = S.myStories.find((s) => s.id === n.story); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); return; }
+  if (n.kind === 'storyLike' || n.kind === 'storyAsk') { const st = S.myStories.find((s) => s.id === n.story); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); return; }
   if (n.post) { if (['comment', 'reply', 'likeComment', 'mention'].includes(n.kind)) go('post', { id: n.post }); else go('list', { src: 'one:' + n.post, id: n.post }); }
 }
 
@@ -280,7 +281,7 @@ document.addEventListener('click', async (e) => {
     case 'send': {
       const ta = $('#msg'); const text = ta.value.trim(); if (!text) return;
       ta.value = ''; ta.style.height = ''; $('#bar').classList.remove('typing'); const pop = $('#mention'); if (pop) pop.classList.add('hidden');
-      if (el.dataset.kind === 'dm') sendDM(text); else sendComment(text);
+      if (el.dataset.kind === 'dm') sendDM(text); else if (el.dataset.kind === 'group') sendGroup(text); else sendComment(text);
       break;
     }
 
@@ -294,7 +295,7 @@ document.addEventListener('click', async (e) => {
     case 'pgrid': { const pt = $('.ptabs'); if (pt) $('#view').scrollTo({ top: pt.offsetTop - 60, behavior: 'smooth' }); break; }
     case 'charMenu': charMenu(id); break;
     case 'copyProfile': closeSheet(); copyText(`https://sada.app/${handleOf(id)}`); break;
-    case 'shareProfile': copyText(`https://sada.app/${S.me.handle}`); break;
+    case 'shareProfile': qrSheet(); break;
     case 'reqOk': S.requests = S.requests.filter((x) => x !== id); if (!S.followsMe.includes(id)) S.followsMe.push(id); notify('follow', id); S.notifs[0].read = true; save(); render(); updateBadges(); break;
     case 'reqNo': S.requests = S.requests.filter((x) => x !== id); save(); render(); break;
     case 'notif': { const n = S.notifs.find((x) => x.id === id); if (n) openNotif(n); break; }
@@ -317,6 +318,7 @@ document.addEventListener('click', async (e) => {
     case 'callVid': Call.video = !Call.video; Call.draw(); break;
     case 'bannerOpen': Banner.hide(); closeSheet(true); if (Story.open) Story.close(); Live.close(); openDM(id); break;
     case 'block': toggleBlock(id); break;
+    case 'showTags': el.closest('.pc-m').classList.toggle('tags-on'); break;
     case 'crStPoll': syncCreate(); pollSheet(); break;
     case 'pollOk': { const q = $('#pq').value.trim(), a = $('#pa').value.trim() || t('yes'), b = $('#pb').value.trim() || t('no'); if (!q) { $('#pq').focus(); break; } App.create.poll = { q, a, b }; closeSheet(); render(true); break; }
     case 'pollRm': delete App.create.poll; closeSheet(); render(true); break;
@@ -367,13 +369,13 @@ document.addEventListener('click', async (e) => {
     case 'crEdit': if (App.create.media.length) setStep('edit'); else toast(t('choosePhotos')); break;
     case 'crStory': if (App.create.media.length) setStep('story'); else toast(t('choosePhotos')); break;
     case 'crDetails': setStep('details'); break;
-    case 'crFilter': App.create.filter = el.dataset.k; $$('.filters button').forEach((b) => b.classList.toggle('on', b.dataset.k === App.create.filter)); { const im = $('.cr-prev img'); if (im) im.className = App.create.filter !== 'normal' ? 'f-' + App.create.filter : ''; } break;
+    case 'crFilter': App.create.filter = el.dataset.k; $$('.filters button').forEach((b) => b.classList.toggle('on', b.dataset.k === App.create.filter)); { const im = $('.cr-prev img'); if (im) im.className = App.create.filter !== 'normal' ? 'f-' + App.create.filter : ''; const cv = $('#adjCv'); if (cv) cv.className = 'adj-cv' + (cv.classList.contains('hidden') ? ' hidden' : '') + (App.create.filter !== 'normal' ? ' f-' + App.create.filter : ''); } break;
     case 'crBg': syncCreate(); App.create.bg = +el.dataset.k; render(true); break;
     case 'crTextNext': syncCreate(); if (!App.create.text.trim()) { toast(t('writeSomething')); break; } App.create.media = []; setStep('details'); break;
     case 'crTag': tagSheet(); break;
     case 'crTagT': { const c = App.create, i = c.tags.indexOf(id); if (i >= 0) c.tags.splice(i, 1); else c.tags.push(id); el.classList.toggle('on', i < 0); break; }
     case 'crShare': sharePost(); break;
-    case 'crStText': { const b = $('.cr-st-txt'); b.classList.remove('hidden'); $('#stT').focus(); break; }
+    case 'crStText': { const b = $('.cr-st-txt'); b.classList.remove('hidden'); App.create.stTxtOn = true; const cl = $('.st-cols'); if (cl) cl.classList.remove('hidden'); $('#stT').focus(); break; }
     case 'crStFilter': { const c = App.create, order = FILTERS.map((f) => f[0]); c.filter = order[(order.indexOf(c.filter) + 1) % order.length]; syncCreate(); const im = $('.cr-st > img'); if (im) im.className = c.filter !== 'normal' ? 'f-' + c.filter : ''; toast(t('f_' + c.filter) === 'f_' + c.filter ? FILTERS.find((f) => f[0] === c.filter)[1] : t('f_' + c.filter), 900); break; }
     case 'crStShare': { const cf = !!el.dataset.cf; if (cf && !S.closeFriends.length) { toast(t('cfPickFirst'), 2000); go('closeFriends'); break; } shareStory(cf); break; }
     case 'cfT': { const on = !S.closeFriends.includes(id); S.closeFriends = on ? S.closeFriends.concat(id) : S.closeFriends.filter((x) => x !== id); save(); el.classList.toggle('on', on); const n = $('#cfN'); if (n) n.textContent = S.closeFriends.length; break; }
@@ -391,18 +393,18 @@ document.addEventListener('click', async (e) => {
       });
       save(); closeSheet(); toast(t('sent')); break;
     }
-    case 'shStory': { const p = P(App.sharePost); closeSheet(); const src = p && postPhotos(p)[0]; if (!src) { toast(t('nothingHere')); break; } toast(t('loading')); const data = await cropToAspect(src, 9 / 16, 1080); await addMyStory(data, p.author === 'me' ? '' : '@' + handleOf(p.author)); toast(t('storyShared')); if (cur().v === 'home') render(); break; }
+    case 'shStory': { const p = P(App.sharePost); closeSheet(); const src0 = p && postPhotos(p)[0], src = src0 && Gen.isGen(src0) ? Gen.mem[src0] : src0; if (!src) { toast(t('nothingHere')); break; } toast(t('loading')); const data = await cropToAspect(src, 9 / 16, 1080); await addMyStory(data, p.author === 'me' ? '' : '@' + handleOf(p.author)); toast(t('storyShared')); if (cur().v === 'home') render(); break; }
     case 'shCopy': closeSheet(); copyText(postLink(P(App.sharePost))); break;
     case 'shNative': { const p = P(App.sharePost); closeSheet(); if (navigator.share) navigator.share({ text: (p.text || '') + '\n' + postLink(p) }).catch(() => {}); else copyText((p.text || '') + '\n' + postLink(p)); break; }
 
     /* messages */
-    case 'newMsg': sheet(`<div class="sh-h"><b>${t('newMessage')}</b></div><label class="sbox in">${icon('search', 16)}<input id="nmq" type="search" placeholder="${t('search')}" autocapitalize="off"></label><div class="list" id="nml">${S.chars.map((c) => `<button class="prow" data-act="dm" data-id="${c.id}" data-q="${esc((c.name + ' ' + c.handle).toLowerCase())}">${avatar(c.id, 44, { ring: false })}<span class="prow-b"><b>${esc(c.name)}</b><small dir="ltr">${esc(c.handle)}</small></span></button>`).join('')}</div>`, (box) => { const q = $('#nmq', box); q.addEventListener('input', () => { const v = q.value.toLowerCase(); $$('#nml .prow', box).forEach((r) => { r.style.display = r.dataset.q.includes(v) ? '' : 'none'; }); }); }, { cls: 'tall' }); break;
+    case 'newMsg': sheet(`<div class="sh-h"><b>${t('newMessage')}</b></div><label class="sbox in">${icon('search', 16)}<input id="nmq" type="search" placeholder="${t('search')}" autocapitalize="off"></label>${menuRow('grpNew', 'users', t('ch_createGroup'))}<div class="list" id="nml">${S.chars.map((c) => `<button class="prow" data-act="dm" data-id="${c.id}" data-q="${esc((c.name + ' ' + c.handle).toLowerCase())}">${avatar(c.id, 44, { ring: false })}<span class="prow-b"><b>${esc(c.name)}</b><small dir="ltr">${esc(c.handle)}</small></span></button>`).join('')}</div>`, (box) => { const q = $('#nmq', box); q.addEventListener('input', () => { const v = q.value.toLowerCase(); $$('#nml .prow', box).forEach((r) => { r.style.display = r.dataset.q.includes(v) ? '' : 'none'; }); }); }, { cls: 'tall' }); break;
     case 'myNote': { const v = prompt(t('noteAsk'), S.me.note || ''); if (v === null) break; S.me.note = v.trim().slice(0, 60); save(); render(); if (S.me.note) toast(t('noteShared')); break; }
     case 'dmPhoto': pickPhoto(async (src) => { const ref = await Media.put(await shrinkDataURL(src, 1280) || src); sendDM('', { kind: 'photo', media: ref }); }); break;
     case 'dmHeart': sendDM('❤️'); break;
     case 'say': { const cid = id, mid = el.dataset.mid, m = (S.dms[cid] || []).find((x) => (x.id || '') === mid) || (S.dms[cid] || [])[+String(mid).replace(cid, '')]; closeSheet(true); if (m) Voice.speak(m.text, charById(cid), mid); break; }
     case 'vtxt': App.expanded['v' + el.dataset.mid] = !App.expanded['v' + el.dataset.mid]; render(); break;
-    case 'viewImg': sheet(`<img class="fullimg" src="${esc(el.dataset.src)}" alt="">`, null, { cls: 'imgv' }); break;
+    case 'viewImg': pvOpen([el.dataset.src], 0, { name: cur().v === 'dm' ? handleOf(cur().p.id) : 'sada' }); break;
     case 'reactMsg': reactMsg(+el.dataset.k, el.dataset.e); break;
     case 'dmReplyTo': { const m = (S.dms[cur().p.id] || [])[+el.dataset.k]; closeSheet(); App.dmReply = m; renderBar('dm'); $('#msg').focus(); break; }
     case 'cancelDmReply': App.dmReply = null; renderBar('dm'); break;
@@ -471,7 +473,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'a2hsOk': S.a2hsDone = true; save(); closeSheet(); break;
-    default: break;
+    default: if (ACTS[a]) await ACTS[a](el, id, e); break;
   }
 });
 function syncProfileFields() {

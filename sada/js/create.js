@@ -31,7 +31,7 @@ V.create = () => {
     return {
       head: head(isStory ? t('newStory') : t('newPost'), { back: false, left: close, right: nextBtn(isStory ? 'crStory' : 'crEdit', t('next'), !c.media.length), cls: 'crhd' }),
       html: `<div class="create">${preview}${thumbs}
-        <div class="cr-src"><button data-act="crPick">${icon('image', 26)}<span>${t('gallery')}</span></button><button data-act="crAI">${icon('wand-sparkles', 26)}<span>${t('aiPhoto')}</span></button>${isStory ? '' : `<button data-act="crText">${icon('type', 26)}<span>${t('textPost')}</span></button>`}</div>
+        <div class="cr-src"><button data-act="crPick">${icon('image', 26)}<span>${t('gallery')}</span></button><button data-act="crAI">${icon('wand-sparkles', 26)}<span>${t('aiPhoto')}</span></button>${isStory ? `<button data-act="crLayout">${icon('layout-grid', 26)}<span>${t('ly_layout')}</span></button>` : `<button data-act="crText">${icon('type', 26)}<span>${t('textPost')}</span></button>`}</div>
         ${!isStory && !c.media.length && S.drafts.length ? `<div class="cr-drafts"><b>${t('drafts')} <small class="muted">${S.drafts.length}</small></b><div class="cr-dr">${S.drafts.map((d) => {
           const src = d.media.length ? Media.url(d.media[0]) : '', g = GRADS[(d.bg || 0) % GRADS.length];
           return `<button data-act="crDraft" data-id="${d.id}">${src ? `<img src="${src}" alt="" class="${d.filter && d.filter !== 'normal' ? 'f-' + d.filter : ''}">` : `<span class="crd-t" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${esc(d.text.slice(0, 40))}</span>`}${d.media.length > 1 ? `<em>${icon('layout-grid', 13)}</em>` : ''}<i data-act="crDraftDel" data-id="${d.id}">${icon('x', 12, 3)}</i></button>`;
@@ -65,8 +65,9 @@ V.create = () => {
     const src = c.media[c.sel] || c.media[0];
     return {
       head: head(t('edit'), { back: false, left: `<button class="ib flip" data-act="crStep" data-s="pick">${icon('arrow-left', 24)}</button>`, right: nextBtn('crDetails'), cls: 'crhd' }),
-      html: `<div class="create">${crPreview(src)}<div class="filters">${FILTERS.map(([k, n]) => `<button class="${c.filter === k ? 'on' : ''}" data-act="crFilter" data-k="${k}"><small>${t('f_' + k) === 'f_' + k ? n : t('f_' + k)}</small><img class="${k !== 'normal' ? 'f-' + k : ''}" src="${src}" alt=""></button>`).join('')}</div></div>`,
+      html: `<div class="create cr-edit">${crPreview(src, `<canvas id="adjCv" class="adj-cv hidden ${c.filter !== 'normal' ? 'f-' + c.filter : ''}"></canvas>`)}${editBody(c, src)}</div>`,
       tabs: false,
+      after() { drawAdjPreview(); bindAdjSlider(); },
     };
   }
   if (c.step === 'details') {
@@ -93,9 +94,10 @@ V.create = () => {
     return {
       head: '', full: true, tabs: false, cls: 'crstory',
       html: `<div class="cr-st"><div class="cr-st-bg" style="background-image:url('${src}')"></div><img class="${c.filter !== 'normal' ? 'f-' + c.filter : ''}" src="${src}" alt="">
-        <div class="cr-st-top"><button class="ib round" data-act="crStep" data-s="pick">${icon('x', 26)}</button><span class="spacer"></span><button class="ib round" data-act="crStFilter" aria-label="filter">${icon('wand-sparkles', 22)}</button><button class="ib round" data-act="crStText" aria-label="text">${icon('type', 22)}</button><button class="ib round ${c.poll ? 'on' : ''}" data-act="crStPoll" aria-label="${t('poll')}">${icon('chart-column', 22)}</button></div>
-        <div class="cr-st-txt ${c.stText ? '' : 'hidden'}"><textarea id="stT" data-keep="stT" rows="2" dir="auto" maxlength="120" placeholder="${t('typeSomething')}">${esc(c.stText)}</textarea></div>
+        <div class="cr-st-top"><button class="ib round" data-act="crStep" data-s="pick">${icon('x', 26)}</button><span class="spacer"></span><button class="ib round" data-act="crStFilter" aria-label="filter">${icon('wand-sparkles', 22)}</button><button class="ib round" data-act="crStText" aria-label="text">${icon('type', 22)}</button><button class="ib round ${c.poll ? 'on' : ''}" data-act="crStPoll" aria-label="${t('poll')}">${icon('chart-column', 22)}</button><button class="ib round ${c.ask ? 'on' : ''}" data-act="crStAsk" aria-label="${t('sk_ask')}">${icon('circle-help', 22)}</button></div>
+        <div class="cr-st-txt ${c.stText || c.stTxtOn ? '' : 'hidden'}"><textarea id="stT" data-keep="stT" rows="2" dir="auto" maxlength="120" placeholder="${t('typeSomething')}" style="${capStyle({ tc: c.stTc, tbg: c.stTbg })}">${esc(c.stText)}</textarea></div>${stColorsHTML(c)}
         ${c.poll ? `<button class="cr-poll" data-act="crStPoll">${pollHTML({ ...c.poll, votes: {} }, 'draft', true)}</button>` : ''}
+        ${c.ask ? `<button class="cr-ask" data-act="crStAsk"><div class="st-ask"><span class="sa-av">${avatar('me', 34, { ring: false })}</span><div class="sa-q" dir="auto">${esc(c.ask.q)}</div><span class="sa-in">${t('sk_askPh')}</span></div></button>` : ''}
         <div class="cr-st-f"><button class="yourstory" data-act="crStShare">${avatar('me', 26, { ring: false })}<span>${t('yourStory')}</span></button><button class="yourstory cfb" data-act="crStShare" data-cf="1"><i class="cf-ic">${icon('star', 14, 0)}</i><span>${t('closeFriends')}</span></button><button class="nextc" data-act="crStShare">${icon('arrow-right', 22)}</button></div></div>`,
     };
   }
@@ -138,7 +140,7 @@ async function sharePost() {
   try {
     const asp = ASPECTS[c.aspect];
     const refs = [];
-    for (const src of c.media) refs.push(await Media.put(asp ? await cropToAspect(src, asp, 1440) : src));
+    for (const [i, src0] of c.media.entries()) { const src = await bakeAdj(src0, (c.adjs || {})[i]); refs.push(await Media.put(asp ? await cropToAspect(src, asp, 1440) : src)); }
     const post = { id: uid(), author: 'me', text: caption, media: refs, aspect: c.aspect, filter: c.filter, location: c.location.trim().slice(0, 60), tags: c.tags, hideLikes: c.hideLikes, noComments: c.noComments,
       bg: refs.length ? null : GRADS[c.bg % GRADS.length], at: Date.now(), likes: 0, likers: [], likedByMe: false, comments: [] };
     S.posts.unshift(post); save();
@@ -154,7 +156,7 @@ async function shareStory(cf = false) {
   const src = c.media[c.sel] || c.media[0]; if (!src) return;
   App.create = null; nav.stack = [{ v: 'home', p: {} }]; App.anim = 'in-pop'; App.toTop = true; render(true);
   const data = await cropToAspect(src, 9 / 16, 1080);
-  await addMyStory(data, (c.stText || '').trim(), c.filter, cf, c.poll || null);
+  await addMyStory(data, (c.stText || '').trim(), c.filter, cf, c.poll || null, { tc: c.stTc || 0, tbg: !!c.stTbg, ask: c.ask || null });
   if (cur().v === 'home') render(true);
   toast(cf ? t('cfShared') : t('storyShared'));
 }

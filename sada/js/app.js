@@ -23,7 +23,7 @@ function freshState() {
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
-    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [], blocked: [], pollVotes: {},
+    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [], blocked: [], pollVotes: {}, groups: {}, pinnedChats: [], mutedChats: [], chatTheme: {}, hiddenWords: [],
   };
 }
 
@@ -42,7 +42,8 @@ function avatar(id, size = 42, opts = {}) {
     inner = S.me.avatar ? `<span class="av" style="${st}"><img src="${Media.url(S.me.avatar)}" alt=""></span>` : `<span class="av" style="${st};background:var(--accent)">${esc(S.me.emoji || '🙂')}</span>`;
   } else {
     const c = charById(id) || { id: '?', emoji: '❔', color: '#555', name: '?' };
-    const img = c.id !== '?' ? `<img src="${avatarURL(c)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const au = c.id !== '?' ? avatarURL(c) : '';
+    const img = au ? `<img ${Gen.isGen(au) ? Gen.imgAttrs(au) : `src="${au}"`} alt="" loading="lazy" onerror="this.remove()">` : '';
     inner = `<span class="av" style="${st};background:${esc(c.color)}">${esc(c.emoji)}${img}</span>`;
   }
   if (opts.ring === false) return inner;
@@ -68,6 +69,7 @@ function genURL(c, prompt, k = 0, w = imgW(), aspect = 1.25) {
 function postPhotos(p) {
   if (p.media && p.media.length) return p.media.map((m) => Media.url(m)).filter(Boolean);
   if (p.image) return [Media.url(p.image)].filter(Boolean);
+  if (p.photos && p.photos.length) return p.photos;
   if (p.photo) return [p.photo];
   const prompts = p.imgs && p.imgs.length ? p.imgs : p.imgPrompt ? [p.imgPrompt] : [];
   if (!prompts.length || !S.settings.charImages) return [];
@@ -77,7 +79,8 @@ function postPhotos(p) {
 const hasPhoto = (p) => postPhotos(p).length > 0;
 /* an <img> that fades in, retries once, and gives up quietly */
 function img(src, cls = '', extra = '') {
-  return `<img class="im ${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="imgErr(this)" ${extra}>`;
+  const at = Gen.isGen(src) ? Gen.imgAttrs(src) : `src="${esc(src)}"`;
+  return `<img class="im ${cls}" ${at} alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="imgErr(this)" ${extra}>`;
 }
 function imgErr(el) {
   if (!el.dataset.retry && /^https:/.test(el.src)) { el.dataset.retry = 1; const s = el.src; setTimeout(() => { el.src = s + (s.includes('?') ? '&' : '?') + 'r=1'; }, 2500); return; }
@@ -89,9 +92,9 @@ const FILTERS = [['normal', 'Normal'], ['warm', 'Warm'], ['cool', 'Cool'], ['viv
 /* ---------- stories (data) ---------- */
 function storyItems(id) {
   const now = Date.now();
-  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf, poll: s.poll || null }));
+  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf, poll: s.poll || null, tc: s.tc || 0, tbg: !!s.tbg, ask: s.ask || null }));
   const c = charById(id); if (!c) return [];
-  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id), poll: charPoll(id, s.id) }));
+  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id), poll: charPoll(id, s.id), slider: charSlider(id, s.id), ask: charAsk(id, s.id), quiz: charQuiz(id, s.id), cd: charCountdown(id, s.id, s.at) }));
   const posts = S.posts.filter((p) => p.author === id && now - p.at < DAY && hasPhoto(p)).map((p) => ({ id: 'p' + p.id, src: postPhotos(p)[0], text: '', at: p.at, post: p.id }));
   const all = [...own, ...posts].sort((a, b) => a.at - b.at);
   if (!all.length && isFollowing(id)) {
@@ -139,8 +142,8 @@ function render(force = false) {
   if (App.anim) { void view.offsetWidth; view.classList.add(App.anim); App.anim = null; }
   $$('[data-keep]', view).forEach((el) => { if (keep[el.dataset.keep] != null) el.value = keep[el.dataset.keep]; });
   if (force || !sameView) renderBar(r.bar);
-  if (sameView && !App.toTop) view.scrollTop = (v === 'dm' && nearBottom) ? view.scrollHeight : top;
-  else view.scrollTop = v === 'dm' ? view.scrollHeight : (v === 'home' && anim === 'in-pop' && App.homeTop && !App.toTop) ? App.homeTop : 0;
+  if (sameView && !App.toTop) view.scrollTop = ((v === 'dm' || v === 'group') && nearBottom) ? view.scrollHeight : top;
+  else view.scrollTop = (v === 'dm' || v === 'group') ? view.scrollHeight : (v === 'home' && anim === 'in-pop' && App.homeTop && !App.toTop) ? App.homeTop : 0;
   render.last = key; App.toTop = false;
   const tabsOn = !(r.tabs === false || !!r.bar);
   $('#tabs').classList.toggle('hidden', !tabsOn);
@@ -167,7 +170,7 @@ function renderTabs() {
   App.tabIdx = idx;
 }
 function updateBadges() {
-  const n = S.notifs.filter((x) => !x.read).length, d = Object.keys(S.dms).filter(dmUnread).length;
+  const n = S.notifs.filter((x) => !x.read).length, d = Object.keys(S.dms).filter((k) => dmUnread(k) && !isChatMuted(k)).length + Object.keys(S.groups || {}).filter((k) => grpUnread(k) && !isChatMuted(k)).length;
   $$('[data-badge="notifs"]').forEach((el) => { el.textContent = n > 99 ? '99+' : n; el.classList.toggle('hidden', !n); });
   $$('[data-badge="dms"]').forEach((el) => { el.textContent = d; el.classList.toggle('hidden', !d); });
 }
@@ -244,8 +247,10 @@ function postMedia(p) {
   const ph = postPhotos(p), g = GRADS[hashN(p.id) % GRADS.length];
   if (!ph.length) return `<div class="txtcard" style="background:linear-gradient(135deg,${p.bg ? p.bg[0] : g[0]},${p.bg ? p.bg[1] : g[1]})"><span>${esc(p.text)}</span></div>`;
   const f = p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '';
-  if (ph.length === 1) return `<div class="ph1 ${p.aspect === '1:1' ? 'sq' : ''}">${img(ph[0], f)}</div>`;
-  return `<div class="car" data-n="${ph.length}"><div class="car-t">${ph.map((u) => `<div class="car-i">${img(u, f)}</div>`).join('')}</div><span class="car-c">1/${ph.length}</span></div>`;
+  // the small grid copy shows at once (blurred) while the full photo loads on top of it
+  const lq = (u) => { const th = typeof thumbOf === 'function' ? thumbOf(u) : u; return th !== u ? ` style="--lq:url('${th}')"` : ''; };
+  if (ph.length === 1) return `<div class="ph1 ${p.aspect === '1:1' ? 'sq' : ''}"${lq(ph[0])}>${img(ph[0], f)}</div>`;
+  return `<div class="car" data-n="${ph.length}"><div class="car-t">${ph.map((u) => `<div class="car-i"${lq(u)}>${img(u, f)}</div>`).join('')}</div><span class="car-c">1/${ph.length}</span></div>`;
 }
 function postCard(p, { detail = false } = {}) {
   const who = p.author, n = p.comments.length, ph = postPhotos(p);
@@ -258,7 +263,7 @@ function postCard(p, { detail = false } = {}) {
         ${p.location ? `<small dir="auto">${esc(p.location)}</small>` : ''}</div>
       ${who !== 'me' && !isFollowing(who) ? `<button class="fpill" data-act="follow" data-id="${who}">${t('follow')}</button>` : ''}
       <button class="ib" data-act="pmenu" data-id="${p.id}" aria-label="more">${icon('ellipsis', 22)}</button></header>
-    <div class="pc-m" data-dbl="${p.id}">${postMedia(p)}<i class="burst">${icon('heart', 96, 0)}</i></div>
+    <div class="pc-m" data-dbl="${p.id}">${postMedia(p)}${tagsLayer(p)}<i class="burst">${icon('heart', 96, 0)}</i></div>
     <div class="pc-a">
       <button data-act="like" data-id="${p.id}" class="lk ${p.likedByMe ? 'on' : ''}" aria-label="like">${icon('heart', 26)}</button>
       ${p.noComments ? '' : `<button data-act="comments" data-id="${p.id}" aria-label="comments">${icon('message-circle', 25)}</button>`}
@@ -279,7 +284,7 @@ function postGrid(posts, { reels = false, src = 'one' } = {}) {
   return `<div class="grid ${reels ? 'reels' : ''}">${posts.map((p) => {
     const g = p.bg || GRADS[hashN(p.id) % GRADS.length], ph = postPhotos(p);
     const pin = p.pinned && !reels ? `<span class="cell-i pin">${icon('pin', 16)}</span>` : '';
-    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${pin || (ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : '')}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
+    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${thumbImg(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${pin || (ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : '')}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
       : `<button class="cell txt" data-act="openList" data-src="${esc(src)}" data-id="${p.id}" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${pin}<span>${esc(p.text.slice(0, 90))}</span></button>`;
   }).join('')}</div>`;
 }
@@ -472,6 +477,27 @@ function addStarter() {
   });
   S.posts.sort((a, b) => b.at - a.at); S.starterAdded = true; save();
 }
+/* more photos for the built-in characters (added later, so older installs get them too):
+   a second photo for some posts (carousels) and two newer posts each */
+function addStarter2() {
+  if (typeof STARTER2 === 'undefined') return;
+  S.starter2For = S.starter2For || {};
+  const now = Date.now(); let added = false;
+  Object.entries(STARTER2).forEach(([cid, st]) => {
+    const c = charById(cid); if (!c || S.starter2For[cid] || !S.starterFor[cid]) return;
+    S.starter2For[cid] = 1; added = true;
+    Object.entries(st.car).forEach(([i, ph]) => { const p = S.posts.find((x) => x.id === 'st-' + cid + '-' + i); if (p && p.photo && !p.photos) p.photos = [p.photo, ph]; });
+    st.posts.forEach((sp, j) => {
+      const at = now - Math.round(rand(2, 70) * 3600 * 1000) - j * 6 * 3600 * 1000;
+      const likers = shuffle(S.chars.filter((x) => x.id !== cid)).slice(0, randi(3, 9)).map((x) => x.id);
+      const post = { id: 'st2-' + cid + '-' + j, author: cid, text: sp.text, photo: sp.photo, location: '', at, likes: randi(80, c.verified ? 9000 : 1800) + likers.length, likers, likedByMe: false, comments: [],
+        tags: (sp.tags || []).map((h) => (charByHandle(h) || {}).id).filter(Boolean) };
+      sp.comments.forEach(([h, txt], k) => { const w = charByHandle(h); if (w && w.id !== cid) post.comments.push({ id: uid(), author: w.id, text: txt, at: at + (k + 1) * randi(5, 90) * 60000, parent: null, likes: randi(0, 60) }); });
+      S.posts.push(post);
+    });
+  });
+  if (added) { S.posts.sort((a, b) => b.at - a.at); save(); }
+}
 
 /* ---------- start ---------- */
 async function main() {
@@ -493,9 +519,10 @@ async function main() {
   await Media.load(refs.filter(Boolean));
   if (!S.blackV1) { S.settings.theme = 'dark'; S.blackV1 = true; } // the all-black look is the default for everyone once
   setLang(S.settings.lang || 'en'); applyTheme();
-  addStarter(); prune();
-  bindTabDrag(); bindPull(); bindHomeSwipe();
+  addStarter(); addStarter2(); prune();
+  bindTabDrag(); bindPull(); bindHomeSwipe(); bindPinch();
   if (S.onboarded && nav.stack[0].v === 'home') nav.stack = [{ v: 'home', p: {} }];
+  await Gen.init().catch(() => {});
   checkLive(); App.liveId = liveNow(); render(true); updateBadges();
   setInterval(() => { if (S.queue.length) Engine.tick(); }, 1000);
   setInterval(() => { const was = App.liveId; checkLive(); App.liveId = liveNow(); if (was !== undefined && was !== App.liveId && cur().v === 'home' && !Story.open) { const r = $('.stories'); if (r) r.outerHTML = storiesRow(); } }, 60000);
