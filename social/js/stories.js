@@ -44,7 +44,7 @@ const Story = {
       <div class="st-top"><div class="st-bars">${this.items.map((x, k) => `<i><b style="width:${k < this.ii ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small>${it.cf ? `<span class="st-cf">${icon('star', 11, 0)}${t('closeFriends')}</span>` : ''}<span class="spacer"></span>
           ${it.post ? `<button class="st-pill" data-act="stPost">${t('viewPost')}</button>` : ''}<button data-act="stClose" aria-label="close">${icon('x', 28)}</button></div></div>
-      ${it.text ? `<div class="st-cap" dir="auto"><span style="${capStyle(it)}">${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${it.slider ? sliderHTML(it.slider, it.id) : ''}${it.ask ? askHTML(it.ask, it.id, this.mine) : ''}${it.quiz ? quizHTML(it.quiz, it.id) : ''}${foot}
+      ${it.text ? `<div class="st-cap" dir="auto"><span style="${capStyle(it)}">${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${it.slider ? sliderHTML(it.slider, it.id) : ''}${it.ask ? askHTML(it.ask, it.id, this.mine) : ''}${it.quiz ? quizHTML(it.quiz, it.id) : ''}${it.cd ? countdownHTML(it.cd, it.id) : ''}${foot}
       <i class="st-heart">${icon('heart', 110, 0)}</i></div>`;
     const im = $('#stImg');
     const ok = () => { if (!im.dataset.gen) this.loaded = true; };
@@ -55,7 +55,7 @@ const Story = {
   },
   bind() {
     const w = $('.st-wrap', this.el()); let d = null, hold = null;
-    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button, .st-poll, .st-slider, .st-ask, .st-quiz');
+    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button, .st-poll, .st-slider, .st-ask, .st-quiz, .st-cd');
     w.addEventListener('pointerdown', (e) => {
       if (inUI(e)) return;
       if (w.classList.contains('typing')) { const i = $('#stMsg'); if (i) i.blur(); return; }
@@ -76,7 +76,7 @@ const Story = {
     };
     w.addEventListener('pointerup', up); w.addEventListener('pointercancel', () => { clearTimeout(hold); d = null; w.style.transform = ''; this.paused = false; });
     w.addEventListener('pointerdown', (e) => { const b = e.target.closest('.st-poll .po[data-v]'); if (!b) return; e.preventDefault(); votePoll(b.closest('.st-poll').dataset.sid, b.dataset.v); });
-    bindSlider(w); bindQuiz(w);
+    bindSlider(w); bindQuiz(w); bindCountdown(w);
     const inp = $('#stMsg');
     if (inp) {
       inp.addEventListener('focus', () => { this.paused = true; w.classList.add('typing'); });

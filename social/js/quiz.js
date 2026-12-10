@@ -56,3 +56,38 @@ function bindQuiz(w) {
     Story.paused = true; setTimeout(() => { Story.paused = false; }, 1400);
   }, true);
 }
+
+/* ---------- countdown sticker: "trip in 3 days" with a live clock and a reminder toggle ---------- */
+Object.assign(STR.en, { cd_remind: 'Remind me', cd_on: 'Reminder on', cd_set: "We'll remind you", cd_d: 'days', cd_h: 'hours', cd_m: 'min', cd_s: 'sec', cd_now: "It's today! 🎉" });
+Object.assign(STR.ar, { cd_remind: 'ذكّرني', cd_on: 'التذكير شغّال', cd_set: 'رح نذكّرك', cd_d: 'يوم', cd_h: 'ساعة', cd_m: 'دقيقة', cd_s: 'ثانية', cd_now: 'اليوم! 🎉' });
+const CD_EN = ['Trip ✈️', 'Birthday 🎂', 'Exam week 📚', 'Concert 🎶', 'Summer break ☀️', 'Graduation 🎓', 'Road trip 🚗'];
+const CD_AR = ['السفرة ✈️', 'عيد ميلادي 🎂', 'أسبوع الامتحانات 📚', 'الحفلة 🎶', 'العطلة الصيفية ☀️', 'التخرّج 🎓', 'رحلة بالسيارة 🚗'];
+function charCountdown(id, sid, at) {
+  if (hashN('poll' + sid) % 4 === 0 || charSlider(id, sid) || charAsk(id, sid) || charQuiz(id, sid) || mixN(sid + ':cd') % 3 !== 0) return null;
+  const list = speaksAr(charById(id)) ? CD_AR : CD_EN;
+  return { title: list[mixN(sid + 'ct') % list.length], to: (at || Date.now()) + (1 + mixN(sid + 'cdd') % 9) * DAY + (mixN(sid + 'cdh') % 20) * 3600000 };
+}
+function cdParts(ms) { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]; }
+function countdownHTML(cd, sid) {
+  const on = !!(S.cdRemind || {})[sid], left = cd.to - Date.now(), [d, h, m, s] = cdParts(left);
+  const box = (v, k) => `<span><b>${String(v).padStart(2, '0')}</b><small>${t(k)}</small></span>`;
+  return `<div class="st-cd" data-sid="${esc(sid)}" data-to="${cd.to}"><div class="cd-t" dir="auto">${esc(cd.title)}</div>
+    ${left > 0 ? `<div class="cd-n" dir="ltr">${box(d, 'cd_d')}${box(h, 'cd_h')}${box(m, 'cd_m')}${box(s, 'cd_s')}</div>` : `<div class="cd-now">${t('cd_now')}</div>`}
+    <button type="button" class="cd-r ${on ? 'on' : ''}">${icon(on ? 'check' : 'bell', 16)}<span>${t(on ? 'cd_on' : 'cd_remind')}</span></button></div>`;
+}
+setInterval(() => {
+  document.querySelectorAll('.st-cd[data-to]').forEach((el) => {
+    const b = el.querySelectorAll('.cd-n b'); if (b.length !== 4) return;
+    cdParts(+el.dataset.to - Date.now()).forEach((v, k) => { b[k].textContent = String(v).padStart(2, '0'); });
+  });
+}, 1000);
+function bindCountdown(w) {
+  w.addEventListener('click', (e) => {
+    const b = e.target.closest('.st-cd .cd-r'); if (!b) return;
+    e.stopPropagation();
+    const box = b.closest('.st-cd'), sid = box.dataset.sid, it = Story.cur(); if (!it || !it.cd) return;
+    S.cdRemind = S.cdRemind || {};
+    if (S.cdRemind[sid]) delete S.cdRemind[sid]; else { S.cdRemind[sid] = it.cd.to; toast(t('cd_set'), 1400); }
+    save(); box.outerHTML = countdownHTML(it.cd, sid);
+  }, true);
+}

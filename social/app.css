@@ -1080,3 +1080,14 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .st-quiz .qz-n { display: block; text-align: center; font-size: 12.5px; font-weight: 600; color: #666; padding: 0 12px 12px; }
 .st-quiz.nope { animation: qzshake .4s; }
 @keyframes qzshake { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 8px), -50%); } 75% { transform: translate(calc(-50% + 8px), -50%); } }
+
+/* countdown sticker */
+.st-cd { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); width: min(78%, 300px); border-radius: 18px; padding: 14px 14px 12px; z-index: 3; text-align: center; color: #fff; background: linear-gradient(135deg, #0f766e, #4f46e5 60%, #c026d3); box-shadow: 0 10px 34px rgba(0,0,0,.35); animation: stpop .35s; }
+.st-cd .cd-t { font-weight: 800; font-size: 18px; margin-bottom: 10px; }
+.st-cd .cd-n { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+.st-cd .cd-n span { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 6px 0 4px; border-radius: 10px; background: rgba(255,255,255,.16); }
+.st-cd .cd-n b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.st-cd .cd-n small { font-size: 10px; opacity: .8; }
+.st-cd .cd-now { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+.st-cd .cd-r { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; background: #fff; color: #111; font-weight: 700; font-size: 14px; }
+.st-cd .cd-r.on { background: rgba(255,255,255,.22); color: #fff; }
