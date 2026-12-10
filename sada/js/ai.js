@@ -175,6 +175,7 @@ Return JSON: {"posts":[{"handle":"...","text":"...","location":"","photo":"path 
       if (m.kind === 'story') return `(replied to ${m.from === 'me' ? 'your' : 'their'} story${m.story && m.story.desc ? ': ' + m.story.desc : ''}) ${m.text || ''}`;
       if (m.kind === 'photo') return m.from === 'me' ? `(sent a photo) ${m.text || ''}` : `(you sent a photo: ${m.prompt || ''}) ${m.text || ''}`;
       if (m.kind === 'voice') return `(voice message) ${m.text}`;
+      if (m.kind === 'call') return `(${m.video ? 'video' : 'phone'} call${m.secs ? ', ' + Math.round(m.secs / 60) + ' min' : ', not answered'})`;
       return m.text;
     };
     const hist = msgs.slice(-30).map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: line(m) }));
@@ -245,6 +246,7 @@ Reply with JSON only: {"messages":[{"type":"text","text":"..."}],"heart":false}
       if (!due.length) return;
       S.queue = S.queue.filter((q) => q.at > now);
       for (const q of due.sort((a, b) => a.at - b.at)) {
+        if (q.who && isBlocked(q.who)) continue;
         const post = q.post && S.posts.find((p) => p.id === q.post);
         const story = q.story && S.myStories.find((s) => s.id === q.story);
         if (q.kind === 'like' && post && !post.likers.includes(q.who)) { post.likers.push(q.who); post.likes++; if (post.author === 'me') { notify('like', q.who, post.id); changed.notifs = true; } changed.posts.add(post.id); }
@@ -259,7 +261,7 @@ Reply with JSON only: {"messages":[{"type":"text","text":"..."}],"heart":false}
           if (S.settings.private) { S.requests.push(q.who); notify('request', q.who); } else { S.followsMe.push(q.who); notify('follow', q.who); }
           changed.notifs = true;
         }
-        if (q.kind === 'storyview' && story && !story.viewers.includes(q.who)) { story.viewers.push(q.who); changed.stories = true; }
+        if (q.kind === 'storyview' && story && !story.viewers.includes(q.who)) { story.viewers.push(q.who); if (story.poll && Math.random() < 0.75) story.poll.votes[q.who] = Math.random() < 0.55 ? 'a' : 'b'; changed.stories = true; }
         if (q.kind === 'storylike' && story && !story.likes.includes(q.who)) { story.likes.push(q.who); if (!story.viewers.includes(q.who)) story.viewers.push(q.who); notify('storyLike', q.who, null, { story: story.id }); changed.notifs = true; changed.stories = true; }
         if (q.kind === 'storyreply' && story) {
           this.dmReply(q.who, { hint: `You just watched the human's story${story.text ? ' that says "' + story.text + '"' : ''}${story.caption ? ' (' + story.caption + ')' : ''}. Reply to the story in a short message.` })

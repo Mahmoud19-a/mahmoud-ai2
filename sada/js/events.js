@@ -143,7 +143,7 @@ function charMenu(id) {
   const c = charById(id); if (!c) return;
   sheet(`<div class="menu">${menuRow('pmFav', 'star', c.fav ? t('removeFav') : t('addFav'), `data-id="${id}"`)}${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${id}"`)}${menuRow('pmMute', 'bell-off', S.muted.includes(id) ? t('unmute') : t('mute'), `data-id="${id}"`)}
     ${menuRow('copyProfile', 'link', t('copyProfileUrl'), `data-id="${id}"`)}${menuRow('dm', 'send', t('sendMessage'), `data-id="${id}"`)}
-    ${S.followsMe.includes(id) ? menuRow('removeFollower', 'user-minus', t('removeFollower'), `data-id="${id}"`) : ''}${menuRow('delChar', 'trash-2', t('deleteChar'), `data-id="${id}"`, 'danger')}</div>`);
+    ${S.followsMe.includes(id) ? menuRow('removeFollower', 'user-minus', t('removeFollower'), `data-id="${id}"`) : ''}${menuRow('block', 'ban', isBlocked(id) ? t('unblock') : t('block'), `data-id="${id}"`, 'danger')}${menuRow('delChar', 'trash-2', t('deleteChar'), `data-id="${id}"`, 'danger')}</div>`);
 }
 
 /* ---------- notifications ---------- */
@@ -151,6 +151,7 @@ function openNotif(n) {
   n.read = true; save();
   if (n.kind === 'follow' || n.kind === 'request') return n.kind === 'request' ? go('requests') : go('char', { id: n.who });
   if (n.kind === 'dm') return openDM(n.who);
+  if (n.kind === 'live') return Live.open(n.who);
   if (n.kind === 'storyLike') { const st = S.myStories.find((s) => s.id === n.story); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); return; }
   if (n.post) { if (['comment', 'reply', 'likeComment', 'mention'].includes(n.kind)) go('post', { id: n.post }); else go('list', { src: 'one:' + n.post, id: n.post }); }
 }
@@ -303,6 +304,22 @@ document.addEventListener('click', async (e) => {
 
     /* stories */
     case 'storyOpen': Story.openUser(id); break;
+    case 'liveOpen': Live.open(id); break;
+    case 'liveClose': Live.close(); break;
+    case 'liveHeart': for (let k = 0; k < 3; k++) setTimeout(() => Live.heart(true), k * 120); break;
+    case 'liveSend': Live.send(); break;
+    case 'liveProfile': Live.close(); go('char', { id }); break;
+    case 'callStart': Call.open(id, !!el.dataset.video); break;
+    case 'callEnd': Call.end(); break;
+    case 'callSay': Call.say(); break;
+    case 'callSpk': Call.spk = !Call.spk; if (!Call.spk) Voice.stop(); Call.draw(); break;
+    case 'callMute': Call.mic = !Call.mic; Call.draw(); break;
+    case 'callVid': Call.video = !Call.video; Call.draw(); break;
+    case 'bannerOpen': Banner.hide(); closeSheet(true); if (Story.open) Story.close(); Live.close(); openDM(id); break;
+    case 'block': toggleBlock(id); break;
+    case 'crStPoll': syncCreate(); pollSheet(); break;
+    case 'pollOk': { const q = $('#pq').value.trim(), a = $('#pa').value.trim() || t('yes'), b = $('#pb').value.trim() || t('no'); if (!q) { $('#pq').focus(); break; } App.create.poll = { q, a, b }; closeSheet(); render(true); break; }
+    case 'pollRm': delete App.create.poll; closeSheet(); render(true); break;
     case 'newStory': startCreate('story', { pickNow: true }); break;
     case 'stClose': Story.close(); break;
     case 'stProfile': { const o = Story.owner; Story.close(); if (o === 'me') tab('profile'); else go('char', { id: o }); break; }

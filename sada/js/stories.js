@@ -44,7 +44,7 @@ const Story = {
       <div class="st-top"><div class="st-bars">${this.items.map((x, k) => `<i><b style="width:${k < this.ii ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small>${it.cf ? `<span class="st-cf">${icon('star', 11, 0)}${t('closeFriends')}</span>` : ''}<span class="spacer"></span>
           ${it.post ? `<button class="st-pill" data-act="stPost">${t('viewPost')}</button>` : ''}<button data-act="stClose" aria-label="close">${icon('x', 28)}</button></div></div>
-      ${it.text ? `<div class="st-cap" dir="auto"><span>${esc(it.text)}</span></div>` : ''}${foot}
+      ${it.text ? `<div class="st-cap" dir="auto"><span>${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${foot}
       <i class="st-heart">${icon('heart', 110, 0)}</i></div>`;
     const im = $('#stImg');
     const ok = () => { this.loaded = true; };
@@ -54,7 +54,7 @@ const Story = {
   },
   bind() {
     const w = $('.st-wrap', this.el()); let d = null, hold = null;
-    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button');
+    const inUI = (e) => e.target.closest('.st-f, .st-h button, .st-pill, input, .st-quick button, .st-poll');
     w.addEventListener('pointerdown', (e) => {
       if (inUI(e)) return;
       if (w.classList.contains('typing')) { const i = $('#stMsg'); if (i) i.blur(); return; }
@@ -74,6 +74,7 @@ const Story = {
       this.paused = false;
     };
     w.addEventListener('pointerup', up); w.addEventListener('pointercancel', () => { clearTimeout(hold); d = null; w.style.transform = ''; this.paused = false; });
+    w.addEventListener('pointerdown', (e) => { const b = e.target.closest('.st-poll .po[data-v]'); if (!b) return; e.preventDefault(); votePoll(b.closest('.st-poll').dataset.sid, b.dataset.v); });
     const inp = $('#stMsg');
     if (inp) {
       inp.addEventListener('focus', () => { this.paused = true; w.classList.add('typing'); });
@@ -141,11 +142,11 @@ const QUICK = ['😂', '😮', '😍', '😢', '👏', '🔥', '🎉', '💯'];
 function storyViewersSheet() {
   const st = S.myStories.find((s) => s.id === (Story.cur() || {}).id); if (!st) return;
   Story.paused = true;
-  sheet(`<div class="sh-h"><b>${icon('eye', 18)} ${st.viewers.length} ${t('viewers')}</b></div><div class="list">${st.viewers.length ? st.viewers.slice().reverse().map((id) => personRow(id, nameOf(id), st.likes.includes(id) ? `<span class="redheart">${icon('heart', 18, 0)}</span>` : `<button class="ib" data-act="stMsgTo" data-id="${id}">${icon('send', 20)}</button>`)).join('') : `<p class="muted pad">${t('noViewers')}</p>`}</div>`);
+  sheet(`<div class="sh-h"><b>${icon('eye', 18)} ${st.viewers.length} ${t('viewers')}</b></div><div class="list">${st.viewers.length ? st.viewers.slice().reverse().map((id) => personRow(id, st.poll && st.poll.votes[id] ? `${t('voted')}: ${st.poll[st.poll.votes[id]]}` : nameOf(id), st.likes.includes(id) ? `<span class="redheart">${icon('heart', 18, 0)}</span>` : `<button class="ib" data-act="stMsgTo" data-id="${id}">${icon('send', 20)}</button>`)).join('') : `<p class="muted pad">${t('noViewers')}</p>`}</div>`);
 }
-async function addMyStory(dataOrRef, text = '', filter = 'normal', cf = false) {
+async function addMyStory(dataOrRef, text = '', filter = 'normal', cf = false, poll = null) {
   const media = dataOrRef.startsWith('data:') || dataOrRef.startsWith('http') ? await Media.put(dataOrRef) : dataOrRef;
-  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] }; if (cf) st.cf = true;
+  const st = { id: uid(), media, text, filter, at: Date.now(), viewers: [], likes: [] }; if (cf) st.cf = true; if (poll) st.poll = { ...poll, votes: {} };
   S.myStories.push(st); if (S.myStories.length > 200) S.myStories = S.myStories.slice(-200);
   save(); Engine.reactToMyStory(st); return st;
 }
@@ -158,7 +159,7 @@ function highlightSheet() {
 
 /* ---------- reels ---------- */
 function reelPool() {
-  return S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && hasPhoto(p));
+  return S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && !isBlocked(p.author) && hasPhoto(p));
 }
 function reelHTML(p) {
   const c = charById(p.author) || {}, ph = postPhotos(p), n = p.likes + (p.likedByMe ? 1 : 0);
