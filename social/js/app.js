@@ -90,9 +90,9 @@ const FILTERS = [['normal', 'Normal'], ['warm', 'Warm'], ['cool', 'Cool'], ['viv
 /* ---------- stories (data) ---------- */
 function storyItems(id) {
   const now = Date.now();
-  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf, poll: s.poll || null, tc: s.tc || 0, tbg: !!s.tbg }));
+  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf, poll: s.poll || null, tc: s.tc || 0, tbg: !!s.tbg, ask: s.ask || null }));
   const c = charById(id); if (!c) return [];
-  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id), poll: charPoll(id, s.id) }));
+  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id), poll: charPoll(id, s.id), slider: charSlider(id, s.id), ask: charAsk(id, s.id) }));
   const posts = S.posts.filter((p) => p.author === id && now - p.at < DAY && hasPhoto(p)).map((p) => ({ id: 'p' + p.id, src: postPhotos(p)[0], text: '', at: p.at, post: p.id }));
   const all = [...own, ...posts].sort((a, b) => a.at - b.at);
   if (!all.length && isFollowing(id)) {

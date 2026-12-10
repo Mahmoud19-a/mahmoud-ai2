@@ -226,6 +226,7 @@ Reply with JSON only: {"messages":[{"type":"text","text":"..."}],"heart":false}
       if (Math.random() < 0.35) S.queue.push({ at: sec(120, 2600), kind: 'storylike', story: story.id, who: c.id });
     });
     viewers.slice(0, randi(1, 2)).forEach((c) => S.queue.push({ at: sec(90, 1800), kind: 'storyreply', story: story.id, who: c.id }));
+    if (story.ask) shuffle(viewers).slice(0, randi(2, 5)).forEach((c) => S.queue.push({ at: sec(40, 1500), kind: 'storyask', story: story.id, who: c.id }));
     save();
   },
   /* ---------- the human followed someone ---------- */
@@ -269,6 +270,7 @@ Reply with JSON only: {"messages":[{"type":"text","text":"..."}],"heart":false}
             .catch(() => {});
         }
         if (q.kind === 'dmstart' && !(S.dms[q.who] || []).length) this.dmReply(q.who, { start: true }).then(() => onEngine({ dms: new Set([q.who]), notifs: true })).catch(() => {});
+        if (q.kind === 'storyask' && story) answerAsk(story, q.who).catch(() => {});
         if (q.kind === 'dmreply') this.dmReply(q.who, { hint: q.hint || '' }).then(() => { notify('dm', q.who); onEngine({ dms: new Set([q.who]), notifs: true }); }).catch(() => {});
       }
       save();

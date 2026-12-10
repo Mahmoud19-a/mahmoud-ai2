@@ -152,7 +152,7 @@ function openNotif(n) {
   if (n.kind === 'follow' || n.kind === 'request') return n.kind === 'request' ? go('requests') : go('char', { id: n.who });
   if (n.kind === 'dm') return openDM(n.who);
   if (n.kind === 'live') return Live.open(n.who);
-  if (n.kind === 'storyLike') { const st = S.myStories.find((s) => s.id === n.story); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); return; }
+  if (n.kind === 'storyLike' || n.kind === 'storyAsk') { const st = S.myStories.find((s) => s.id === n.story); if (st) Story.openItems('me', [{ id: st.id, src: Media.url(st.media), text: st.text, at: st.at, filter: st.filter }], { mode: 'archive' }); return; }
   if (n.post) { if (['comment', 'reply', 'likeComment', 'mention'].includes(n.kind)) go('post', { id: n.post }); else go('list', { src: 'one:' + n.post, id: n.post }); }
 }
 
