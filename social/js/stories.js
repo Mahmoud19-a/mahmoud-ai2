@@ -39,16 +39,17 @@ const Story = {
           <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
       : `<div class="st-quick"><small>${t('quickReactions')}</small><div>${QUICK.map((q) => `<button type="button" data-e="${q}">${q}</button>`).join('')}</div></div><div class="st-f"><input id="stMsg" placeholder="${t('sendMessage')}" autocomplete="off" dir="auto"><button class="st-like ${liked ? 'on' : ''}" data-act="stLike" aria-label="like">${icon('heart', 27)}</button><button data-act="stSend" aria-label="${t('send')}">${icon('send', 25)}</button></div>`;
     this.el().innerHTML = `<div class="st-wrap">
-      <div class="st-bg" style="background-image:url('${esc(it.src)}')"></div>
-      <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" src="${esc(it.src)}" alt=""></div>
+      <div class="st-bg" style="${genBg(it.src)}" ${genBgAttr(it.src)}></div>
+      <div class="st-media"><img id="stImg" class="${it.filter && it.filter !== 'normal' ? 'f-' + it.filter : ''}" ${Gen.isGen(it.src) ? Gen.imgAttrs(it.src) : `src="${esc(it.src)}"`} alt=""></div>
       <div class="st-top"><div class="st-bars">${this.items.map((x, k) => `<i><b style="width:${k < this.ii ? 100 : 0}%"></b></i>`).join('')}</div>
         <div class="st-h"><button data-act="stProfile">${avatar(o, 32, { ring: false })}</button><b dir="ltr">${esc(o === 'me' ? t('yourStory') : handleOf(o))}</b>${tick(o)}<small>${this.title ? esc(this.title) : ago(it.at || Date.now())}</small>${it.cf ? `<span class="st-cf">${icon('star', 11, 0)}${t('closeFriends')}</span>` : ''}<span class="spacer"></span>
           ${it.post ? `<button class="st-pill" data-act="stPost">${t('viewPost')}</button>` : ''}<button data-act="stClose" aria-label="close">${icon('x', 28)}</button></div></div>
       ${it.text ? `<div class="st-cap" dir="auto"><span style="${capStyle(it)}">${esc(it.text)}</span></div>` : ''}${it.poll ? pollHTML(it.poll, it.id, this.mine) : ''}${it.slider ? sliderHTML(it.slider, it.id) : ''}${it.ask ? askHTML(it.ask, it.id, this.mine) : ''}${foot}
       <i class="st-heart">${icon('heart', 110, 0)}</i></div>`;
     const im = $('#stImg');
-    const ok = () => { this.loaded = true; };
-    if (im.complete && im.naturalWidth) ok(); else { im.onload = ok; im.onerror = () => { this.loaded = true; this.elapsed = this.dur - 600; }; }
+    const ok = () => { if (!im.dataset.gen) this.loaded = true; };
+    im.onload = ok;
+    if (im.complete && im.naturalWidth) ok(); else { im.onerror = () => { this.loaded = true; this.elapsed = this.dur - 600; }; }
     if (o !== 'me' && this.mode === 'user') { const s = (S.storySeen[o] = S.storySeen[o] || []); if (!s.includes(it.id)) { s.push(it.id); if (s.length > 200) s.splice(0, s.length - 200); save(); } }
     this.bind();
   },

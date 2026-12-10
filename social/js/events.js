@@ -392,7 +392,7 @@ document.addEventListener('click', async (e) => {
       });
       save(); closeSheet(); toast(t('sent')); break;
     }
-    case 'shStory': { const p = P(App.sharePost); closeSheet(); const src = p && postPhotos(p)[0]; if (!src) { toast(t('nothingHere')); break; } toast(t('loading')); const data = await cropToAspect(src, 9 / 16, 1080); await addMyStory(data, p.author === 'me' ? '' : '@' + handleOf(p.author)); toast(t('storyShared')); if (cur().v === 'home') render(); break; }
+    case 'shStory': { const p = P(App.sharePost); closeSheet(); const src0 = p && postPhotos(p)[0], src = src0 && Gen.isGen(src0) ? Gen.mem[src0] : src0; if (!src) { toast(t('nothingHere')); break; } toast(t('loading')); const data = await cropToAspect(src, 9 / 16, 1080); await addMyStory(data, p.author === 'me' ? '' : '@' + handleOf(p.author)); toast(t('storyShared')); if (cur().v === 'home') render(); break; }
     case 'shCopy': closeSheet(); copyText(postLink(P(App.sharePost))); break;
     case 'shNative': { const p = P(App.sharePost); closeSheet(); if (navigator.share) navigator.share({ text: (p.text || '') + '\n' + postLink(p) }).catch(() => {}); else copyText((p.text || '') + '\n' + postLink(p)); break; }
 

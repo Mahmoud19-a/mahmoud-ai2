@@ -130,7 +130,7 @@ const Live = {
     Voice.stop(); this.close(true);
     const c = charById(id); this.id = id; this.viewers = 180 + (hashN(id + Math.floor(Date.now() / LIVE_SLOT)) % 4200);
     const el = document.createElement('div'); el.id = 'live'; el.className = 'live';
-    el.innerHTML = `<div class="lv-media"><img src="${esc(facePhoto(id))}" alt=""></div><div class="lv-shade"></div>
+    el.innerHTML = `<div class="lv-media"><img ${Gen.isGen(facePhoto(id)) ? Gen.imgAttrs(facePhoto(id)) : `src="${esc(facePhoto(id))}"`} alt=""></div><div class="lv-shade"></div>
       <div class="lv-top"><button class="lv-who" data-act="liveProfile" data-id="${id}">${avatar(id, 34, { ring: false })}<b dir="ltr">${esc(c.handle)}</b>${tick(id)}</button><span class="lv-pill">${t('live')}</span>
         <span class="lv-eye">${icon('eye', 14, 2.4)}<b id="lvN">${fmtN(this.viewers)}</b></span><span class="spacer"></span><button class="ib" data-act="liveClose" aria-label="close">${icon('x', 28)}</button></div>
       <div class="lv-say" id="lvSay"></div><div class="lv-cmts" id="lvC"></div><div class="lv-hearts" id="lvH"></div>
@@ -210,7 +210,7 @@ const Call = {
     const id = this.id, c = charById(id), el = this.el(); if (!el) return;
     el.classList.toggle('vid', this.video);
     const btn = (act, ic, label, on = false, cls = '') => `<button class="cb ${on ? 'on' : ''} ${cls}" data-act="${act}" aria-label="${label}"><span>${icon(ic, 26)}</span><small>${label}</small></button>`;
-    el.innerHTML = `<div class="cl-bg ${this.video ? 'v' : ''}" style="background-image:url('${esc(this.video ? facePhoto(id) : avatarURL(c))}')"></div><div class="cl-shade"></div>
+    el.innerHTML = `<div class="cl-bg ${this.video ? 'v' : ''}" style="${genBg(this.video ? facePhoto(id) : avatarURL(c))}" ${genBgAttr(this.video ? facePhoto(id) : avatarURL(c))}></div><div class="cl-shade"></div>
       <div class="cl-top"><button class="ib" data-act="callEnd" aria-label="${t('back')}">${icon('chevron-down', 28)}</button></div>
       <div class="cl-mid">${this.video ? '' : avatar(id, 132, { ring: false })}<b>${esc(c.name)}</b><small id="clSt">${this.t0 ? mmss((Date.now() - this.t0) / 1000) : t('calling')}</small></div>
       ${this.video ? `<div class="cl-pip">${avatar('me', 54, { ring: false })}<small>${t('cameraOff')}</small></div>` : ''}

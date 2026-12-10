@@ -1028,3 +1028,7 @@ textarea.field { min-height: 90px; resize: vertical; }
 
 @keyframes stpop { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 .st-slider.done { animation: none; }
+
+/* AI photos waiting their turn */
+img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.11) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%; animation: genshim 1.6s linear infinite; opacity: 1 !important; }
+@keyframes genshim { from { background-position: 100% 0; } to { background-position: -50% 0; } }

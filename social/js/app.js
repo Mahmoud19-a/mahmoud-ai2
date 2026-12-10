@@ -42,7 +42,8 @@ function avatar(id, size = 42, opts = {}) {
     inner = S.me.avatar ? `<span class="av" style="${st}"><img src="${Media.url(S.me.avatar)}" alt=""></span>` : `<span class="av" style="${st};background:var(--accent)">${esc(S.me.emoji || '🙂')}</span>`;
   } else {
     const c = charById(id) || { id: '?', emoji: '❔', color: '#555', name: '?' };
-    const img = c.id !== '?' ? `<img src="${avatarURL(c)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const au = c.id !== '?' ? avatarURL(c) : '';
+    const img = au ? `<img ${Gen.isGen(au) ? Gen.imgAttrs(au) : `src="${au}"`} alt="" loading="lazy" onerror="this.remove()">` : '';
     inner = `<span class="av" style="${st};background:${esc(c.color)}">${esc(c.emoji)}${img}</span>`;
   }
   if (opts.ring === false) return inner;
@@ -78,7 +79,8 @@ function postPhotos(p) {
 const hasPhoto = (p) => postPhotos(p).length > 0;
 /* an <img> that fades in, retries once, and gives up quietly */
 function img(src, cls = '', extra = '') {
-  return `<img class="im ${cls}" src="${esc(src)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="imgErr(this)" ${extra}>`;
+  const at = Gen.isGen(src) ? Gen.imgAttrs(src) : `src="${esc(src)}"`;
+  return `<img class="im ${cls}" ${at} alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="imgErr(this)" ${extra}>`;
 }
 function imgErr(el) {
   if (!el.dataset.retry && /^https:/.test(el.src)) { el.dataset.retry = 1; const s = el.src; setTimeout(() => { el.src = s + (s.includes('?') ? '&' : '?') + 'r=1'; }, 2500); return; }
@@ -518,6 +520,7 @@ async function main() {
   addStarter(); addStarter2(); prune();
   bindTabDrag(); bindPull(); bindHomeSwipe(); bindPinch();
   if (S.onboarded && nav.stack[0].v === 'home') nav.stack = [{ v: 'home', p: {} }];
+  await Gen.init().catch(() => {});
   checkLive(); App.liveId = liveNow(); render(true); updateBadges();
   setInterval(() => { if (S.queue.length) Engine.tick(); }, 1000);
   setInterval(() => { const was = App.liveId; checkLive(); App.liveId = liveNow(); if (was !== undefined && was !== App.liveId && cur().v === 'home' && !Story.open) { const r = $('.stories'); if (r) r.outerHTML = storiesRow(); } }, 60000);
