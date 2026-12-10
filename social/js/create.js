@@ -65,8 +65,9 @@ V.create = () => {
     const src = c.media[c.sel] || c.media[0];
     return {
       head: head(t('edit'), { back: false, left: `<button class="ib flip" data-act="crStep" data-s="pick">${icon('arrow-left', 24)}</button>`, right: nextBtn('crDetails'), cls: 'crhd' }),
-      html: `<div class="create">${crPreview(src)}<div class="filters">${FILTERS.map(([k, n]) => `<button class="${c.filter === k ? 'on' : ''}" data-act="crFilter" data-k="${k}"><small>${t('f_' + k) === 'f_' + k ? n : t('f_' + k)}</small><img class="${k !== 'normal' ? 'f-' + k : ''}" src="${src}" alt=""></button>`).join('')}</div></div>`,
+      html: `<div class="create cr-edit">${crPreview(src, `<canvas id="adjCv" class="adj-cv hidden ${c.filter !== 'normal' ? 'f-' + c.filter : ''}"></canvas>`)}${editBody(c, src)}</div>`,
       tabs: false,
+      after() { drawAdjPreview(); bindAdjSlider(); },
     };
   }
   if (c.step === 'details') {
@@ -138,7 +139,7 @@ async function sharePost() {
   try {
     const asp = ASPECTS[c.aspect];
     const refs = [];
-    for (const src of c.media) refs.push(await Media.put(asp ? await cropToAspect(src, asp, 1440) : src));
+    for (const [i, src0] of c.media.entries()) { const src = await bakeAdj(src0, (c.adjs || {})[i]); refs.push(await Media.put(asp ? await cropToAspect(src, asp, 1440) : src)); }
     const post = { id: uid(), author: 'me', text: caption, media: refs, aspect: c.aspect, filter: c.filter, location: c.location.trim().slice(0, 60), tags: c.tags, hideLikes: c.hideLikes, noComments: c.noComments,
       bg: refs.length ? null : GRADS[c.bg % GRADS.length], at: Date.now(), likes: 0, likers: [], likedByMe: false, comments: [] };
     S.posts.unshift(post); save();

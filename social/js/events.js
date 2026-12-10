@@ -368,7 +368,7 @@ document.addEventListener('click', async (e) => {
     case 'crEdit': if (App.create.media.length) setStep('edit'); else toast(t('choosePhotos')); break;
     case 'crStory': if (App.create.media.length) setStep('story'); else toast(t('choosePhotos')); break;
     case 'crDetails': setStep('details'); break;
-    case 'crFilter': App.create.filter = el.dataset.k; $$('.filters button').forEach((b) => b.classList.toggle('on', b.dataset.k === App.create.filter)); { const im = $('.cr-prev img'); if (im) im.className = App.create.filter !== 'normal' ? 'f-' + App.create.filter : ''; } break;
+    case 'crFilter': App.create.filter = el.dataset.k; $$('.filters button').forEach((b) => b.classList.toggle('on', b.dataset.k === App.create.filter)); { const im = $('.cr-prev img'); if (im) im.className = App.create.filter !== 'normal' ? 'f-' + App.create.filter : ''; const cv = $('#adjCv'); if (cv) cv.className = 'adj-cv' + (cv.classList.contains('hidden') ? ' hidden' : '') + (App.create.filter !== 'normal' ? ' f-' + App.create.filter : ''); } break;
     case 'crBg': syncCreate(); App.create.bg = +el.dataset.k; render(true); break;
     case 'crTextNext': syncCreate(); if (!App.create.text.trim()) { toast(t('writeSomething')); break; } App.create.media = []; setStep('details'); break;
     case 'crTag': tagSheet(); break;

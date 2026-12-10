@@ -980,3 +980,28 @@ textarea.field { min-height: 90px; resize: vertical; }
 .stc.on { transform: scale(1.25); }
 .stc-bg { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #fff; color: #fff; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
 .stc-bg.on { background: #fff; color: #000; }
+
+/* ================= photo edit tools ================= */
+.adj-cv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cr-prev.a-orig .adj-cv { object-fit: contain; }
+.cr-tabs2 { display: flex; border-top: .5px solid var(--line); margin-top: 4px; }
+.cr-tabs2 button { flex: 1; padding: 14px 0 calc(14px + var(--sab)); text-align: center; font-weight: 700; font-size: 15px; color: var(--muted); }
+.cr-tabs2 button.on { color: var(--ink); }
+.adj-tools { display: flex; gap: 6px; overflow-x: auto; padding: 18px 10px 14px; scrollbar-width: none; }
+.adj-tools::-webkit-scrollbar { display: none; }
+.adj-tools button { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.adj-tools button span { width: 62px; height: 62px; border-radius: 50%; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; color: var(--ink); background: var(--raise); }
+.adj-tools button:active span { background: var(--hover); }
+.adj-tools button i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.adj-tools button.set small { color: var(--ink); }
+.adj-tools button.set i { background: var(--accent2); }
+.adj-panel { padding: 16px 22px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.adj-panel > b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.adj-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 28px; }
+#adjR { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--p, 50%), var(--line) var(--p, 50%)); outline: none; margin: 10px 0 14px; }
+#adjR::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); border: 0; }
+#adjR::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; }
+.adj-btns { display: flex; width: 100%; justify-content: space-between; padding: 6px 4px calc(10px + var(--sab)); font-size: 16px; }
+.adj-btns button { padding: 8px 10px; }
+.create.cr-edit { display: flex; flex-direction: column; min-height: 100%; }
+.cr-edit .cr-tabs2 { margin-top: auto; }
