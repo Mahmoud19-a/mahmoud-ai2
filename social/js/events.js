@@ -315,7 +315,7 @@ document.addEventListener('click', async (e) => {
     case 'callSpk': Call.spk = !Call.spk; if (!Call.spk) Voice.stop(); Call.draw(); break;
     case 'callMute': Call.mic = !Call.mic; Call.draw(); break;
     case 'callVid': Call.video = !Call.video; Call.draw(); break;
-    case 'bannerOpen': Banner.hide(); if (Story.open) Story.close(); Live.close(); openDM(id); break;
+    case 'bannerOpen': Banner.hide(); closeSheet(true); if (Story.open) Story.close(); Live.close(); openDM(id); break;
     case 'block': toggleBlock(id); break;
     case 'crStPoll': syncCreate(); pollSheet(); break;
     case 'pollOk': { const q = $('#pq').value.trim(), a = $('#pa').value.trim() || t('yes'), b = $('#pb').value.trim() || t('no'); if (!q) { $('#pq').focus(); break; } App.create.poll = { q, a, b }; closeSheet(); render(true); break; }

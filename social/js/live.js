@@ -59,6 +59,7 @@ V.blocked = () => ({
 const Banner = {
   shown: new Set(), tm: 0,
   check(ids) {
+    if (Call.id) return; // never cover a call
     const { v, p } = cur();
     for (const id of ids) {
       if ((v === 'dm' && p.id === id) || isBlocked(id)) continue;
