@@ -10,15 +10,16 @@ const spinner = () => `<span class="spin">${icon('refresh-cw', 22)}</span>`;
 
 /* ---------- home ---------- */
 function feedPosts() {
-  return S.posts.filter((p) => !p.hidden && !p.archived && (p.author === 'me' || (isFollowing(p.author) && !S.muted.includes(p.author)))).sort((a, b) => b.at - a.at);
+  return S.posts.filter((p) => !p.hidden && !p.archived && (p.author === 'me' || (isFollowing(p.author) && !S.muted.includes(p.author) && !isBlocked(p.author)))).sort((a, b) => b.at - a.at);
 }
 function storiesRow() {
   const mine = storyItems('me').length;
   const me = `<button class="st" data-act="${mine ? 'storyOpen' : 'newStory'}" data-id="me"><span class="st-av">${avatar('me', 64, { ring: mine ? storyRing('me') || 'seen' : 'none' })}${mine ? '' : `<i class="st-plus">${icon('plus', 14, 3)}</i>`}</span><small>${t('yourStory')}</small></button>`;
-  return `<div class="stories">${me}${storyUsers().map((id) => `<button class="st" data-act="storyOpen" data-id="${id}"><span class="st-av">${avatar(id, 64)}</span><small dir="ltr">${esc(handleOf(id))}</small></button>`).join('')}</div>`;
+  const lv = liveNow(), live = lv ? `<button class="st" data-act="liveOpen" data-id="${lv}"><span class="st-av">${avatar(lv, 64, { ring: 'live' })}<i class="st-live">${t('live')}</i></span><small dir="ltr">${esc(handleOf(lv))}</small></button>` : '';
+  return `<div class="stories">${me}${live}${storyUsers().map((id) => `<button class="st" data-act="storyOpen" data-id="${id}"><span class="st-av">${avatar(id, 64)}</span><small dir="ltr">${esc(handleOf(id))}</small></button>`).join('')}</div>`;
 }
 function suggestions(where = 'feed') {
-  const list = S.chars.filter((c) => !isFollowing(c.id) && !S.hiddenSugg.includes(c.id)).slice(0, 12);
+  const list = S.chars.filter((c) => !isFollowing(c.id) && !S.hiddenSugg.includes(c.id) && !isBlocked(c.id)).slice(0, 12);
   if (!list.length) return '';
   return `<section class="sugg"><div class="sec-h"><b>${t('suggested')}</b><button class="link" data-act="go" data-v="discover">${t('seeAll')}</button></div>
     <div class="sugg-row">${list.map((c) => `<div class="sg"><button class="sg-x" data-act="hideSugg" data-id="${c.id}" aria-label="x">${icon('x', 16)}</button>
@@ -73,7 +74,7 @@ V.home = (p) => {
 /* ---------- discover people ---------- */
 V.discover = () => ({
   head: head(t('discoverPeople')),
-  html: `<div class="list">${S.chars.filter((c) => !isFollowing(c.id)).concat(S.chars.filter((c) => isFollowing(c.id))).map((c) => personRow(c.id, S.followsMe.includes(c.id) ? t('followsYou') : c.category || c.name)).join('')}</div>`,
+  html: `<div class="list">${S.chars.filter((c) => !isFollowing(c.id) && !isBlocked(c.id)).concat(S.chars.filter((c) => isFollowing(c.id))).map((c) => personRow(c.id, S.followsMe.includes(c.id) ? t('followsYou') : c.category || c.name)).join('')}</div>`,
 });
 function personRow(id, sub, right) {
   return `<div class="prow"><button data-act="char" data-id="${id}">${avatar(id, 52)}</button><button class="prow-b" data-act="char" data-id="${id}"><b dir="ltr">${esc(handleOf(id))}${tick(id)}</b><small>${esc(sub || nameOf(id))}</small></button>${right === undefined ? (id === 'me' ? '' : followBtn(id, 'sm')) : right}</div>`;
@@ -81,7 +82,7 @@ function personRow(id, sub, right) {
 
 /* ---------- explore ---------- */
 function explorePosts(topic = App.exploreTopic) {
-  const list = S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && hasPhoto(p) && (topic === 'all' || (charById(p.author) || {}).topic === topic));
+  const list = S.posts.filter((p) => p.author !== 'me' && !p.hidden && !S.muted.includes(p.author) && !isBlocked(p.author) && hasPhoto(p) && (topic === 'all' || (charById(p.author) || {}).topic === topic));
   const day = Math.floor(Date.now() / (6 * 3600000));
   return list.sort((a, b) => (hashN(a.id + day) % 1000) - (hashN(b.id + day) % 1000)).slice(0, 90);
 }
@@ -284,7 +285,9 @@ V.char = ({ id }) => {
   const mu = mutuals(c), tabN = App.profTab[id] || 'grid';
   const followed = mu.length ? `<button class="fby" data-act="follows" data-id="${id}" data-tab="followers"><span class="fby-av">${mu.slice(0, 3).map((x) => avatar(x.id, 20, { ring: false })).join('')}</span><span>${t('followedBy')} <b>${esc(mu[0].handle)}</b>${mu.length > 1 ? ` ${t('and')} <b>${mu.length - 1} ${t(mu.length === 2 ? 'other1' : 'others')}</b>` : ''}</span></button>` : '';
   let body;
-  if (tabN === 'grid') body = posts.length ? postGrid(posts, { src: 'user:' + id }) : empty('camera', t('noPostsYet'));
+  const blk = isBlocked(id);
+  if (blk) body = empty('ban', t('youBlockedT'), t('youBlockedSub'));
+  else if (tabN === 'grid') body = posts.length ? postGrid(posts, { src: 'user:' + id }) : empty('camera', t('noPostsYet'));
   else if (tabN === 'reels') body = postGrid(posts.filter(hasPhoto), { src: 'user:' + id, reels: true }) || empty('clapperboard', t('noPostsYet'));
   else { const tp = taggedPosts(id); body = tp.length ? postGrid(tp, { src: 'tagged:' + id }) : empty('square-user', t('noTagged')); }
   return {
@@ -292,8 +295,8 @@ V.char = ({ id }) => {
     html: `<div class="prof">${profileTop(id, { posts: posts.length + (hashN(c.id) % 40), followersN: followers(c), followingN: followingN(c) })}
       <div class="pinfo"><b>${esc(c.name)}</b>${c.category ? `<small class="cat">${esc(c.category)}</small>` : ''}<div class="bio" dir="auto">${richText(c.bio)}</div>
       ${c.city ? `<small class="loc">${icon('map-pin', 13)} ${esc(c.city)}</small>` : ''}${S.followsMe.includes(id) ? `<small class="fy">${t('followsYou')}</small>` : ''}${followed}</div>
-      <div class="pbtns">${followBtn(id, 'grow')}<button class="btn grow" data-act="dm" data-id="${id}">${t('message')}</button><button class="btn sq" data-act="similar" data-id="${id}" aria-label="similar">${icon('user-plus', 18)}</button></div>
-      ${App.showSugg[id] ? suggestions() : ''}${highlightsRow(id)}</div>
+      <div class="pbtns">${blk ? `<button class="btn accent grow" data-act="block" data-id="${id}">${t('unblock')}</button>` : `${followBtn(id, 'grow')}<button class="btn grow" data-act="dm" data-id="${id}">${t('message')}</button><button class="btn sq" data-act="similar" data-id="${id}" aria-label="similar">${icon('user-plus', 18)}</button>`}</div>
+      ${App.showSugg[id] && !blk ? suggestions() : ''}${blk ? '' : highlightsRow(id)}</div>
       ${profileTabs(id, [['grid', 'grid-3x3'], ['reels', 'clapperboard'], ['tagged', 'square-user']])}<div class="ptab-body">${body}</div>`,
   };
 };
@@ -332,7 +335,7 @@ V.follows = ({ id, tab: tb = 'followers' }) => {
 };
 
 /* ---------- notifications ---------- */
-const NOTIF_TEXT = { like: 'nLiked', comment: 'nCommented', reply: 'nReplied', follow: 'nFollowed', request: 'nRequested', dm: 'nMessaged', likeComment: 'nLikedComment', storyLike: 'nStoryLike', mention: 'nMentioned' };
+const NOTIF_TEXT = { live: 'nLive', like: 'nLiked', comment: 'nCommented', reply: 'nReplied', follow: 'nFollowed', request: 'nRequested', dm: 'nMessaged', likeComment: 'nLikedComment', storyLike: 'nStoryLike', mention: 'nMentioned' };
 function notifGroups() {
   const out = []; const now = Date.now();
   const bucket = (ts) => (now - ts < DAY ? 'today' : now - ts < 7 * DAY ? 'thisWeek' : now - ts < 30 * DAY ? 'thisMonth' : 'earlier');
@@ -375,7 +378,7 @@ const dmUnread = (cid) => { const l = dmLast(cid); return !!(l && l.from === 'th
 function dmPreview(cid) {
   const m = dmLast(cid); if (!m) return '';
   const mine = m.from === 'me';
-  let s = m.kind === 'photo' ? (mine ? t('youSentPhoto') : t('sentPhoto')) : m.kind === 'voice' ? t('sentVoice') : m.kind === 'post' ? (mine ? t('youSharedPost') : t('sharedPost')) : m.kind === 'story' ? (mine ? t('youRepliedStory') : t('repliedStory')) : (mine ? t('youPrefix') + ' ' : '') + m.text;
+  let s = m.kind === 'call' ? t(m.video ? 'videoCall' : 'audioCall') + (m.secs ? ' · ' + mmss(m.secs) : '') : m.kind === 'photo' ? (mine ? t('youSentPhoto') : t('sentPhoto')) : m.kind === 'voice' ? t('sentVoice') : m.kind === 'post' ? (mine ? t('youSharedPost') : t('sharedPost')) : m.kind === 'story' ? (mine ? t('youRepliedStory') : t('repliedStory')) : (mine ? t('youPrefix') + ' ' : '') + m.text;
   if (mine && m.seen && m === dmLast(cid)) s = t('seen');
   return s;
 }
@@ -401,7 +404,8 @@ function dmBubble(cid, m, k, msgs) {
   const lastOfGroup = !next || next.from !== m.from || next.at - m.at > 600000;
   const vid = m.id || cid + k;
   let inner = '', cls = '';
-  if (m.kind === 'photo') {
+  if (m.kind === 'call') { inner = callBubble(m, mine); cls = 'media'; }
+  else if (m.kind === 'photo') {
     const src = mine ? Media.url(m.media) : genURL(c, m.prompt, 60 + (m.seed || 1));
     inner = `<button class="dmimg" data-act="viewImg" data-src="${esc(src)}">${img(src)}</button>${m.text ? `<div class="bub ${mine ? 'me' : 'them'}" dir="auto">${richText(m.text)}</div>` : ''}`; cls = 'media';
   } else if (m.kind === 'voice') {
@@ -442,11 +446,12 @@ V.dm = ({ id }) => {
   const intro = `<div class="dmintro">${avatar(id, 92, { ring: false })}<b>${esc(c.name)}${tick(id)}</b><small dir="ltr">${esc(c.handle)} · Sada</small><small>${fmtN(followers(c))} ${t('followers')} · ${fmtN(S.posts.filter((p) => p.author === id).length + (hashN(c.id) % 40))} ${t('postsLc')}</small>
     ${S.followsMe.includes(id) && isFollowing(id) ? `<small>${t('youFollowEachOther')}</small>` : ''}<button class="btn sm" data-act="char" data-id="${id}">${t('viewProfile')}</button></div>`;
   return {
-    head: head(`<button class="dmh" data-act="char" data-id="${id}">${avatar(id, 32, { ring: false })}<span><b>${esc(c.name)}</b><small>${activeTxt(id)}</small></span></button>`, { cls: 'dmhd', right: `<button class="ib" data-act="char" data-id="${id}" aria-label="info">${icon('info', 24)}</button>` }),
+    head: head(`<button class="dmh" data-act="char" data-id="${id}">${avatar(id, 32, { ring: false })}<span><b>${esc(c.name)}</b><small>${activeTxt(id)}</small></span></button>`, { cls: 'dmhd', right: `<button class="ib" data-act="callStart" data-id="${id}" aria-label="${t('audioCall')}">${icon('phone', 24)}</button><button class="ib" data-act="callStart" data-id="${id}" data-video="1" aria-label="${t('videoCall')}">${icon('video', 26)}</button>` }),
     html: `<div class="chat">${intro}${msgs.map((m, k) => dmBubble(id, m, k, msgs)).join('')}
       ${lastMine && lastMine.seen && lastMine === msgs[msgs.length - 1] ? `<div class="seen">${t('seen')}</div>` : ''}
+      ${isBlocked(id) ? `<div class="dm-blocked"><p class="muted">${t('cantMsg')}</p><button class="btn accent" data-act="block" data-id="${id}">${t('unblock')}</button></div>` : ''}
       ${App.dmTyping[id] ? `<div class="msg them last"><span class="bav">${avatar(id, 28, { ring: false })}</span><div class="bub them typing"><span class="dots3"><i></i><i></i><i></i></span></div></div>` : ''}</div>`,
-    bar: 'dm',
+    bar: isBlocked(id) ? null : 'dm',
     after(view) { bindLongPress(view); },
   };
 };

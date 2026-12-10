@@ -11,6 +11,8 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private let netHandler = NetHandler()
     private let notifyHandler = NotifyHandler()
     private static let paper = UIColor.black
+    /// Same picture as the launch screen, kept until the page has drawn its own splash (no black flash in between).
+    private var launchCover: UIView?
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -46,6 +48,23 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         guard let dir = Bundle.main.url(forResource: "social", withExtension: nil) else { return }
         webView.loadFileURL(dir.appendingPathComponent("index.html"), allowingReadAccessTo: dir)
 
+        let cover = UIView()
+        cover.backgroundColor = Self.paper
+        cover.translatesAutoresizingMaskIntoConstraints = false
+        let logo = UIImageView(image: UIImage(named: "LaunchLogo"))
+        logo.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(logo)
+        view.addSubview(cover)
+        NSLayoutConstraint.activate([
+            cover.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            cover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            cover.topAnchor.constraint(equalTo: view.topAnchor),
+            cover.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            logo.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+            logo.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+        ])
+        launchCover = cover
+
         // Ask once for permission to show likes / comments / follows as iPhone notifications.
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         // Tell the page when the app goes to the background / comes back, so it can schedule notifications.
@@ -70,6 +89,15 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             return
         }
         decisionHandler(.allow)
+    }
+
+    // The page is drawn (its own splash shows the same logo): drop the native cover.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let cover = launchCover else { return }
+        launchCover = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            UIView.animate(withDuration: 0.15, animations: { cover.alpha = 0 }) { _ in cover.removeFromSuperview() }
+        }
     }
 
     // If the web content process dies (memory pressure), reload instead of showing a blank screen.

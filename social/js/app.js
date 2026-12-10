@@ -23,7 +23,7 @@ function freshState() {
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
     posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
-    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [],
+    stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [], blocked: [], pollVotes: {},
   };
 }
 
@@ -89,9 +89,9 @@ const FILTERS = [['normal', 'Normal'], ['warm', 'Warm'], ['cool', 'Cool'], ['viv
 /* ---------- stories (data) ---------- */
 function storyItems(id) {
   const now = Date.now();
-  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf }));
+  if (id === 'me') return S.myStories.filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: Media.url(s.media), text: s.text, at: s.at, filter: s.filter, mine: true, cf: !!s.cf, poll: s.poll || null }));
   const c = charById(id); if (!c) return [];
-  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id) }));
+  const own = (S.stories[id] || []).filter((s) => now - s.at < DAY).map((s) => ({ id: s.id, src: s.photo || genURL(c, s.prompt, 40 + (s.seed || 1), imgW(), 16 / 9), text: s.text, at: s.at, cf: cfStory(id, s.id), poll: charPoll(id, s.id) }));
   const posts = S.posts.filter((p) => p.author === id && now - p.at < DAY && hasPhoto(p)).map((p) => ({ id: 'p' + p.id, src: postPhotos(p)[0], text: '', at: p.at, post: p.id }));
   const all = [...own, ...posts].sort((a, b) => a.at - b.at);
   if (!all.length && isFollowing(id)) {
@@ -110,7 +110,7 @@ function storyRing(id) {
 /* people you chat with a lot, who follow you back, sometimes share a story with their close friends: you */
 const cfStory = (id, sid) => S.followsMe.includes(id) && (S.dms[id] || []).length >= 4 && hashN(String(sid)) % 3 === 0;
 function storyUsers() {
-  const ids = S.followsByMe.filter((id) => charById(id) && storyItems(id).length && !S.muted.includes(id));
+  const ids = S.followsByMe.filter((id) => charById(id) && storyItems(id).length && !S.muted.includes(id) && !isBlocked(id) && id !== liveNow());
   return ids.sort((a, b) => (storySeenAll(a) - storySeenAll(b)) || (Math.max(...storyItems(b).map((x) => x.at)) - Math.max(...storyItems(a).map((x) => x.at)))).slice(0, 30);
 }
 
@@ -324,6 +324,7 @@ function onEngine(ch) {
   } else if (v === 'dm' && ch.dms && ch.dms.has(p.id)) render();
   else if (['notifs', 'dms', 'profile', 'requests'].includes(v) && (ch.notifs || ch.dms)) render();
   if (ch.stories && Story.open && Story.mine) Story.refreshSeen();
+  if (ch.dms && ch.dms.size) Banner.check([...ch.dms]);
   updateBadges();
 }
 function onVoiceState() {
@@ -493,10 +494,11 @@ async function main() {
   if (!S.blackV1) { S.settings.theme = 'dark'; S.blackV1 = true; } // the all-black look is the default for everyone once
   setLang(S.settings.lang || 'en'); applyTheme();
   addStarter(); prune();
-  bindTabDrag(); bindPull();
+  bindTabDrag(); bindPull(); bindHomeSwipe();
   if (S.onboarded && nav.stack[0].v === 'home') nav.stack = [{ v: 'home', p: {} }];
-  render(true); updateBadges();
+  checkLive(); App.liveId = liveNow(); render(true); updateBadges();
   setInterval(() => { if (S.queue.length) Engine.tick(); }, 1000);
+  setInterval(() => { const was = App.liveId; checkLive(); App.liveId = liveNow(); if (was !== undefined && was !== App.liveId && cur().v === 'home' && !Story.open) { const r = $('.stories'); if (r) r.outerHTML = storiesRow(); } }, 60000);
   setInterval(() => { if (!document.hidden) { const k = new Date().toISOString().slice(0, 10); S.activity[k] = (S.activity[k] || 0) + 15; save(); } }, 15000);
   if (S.onboarded && S.settings.apiKey && Date.now() - S.lastFeedGen > 45 * 60 * 1000) refreshFeed(4, { quiet: true }).then(() => { if (cur().v === 'home' && $('#view').scrollTop < 40) { App.feedN = 0; render(true); } });
   window.__onBackground = () => { saveSoon.flush(); scheduleNativeNotifications(); };
@@ -509,8 +511,14 @@ async function main() {
     setTimeout(() => sheet(`<div class="a2hs"><div class="a2hs-ic"><img src="icon-180.png" alt=""></div><h2>${t('installTitle')}</h2><p class="muted">${t('installText')}</p><button class="btn accent wide" data-act="a2hsOk">${t('gotIt')}</button></div>`), 1500);
   }
   window.__ready = true;
+  hideSplash();
 }
-window.addEventListener('DOMContentLoaded', main);
+/* launch screen: logo in the middle, label at the bottom, then fade into the app */
+function hideSplash() {
+  const sp = $('#splash'); if (!sp) return;
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 380); }, Math.max(0, 900 - performance.now()));
+}
+window.addEventListener('DOMContentLoaded', () => main().catch((e) => { console.error(e); hideSplash(); }));
 function applyTheme() {
   const th = S.settings.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.settings.theme;
   document.documentElement.dataset.theme = th;
