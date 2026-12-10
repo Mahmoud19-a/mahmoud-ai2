@@ -156,6 +156,7 @@ svg { display: block; flex: none; }
 .car-t { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 4 / 5; }
 .car-t::-webkit-scrollbar { display: none; }
 .car-i { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.ph1[style*="--lq"], .car-i[style*="--lq"] { background: var(--lq) center 25% / cover no-repeat; }
 .car-c { position: absolute; top: 12px; inset-inline-end: 12px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 12px; }
 .txtcard { aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; padding: 34px; text-align: center; color: #fff; font-size: 24px; font-weight: 700; line-height: 1.45;
   white-space: pre-wrap; word-wrap: break-word; unicode-bidi: plaintext; }

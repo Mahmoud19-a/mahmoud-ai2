@@ -247,8 +247,10 @@ function postMedia(p) {
   const ph = postPhotos(p), g = GRADS[hashN(p.id) % GRADS.length];
   if (!ph.length) return `<div class="txtcard" style="background:linear-gradient(135deg,${p.bg ? p.bg[0] : g[0]},${p.bg ? p.bg[1] : g[1]})"><span>${esc(p.text)}</span></div>`;
   const f = p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '';
-  if (ph.length === 1) return `<div class="ph1 ${p.aspect === '1:1' ? 'sq' : ''}">${img(ph[0], f)}</div>`;
-  return `<div class="car" data-n="${ph.length}"><div class="car-t">${ph.map((u) => `<div class="car-i">${img(u, f)}</div>`).join('')}</div><span class="car-c">1/${ph.length}</span></div>`;
+  // the small grid copy shows at once (blurred) while the full photo loads on top of it
+  const lq = (u) => { const th = typeof thumbOf === 'function' ? thumbOf(u) : u; return th !== u ? ` style="--lq:url('${th}')"` : ''; };
+  if (ph.length === 1) return `<div class="ph1 ${p.aspect === '1:1' ? 'sq' : ''}"${lq(ph[0])}>${img(ph[0], f)}</div>`;
+  return `<div class="car" data-n="${ph.length}"><div class="car-t">${ph.map((u) => `<div class="car-i"${lq(u)}>${img(u, f)}</div>`).join('')}</div><span class="car-c">1/${ph.length}</span></div>`;
 }
 function postCard(p, { detail = false } = {}) {
   const who = p.author, n = p.comments.length, ph = postPhotos(p);
