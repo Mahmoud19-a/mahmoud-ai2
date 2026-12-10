@@ -97,7 +97,7 @@ function mosaic(posts, src) {
 }
 function cell(p, src, big = false) {
   const ph = postPhotos(p);
-  return `<button class="cell ${big ? 'tall' : ''}" data-act="openList" data-src="${src}" data-id="${p.id}">${img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : big ? `<span class="cell-i">${icon('clapperboard', 16)}</span>` : ''}</button>`;
+  return `<button class="cell ${big ? 'tall' : ''}" data-act="openList" data-src="${src}" data-id="${p.id}">${thumbImg(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : big ? `<span class="cell-i">${icon('clapperboard', 16)}</span>` : ''}</button>`;
 }
 V.explore = () => {
   const head = `<div class="hd srch"><button class="sbox" data-act="go" data-v="search">${icon('search', 18)}<span>${t('search')}</span></button></div>`;
@@ -263,7 +263,7 @@ const BARS = {
 /* ---------- profiles ---------- */
 const mutuals = (c) => S.chars.filter((x) => x.id !== c.id && isFollowing(x.id) && hashN(x.id + c.id) % 3 === 0);
 function profileTop(id, { posts, followersN, followingN: fn }) {
-  return `<div class="ptop"><button class="pav" data-act="${storyItems(id).length ? 'storyOpen' : id === 'me' ? 'newStory' : 'none'}" data-id="${id}">${avatar(id, 88, { ring: storyItems(id).length ? undefined : 'none' })}${id === 'me' && !storyItems('me').length ? `<i class="st-plus">${icon('plus', 14, 3)}</i>` : ''}</button>
+  return `<div class="ptop"><button class="pav" data-act="${storyItems(id).length ? 'storyOpen' : id === 'me' ? 'newStory' : 'pvAvatar'}" data-id="${id}">${avatar(id, 88, { ring: storyItems(id).length ? undefined : 'none' })}${id === 'me' && !storyItems('me').length ? `<i class="st-plus">${icon('plus', 14, 3)}</i>` : ''}</button>
     <div class="pstats"><button data-act="pgrid"><b>${fmtN(posts)}</b><small>${t('posts')}</small></button><button data-act="follows" data-id="${id}" data-tab="followers"><b>${fmtN(followersN)}</b><small>${t('followers')}</small></button><button data-act="follows" data-id="${id}" data-tab="following"><b>${fmtN(fn)}</b><small>${t('followingCount')}</small></button></div></div>`;
 }
 function highlightsRow(id) {

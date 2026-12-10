@@ -143,12 +143,15 @@ const Gen = {
   async refPhoto(c) {
     const src = typeof STARTER !== 'undefined' && STARTER[c.id] ? `media/a/${c.id}.jpg` : c.avatar ? Media.url(c.avatar) : '';
     if (!src) return '';
-    try { return await Gen.shrink(src, 640); } catch (e) { return ''; }
+    let from = src;
+    // inside the iPhone app a bundled picture would taint the canvas, so ask the app for its bytes
+    if (/^media\//.test(src) && Native.has('file')) { try { from = await window.webkit.messageHandlers.file.postMessage(src); } catch (e) { /* keep the path */ } }
+    try { return await Gen.shrink(from, 640); } catch (e) { return ''; }
   },
   shrink(src, maxW = 1080) {
     return new Promise((res, rej) => {
       const im = new Image(); im.crossOrigin = 'anonymous';
-      im.onload = () => { const s = Math.min(1, maxW / im.naturalWidth), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.9)); };
+      im.onload = () => { try { const s = Math.min(1, maxW / im.naturalWidth), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.9)); } catch (e) { rej(e); } };
       im.onerror = () => rej(new Error('img')); im.src = src;
     });
   },

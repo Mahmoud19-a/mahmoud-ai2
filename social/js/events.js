@@ -121,14 +121,15 @@ async function copyText(s) { try { await navigator.clipboard.writeText(s); } cat
 function postMenu(id) {
   const p = S.posts.find((x) => x.id === id); if (!p) return;
   if (p.author === 'me') {
-    sheet(`<div class="menu">${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${p.archived ? '' : menuRow('pmPin', 'pin', p.pinned ? t('unpin') : t('pinToProfile'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
+    const pvRows = postPhotos(p).length ? menuRow('pvPost', 'image', t('pvView'), `data-id="${id}"`) + menuRow('pvSavePost', 'download', t('pvSave'), `data-id="${id}"`) : '';
+    sheet(`<div class="menu">${pvRows}${menuRow('pmInsights', 'chart-column', t('viewInsights'), `data-id="${id}"`)}${p.archived ? '' : menuRow('pmPin', 'pin', p.pinned ? t('unpin') : t('pinToProfile'), `data-id="${id}"`)}${menuRow('pmArchive', 'archive', p.archived ? t('showOnProfile') : t('archiveIt'), `data-id="${id}"`)}${menuRow('pmHideLikes', 'eye-off', p.hideLikes ? t('unhideLikes') : t('hideLikeCount'), `data-id="${id}"`)}
       ${menuRow('pmComments', 'message-circle', p.noComments ? t('turnOnComments') : t('turnOffComments'), `data-id="${id}"`)}${menuRow('pmEdit', 'pencil', t('editCaption'), `data-id="${id}"`)}
       ${menuRow('pmCopy', 'link', t('copyLink'), `data-id="${id}"`)}${menuRow('pmDelete', 'trash-2', t('del'), `data-id="${id}"`, 'danger')}</div>`);
     return;
   }
   const c = charById(p.author);
   sheet(`<div class="sh-top3"><button data-act="save" data-id="${id}" data-close="1">${icon('bookmark', 24)}<small>${p.saved ? t('unsave') : t('save')}</small></button><button data-act="share" data-id="${id}">${icon('send', 24)}<small>${t('share')}</small></button><button data-act="pmCopy" data-id="${id}">${icon('link', 24)}<small>${t('copyLink')}</small></button></div>
-    <div class="menu">${menuRow('pmFav', 'star', c && c.fav ? t('removeFav') : t('addFav'), `data-id="${p.author}"`)}${isFollowing(p.author) ? menuRow('pmUnfollow', 'user-minus', t('unfollow'), `data-id="${p.author}"`) : menuRow('pmFollow', 'user-plus', t('follow'), `data-id="${p.author}"`)}
+    <div class="menu">${postPhotos(p).length ? menuRow('pvPost', 'image', t('pvView'), `data-id="${id}"`) + menuRow('pvSavePost', 'download', t('pvSave'), `data-id="${id}"`) : ''}${menuRow('pmFav', 'star', c && c.fav ? t('removeFav') : t('addFav'), `data-id="${p.author}"`)}${isFollowing(p.author) ? menuRow('pmUnfollow', 'user-minus', t('unfollow'), `data-id="${p.author}"`) : menuRow('pmFollow', 'user-plus', t('follow'), `data-id="${p.author}"`)}
     ${menuRow('pmAbout', 'info', t('aboutAccount'), `data-id="${p.author}"`)}${menuRow('pmHide', 'eye-off', t('notInterested'), `data-id="${id}"`)}${menuRow('pmMute', 'bell-off', S.muted.includes(p.author) ? t('unmute') : t('mute'), `data-id="${p.author}"`)}${menuRow('pmCopyCap', 'copy', t('copyCaption'), `data-id="${id}"`)}${menuRow('pmReport', 'flag', t('report'), `data-id="${id}"`, 'danger')}</div>`);
 }
 function aboutAccount(id) {
@@ -403,7 +404,7 @@ document.addEventListener('click', async (e) => {
     case 'dmHeart': sendDM('❤️'); break;
     case 'say': { const cid = id, mid = el.dataset.mid, m = (S.dms[cid] || []).find((x) => (x.id || '') === mid) || (S.dms[cid] || [])[+String(mid).replace(cid, '')]; closeSheet(true); if (m) Voice.speak(m.text, charById(cid), mid); break; }
     case 'vtxt': App.expanded['v' + el.dataset.mid] = !App.expanded['v' + el.dataset.mid]; render(); break;
-    case 'viewImg': sheet(`<img class="fullimg" src="${esc(el.dataset.src)}" alt="">`, null, { cls: 'imgv' }); break;
+    case 'viewImg': pvOpen([el.dataset.src], 0, { name: cur().v === 'dm' ? handleOf(cur().p.id) : 'sada' }); break;
     case 'reactMsg': reactMsg(+el.dataset.k, el.dataset.e); break;
     case 'dmReplyTo': { const m = (S.dms[cur().p.id] || [])[+el.dataset.k]; closeSheet(); App.dmReply = m; renderBar('dm'); $('#msg').focus(); break; }
     case 'cancelDmReply': App.dmReply = null; renderBar('dm'); break;

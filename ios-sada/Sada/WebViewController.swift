@@ -10,6 +10,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private let shareHandler = ShareHandler()
     private let netHandler = NetHandler()
     private let notifyHandler = NotifyHandler()
+    private let fileHandler = FileHandler()
     private static let paper = UIColor.black
     /// Same picture as the launch screen, kept until the page has drawn its own splash (no black flash in between).
     private var launchCover: UIView?
@@ -23,6 +24,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         controller.addScriptMessageHandler(storeHandler, contentWorld: .page, name: "store")
         controller.addScriptMessageHandler(netHandler, contentWorld: .page, name: "net")
         controller.add(notifyHandler, name: "notify")
+        controller.addScriptMessageHandler(fileHandler, contentWorld: .page, name: "file")
         config.userContentController = controller
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -210,6 +212,29 @@ final class ShareHandler: NSObject, WKScriptMessageHandler {
             pop.permittedArrowDirections = .up
         }
         vc.present(sheet, animated: true)
+    }
+}
+
+/// Reads a picture bundled with the app (social/media/...) and returns it as a data URL,
+/// so the page can save it to Photos or send it without the canvas being blocked.
+final class FileHandler: NSObject, WKScriptMessageHandlerWithReply {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        guard let path = message.body as? String, path.hasPrefix("media/"), !path.contains(".."),
+              let dir = Bundle.main.url(forResource: "social", withExtension: nil) else {
+            replyHandler(nil, "bad path")
+            return
+        }
+        let url = dir.appendingPathComponent(path)
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let data = try? Data(contentsOf: url) else {
+                DispatchQueue.main.async { replyHandler(nil, "not found") }
+                return
+            }
+            let mime = url.pathExtension.lowercased() == "png" ? "image/png" : "image/jpeg"
+            let result = "data:\(mime);base64," + data.base64EncodedString()
+            DispatchQueue.main.async { replyHandler(result, nil) }
+        }
     }
 }
 

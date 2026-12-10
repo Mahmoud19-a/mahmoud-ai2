@@ -1032,3 +1032,22 @@ textarea.field { min-height: 90px; resize: vertical; }
 /* AI photos waiting their turn */
 img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.11) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%; animation: genshim 1.6s linear infinite; opacity: 1 !important; }
 @keyframes genshim { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+/* full-screen photo viewer */
+.pv { --pvbg: 1; position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,var(--pvbg)); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .2s; }
+.pv.on { opacity: 1; }
+.pv.off { opacity: 0; pointer-events: none; }
+.pv-tr { display: flex; height: 100%; will-change: transform; }
+.pv-s { flex: 0 0 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
+.pv-z { width: 100%; height: 100%; display: grid; place-items: center; transform-origin: 50% 50%; will-change: transform; }
+.pv-z img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.pv-top { position: absolute; z-index: 2; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 8px 18px; background: linear-gradient(rgba(0,0,0,.55), transparent); color: #fff; transition: opacity .2s; }
+.pv-top .ib { color: #fff; width: 44px; height: 44px; }
+.pv-n { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: 15px; }
+.pv-n b { font-weight: 600; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-n small { opacity: .8; font-size: 13px; }
+.pv-dots { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; justify-content: center; gap: 5px; transition: opacity .2s; }
+.pv-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.pv-dots i.on { background: #fff; }
+.pv.noui .pv-top, .pv.noui .pv-dots, .pv.zoomed .pv-dots { opacity: 0; pointer-events: none; }
+.pv.zoomed .pv-top { background: none; }

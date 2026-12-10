@@ -282,7 +282,7 @@ function postGrid(posts, { reels = false, src = 'one' } = {}) {
   return `<div class="grid ${reels ? 'reels' : ''}">${posts.map((p) => {
     const g = p.bg || GRADS[hashN(p.id) % GRADS.length], ph = postPhotos(p);
     const pin = p.pinned && !reels ? `<span class="cell-i pin">${icon('pin', 16)}</span>` : '';
-    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${img(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${pin || (ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : '')}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
+    return ph.length ? `<button class="cell" data-act="openList" data-src="${esc(src)}" data-id="${p.id}">${thumbImg(ph[0], p.filter && p.filter !== 'normal' ? 'f-' + p.filter : '')}${pin || (ph.length > 1 ? `<span class="cell-i">${icon('layout-grid', 16)}</span>` : '')}${reels ? `<span class="cell-v">${icon('play', 14)} ${fmtN(p.likes * 7 + 300)}</span>` : ''}</button>`
       : `<button class="cell txt" data-act="openList" data-src="${esc(src)}" data-id="${p.id}" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${pin}<span>${esc(p.text.slice(0, 90))}</span></button>`;
   }).join('')}</div>`;
 }
