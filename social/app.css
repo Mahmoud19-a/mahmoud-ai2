@@ -1051,3 +1051,10 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .pv-dots i.on { background: #fff; }
 .pv.noui .pv-top, .pv.noui .pv-dots, .pv.zoomed .pv-dots { opacity: 0; pointer-events: none; }
 .pv.zoomed .pv-top { background: none; }
+
+/* story layout (collage) */
+.lygrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; padding: 6px 18px 22px; }
+.lygrid button { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.lyb { position: relative; width: 52px; height: 92px; }
+.lyb i { position: absolute; box-sizing: border-box; border: 2px solid var(--sheet); background: var(--muted); opacity: .55; border-radius: 6px; }
+.lygrid button:active .lyb i { background: var(--accent); }
