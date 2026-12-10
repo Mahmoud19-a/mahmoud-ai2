@@ -247,6 +247,11 @@ Object.assign(ACTS, {
     const ph = postPhotos(p); if (!ph.length) return;
     savePhoto(ph[curPhotoIdx(id)] || ph[0], postFilterCls(p), handleOf(p.author));
   },
+  stSave() {
+    const it = Story.cur(); if (!it) return;
+    Story.paused = true; setTimeout(() => { Story.paused = false; }, 1500);
+    savePhoto(it.src, it.filter && it.filter !== 'normal' ? 'f-' + it.filter : '', 'story');
+  },
   pvAvatar(el, id) {
     const u = avatarSrc(id); if (!u) return;
     pvOpen([u], 0, { name: handleOf(id), title: handleOf(id) });

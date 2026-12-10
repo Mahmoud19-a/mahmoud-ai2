@@ -36,7 +36,7 @@ const Story = {
     const liked = !!S.storyLiked[it.id];
     const foot = this.mine
       ? `<div class="st-f mine"><button data-act="stViewers">${avatarsStack(mineSt ? mineSt.viewers : [])}<span>${t('activity')}${mineSt ? ' · ' + mineSt.viewers.length : ''}</span></button><span class="spacer"></span>
-          <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
+          <button data-act="stHighlight" aria-label="${t('highlight')}">${icon('heart', 22)}<small>${t('highlight')}</small></button><button data-act="stSave" aria-label="${t('pvSave')}">${icon('download', 22)}<small>${t('save')}</small></button><button data-act="stDelete" aria-label="${t('del')}">${icon('trash-2', 22)}<small>${t('del')}</small></button></div>`
       : `<div class="st-quick"><small>${t('quickReactions')}</small><div>${QUICK.map((q) => `<button type="button" data-e="${q}">${q}</button>`).join('')}</div></div><div class="st-f"><input id="stMsg" placeholder="${t('sendMessage')}" autocomplete="off" dir="auto"><button class="st-like ${liked ? 'on' : ''}" data-act="stLike" aria-label="like">${icon('heart', 27)}</button><button data-act="stSend" aria-label="${t('send')}">${icon('send', 25)}</button></div>`;
     this.el().innerHTML = `<div class="st-wrap">
       <div class="st-bg" style="${genBg(it.src)}" ${genBgAttr(it.src)}></div>
