@@ -43,7 +43,12 @@ async function photoDataURL(src, cls = '') {
   const rel = relMedia(src);
   // inside the iPhone app a bundled file would taint the canvas: ask the app for its bytes instead
   if (rel && Native.has('file')) { try { from = await window.webkit.messageHandlers.file.postMessage(rel); } catch (e) { /* keep the path */ } }
-  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = from; });
+  const im = await new Promise((res, rej) => {
+    const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img'));
+    // photos served from another site (e.g. the one-file version) must be fetched with CORS to be saveable
+    try { const u = new URL(from, document.baseURI); if (/^https?:$/.test(u.protocol) && u.origin !== location.origin) i.crossOrigin = 'anonymous'; } catch (e) { /* data: or blob: */ }
+    i.src = from;
+  });
   const filter = filterCssOf(cls);
   try {
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
