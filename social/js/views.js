@@ -217,7 +217,8 @@ V.list = ({ src, id }) => {
 /* ---------- comments ---------- */
 function commentsHTML(p) {
   if (!p) return '';
-  const roots = p.comments.filter((c) => !c.parent).sort((a, b) => (b.author === 'me') - (a.author === 'me') || a.at - b.at);
+  const shown = (c) => c.author === 'me' || !hiddenHit(c.text);
+  const roots = p.comments.filter((c) => !c.parent && shown(c)).sort((a, b) => (b.author === 'me') - (a.author === 'me') || a.at - b.at);
   const one = (c, reply) => `<div class="cm ${reply ? 'rp' : ''}" id="c-${c.id}"><button data-act="avatar" data-id="${c.author}">${avatar(c.author, reply ? 28 : 36)}</button>
     <div class="cm-b"><div class="cm-h"><b dir="ltr" data-act="${c.author === 'me' ? 'tab' : 'char'}" data-v="profile" data-id="${c.author}">${esc(handleOf(c.author))}</b>${tick(c.author)} <small data-agos="${c.at}">${ago(c.at)}</small>${c.author === p.author ? `<small class="auth">· ${t('author')}</small>` : ''}</div>
       <div class="cm-t" dir="auto">${richText(c.text)}</div>
@@ -229,7 +230,7 @@ function commentsHTML(p) {
   const typing = Engine.typingOn(p.id) ? `<div class="cm typing-row"><span class="dots3"><i></i><i></i><i></i></span><small>${t('someoneTyping')}</small></div>` : '';
   if (!roots.length) return cap + (typing || `<div class="empty sm"><h3>${t('noComments')}</h3><p>${t('startConvo')}</p></div>`);
   return cap + roots.map((r) => {
-    const reps = p.comments.filter((c) => c.parent === r.id).sort((a, b) => a.at - b.at);
+    const reps = p.comments.filter((c) => c.parent === r.id && shown(c)).sort((a, b) => a.at - b.at);
     const open = App.expanded['r' + r.id] || reps.some((c) => c.author === 'me' && Date.now() - c.at < 600000);
     return one(r) + (reps.length ? `<button class="vrep" data-act="toggleReplies" data-id="${r.id}"><i></i>${open ? t('hideReplies') : tn(reps.length, 'viewReplies1', 'viewReplies')}</button>${open ? reps.map((c) => one(c, true)).join('') : ''}` : '');
   }).join('') + typing;
@@ -254,7 +255,7 @@ const BARS = {
     return `${rp ? `<div class="replying">${icon('reply', 14)} ${rp.from === 'me' ? t('replyingYou') : t('replyingTo') + ' ' + esc(nameOf(cur().p.id))}: <span class="clip1">${esc(rp.text || t('photo'))}</span><button data-act="cancelDmReply">${icon('x', 14)}</button></div>` : ''}
       <div class="bar-in dm"><div class="inbox pill"><button class="cam" data-act="dmPhoto" aria-label="${t('photo')}">${icon('camera', 20)}</button>
       <textarea id="msg" rows="1" dir="auto" placeholder="${t('typeMsg')}"></textarea>
-      <span class="idle-ic"><button class="ib" data-act="dmPhoto" aria-label="${t('photo')}">${icon('image', 23)}</button><button class="ib" data-act="dmHeart" aria-label="heart">${icon('heart', 23)}</button></span>
+      <span class="idle-ic"><button class="ib" data-act="dmPhoto" aria-label="${t('photo')}">${icon('image', 23)}</button><button class="ib" data-act="stickers" aria-label="${t('ch_stickers')}">${icon('sticker', 23)}</button><button class="ib" data-act="dmHeart" aria-label="heart">${icon('heart', 23)}</button></span>
       <button class="sendpill" data-act="send" data-kind="dm">${icon('send', 18)}</button></div></div>`;
   },
 };
@@ -384,13 +385,15 @@ function dmPreview(cid) {
 }
 const noteOf = (c) => (c.notes && c.notes.length ? c.notes[Math.floor(Date.now() / (8 * 3600000) + hashN(c.id)) % c.notes.length] : '');
 V.dms = () => {
-  const ids = Object.keys(S.dms).filter((k) => (S.dms[k] || []).length && charById(k)).sort((a, b) => dmLast(b).at - dmLast(a).at);
+  const lastAt = (k) => (isGroup(k) ? grpAt(S.groups[k]) : dmLast(k).at);
+  const ids = [...Object.keys(S.dms).filter((k) => (S.dms[k] || []).length && charById(k)), ...Object.keys(S.groups || {})]
+    .sort((a, b) => (isPinned(b) - isPinned(a)) || lastAt(b) - lastAt(a));
   const noteChars = S.chars.filter((c) => isFollowing(c.id) && noteOf(c)).sort((a, b) => hashN(a.id + new Date().getDate()) - hashN(b.id + new Date().getDate())).slice(0, 14);
   const notes = `<div class="notes"><button class="note" data-act="myNote"><span class="nb ${S.me.note ? '' : 'add'}">${S.me.note ? esc(S.me.note) : t('noteAdd')}</span>${avatar('me', 66, { ring: false })}<small>${t('yourNote')}</small></button>
     ${noteChars.map((c) => `<button class="note" data-act="dm" data-id="${c.id}"><span class="nb" dir="auto">${esc(noteOf(c))}</span>${avatar(c.id, 66, { ring: false })}<small dir="ltr">${esc(c.handle)}</small></button>`).join('')}</div>`;
-  const row = (cid) => { const un = dmUnread(cid), on = activeTxt(cid) === t('activeNow');
+  const row = (cid) => { if (isGroup(cid)) return groupRow(cid); const un = dmUnread(cid) && !isChatMuted(cid), on = activeTxt(cid) === t('activeNow');
     return `<div class="dmrow ${un ? 'unread' : ''}" data-act="dm" data-id="${cid}" data-q="${esc((nameOf(cid) + ' ' + handleOf(cid)).toLowerCase())}"><span class="dmav">${avatar(cid, 56)}${on ? '<i class="online"></i>' : ''}</span>
-      <span class="dmrow-b"><b>${esc(nameOf(cid))}</b><small><span class="clip1">${esc(dmPreview(cid))}</span><span class="dmt">&nbsp;·&nbsp;<span data-agos="${dmLast(cid).at}">${ago(dmLast(cid).at)}</span></span></small></span>${un ? '<span class="dot"></span>' : `<span class="ib dim">${icon('camera', 22)}</span>`}</div>`; };
+      <span class="dmrow-b"><b>${esc(nameOf(cid))}</b><small><span class="clip1">${esc(dmPreview(cid))}</span><span class="dmt">&nbsp;·&nbsp;<span data-agos="${dmLast(cid).at}">${ago(dmLast(cid).at)}</span></span></small></span>${chatFlags(cid)}${un ? '<span class="dot"></span>' : `<span class="ib dim">${icon('camera', 22)}</span>`}</div>`; };
   return {
     head: head(`<span dir="ltr">${esc(S.me.handle)}</span>`, { right: `<button class="ib" data-act="newMsg">${icon('square-pen', 24)}</button>` }),
     html: `<label class="sbox in">${icon('search', 16)}<input id="dq" type="search" placeholder="${t('search')}" autocapitalize="off"></label>${notes}
@@ -446,8 +449,8 @@ V.dm = ({ id }) => {
   const intro = `<div class="dmintro">${avatar(id, 92, { ring: false })}<b>${esc(c.name)}${tick(id)}</b><small dir="ltr">${esc(c.handle)} · Sada</small><small>${fmtN(followers(c))} ${t('followers')} · ${fmtN(S.posts.filter((p) => p.author === id).length + (hashN(c.id) % 40))} ${t('postsLc')}</small>
     ${S.followsMe.includes(id) && isFollowing(id) ? `<small>${t('youFollowEachOther')}</small>` : ''}<button class="btn sm" data-act="char" data-id="${id}">${t('viewProfile')}</button></div>`;
   return {
-    head: head(`<button class="dmh" data-act="char" data-id="${id}">${avatar(id, 32, { ring: false })}<span><b>${esc(c.name)}</b><small>${activeTxt(id)}</small></span></button>`, { cls: 'dmhd', right: `<button class="ib" data-act="callStart" data-id="${id}" aria-label="${t('audioCall')}">${icon('phone', 24)}</button><button class="ib" data-act="callStart" data-id="${id}" data-video="1" aria-label="${t('videoCall')}">${icon('video', 26)}</button>` }),
-    html: `<div class="chat">${intro}${msgs.map((m, k) => dmBubble(id, m, k, msgs)).join('')}
+    head: head(`<button class="dmh" data-act="dmInfo" data-id="${id}">${avatar(id, 32, { ring: false })}<span><b>${esc(c.name)}</b><small>${activeTxt(id)}</small></span></button>`, { cls: 'dmhd', right: `<button class="ib" data-act="callStart" data-id="${id}" aria-label="${t('audioCall')}">${icon('phone', 24)}</button><button class="ib" data-act="callStart" data-id="${id}" data-video="1" aria-label="${t('videoCall')}">${icon('video', 26)}</button>` }),
+    html: `<div class="chat ${chatThemeCls(id)}">${intro}${msgs.map((m, k) => dmBubble(id, m, k, msgs)).join('')}
       ${lastMine && lastMine.seen && lastMine === msgs[msgs.length - 1] ? `<div class="seen">${t('seen')}</div>` : ''}
       ${isBlocked(id) ? `<div class="dm-blocked"><p class="muted">${t('cantMsg')}</p><button class="btn accent" data-act="block" data-id="${id}">${t('unblock')}</button></div>` : ''}
       ${App.dmTyping[id] ? `<div class="msg them last"><span class="bav">${avatar(id, 28, { ring: false })}</span><div class="bub them typing"><span class="dots3"><i></i><i></i><i></i></span></div></div>` : ''}</div>`,
@@ -457,13 +460,14 @@ V.dm = ({ id }) => {
 };
 /* long-press a message for reactions / reply / copy / unsend; double-tap to heart it */
 function bindLongPress(view) {
+  if (view._lp) return; view._lp = true; // the view element is reused, so bind once
   let tm = null, lastT = { k: null, t: 0 };
-  const start = (e) => { const m = e.target.closest('.msg'); if (!m || e.target.closest('[data-act]')) return; tm = setTimeout(() => { tm = null; msgMenu(+m.dataset.k); }, 480); };
+  const start = (e) => { if (cur().v !== 'dm') return; const m = e.target.closest('.msg'); if (!m || e.target.closest('[data-act]')) return; tm = setTimeout(() => { tm = null; msgMenu(+m.dataset.k); }, 480); };
   const cancel = () => { if (tm) { clearTimeout(tm); tm = null; } };
   view.addEventListener('touchstart', start, { passive: true }); view.addEventListener('touchend', cancel); view.addEventListener('touchmove', cancel, { passive: true });
-  view.addEventListener('contextmenu', (e) => { const m = e.target.closest('.msg'); if (m) { e.preventDefault(); msgMenu(+m.dataset.k); } });
+  view.addEventListener('contextmenu', (e) => { const m = cur().v === 'dm' && e.target.closest('.msg'); if (m) { e.preventDefault(); msgMenu(+m.dataset.k); } });
   view.addEventListener('click', (e) => {
-    const m = e.target.closest('.msg'); if (!m || e.target.closest('[data-act]')) return;
+    const m = cur().v === 'dm' && e.target.closest('.msg'); if (!m || e.target.closest('[data-act]')) return;
     const now = Date.now(), k = +m.dataset.k;
     if (lastT.k === k && now - lastT.t < 330) { reactMsg(k, '❤️'); lastT = { k: null, t: 0 }; } else lastT = { k, t: now };
   });

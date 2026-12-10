@@ -62,7 +62,7 @@ const Banner = {
     if (Call.id) return; // never cover a call
     const { v, p } = cur();
     for (const id of ids) {
-      if ((v === 'dm' && p.id === id) || isBlocked(id)) continue;
+      if ((v === 'dm' && p.id === id) || isBlocked(id) || isChatMuted(id)) continue;
       const m = (S.dms[id] || []).slice(-1)[0];
       if (!m || m.from === 'me' || Date.now() - m.at > 30000 || this.shown.has(m.id)) continue;
       this.shown.add(m.id); this.show(id, dmPreview(id)); return;

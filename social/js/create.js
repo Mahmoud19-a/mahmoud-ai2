@@ -94,7 +94,7 @@ V.create = () => {
       head: '', full: true, tabs: false, cls: 'crstory',
       html: `<div class="cr-st"><div class="cr-st-bg" style="background-image:url('${src}')"></div><img class="${c.filter !== 'normal' ? 'f-' + c.filter : ''}" src="${src}" alt="">
         <div class="cr-st-top"><button class="ib round" data-act="crStep" data-s="pick">${icon('x', 26)}</button><span class="spacer"></span><button class="ib round" data-act="crStFilter" aria-label="filter">${icon('wand-sparkles', 22)}</button><button class="ib round" data-act="crStText" aria-label="text">${icon('type', 22)}</button><button class="ib round ${c.poll ? 'on' : ''}" data-act="crStPoll" aria-label="${t('poll')}">${icon('chart-column', 22)}</button></div>
-        <div class="cr-st-txt ${c.stText ? '' : 'hidden'}"><textarea id="stT" data-keep="stT" rows="2" dir="auto" maxlength="120" placeholder="${t('typeSomething')}">${esc(c.stText)}</textarea></div>
+        <div class="cr-st-txt ${c.stText || c.stTxtOn ? '' : 'hidden'}"><textarea id="stT" data-keep="stT" rows="2" dir="auto" maxlength="120" placeholder="${t('typeSomething')}" style="${capStyle({ tc: c.stTc, tbg: c.stTbg })}">${esc(c.stText)}</textarea></div>${stColorsHTML(c)}
         ${c.poll ? `<button class="cr-poll" data-act="crStPoll">${pollHTML({ ...c.poll, votes: {} }, 'draft', true)}</button>` : ''}
         <div class="cr-st-f"><button class="yourstory" data-act="crStShare">${avatar('me', 26, { ring: false })}<span>${t('yourStory')}</span></button><button class="yourstory cfb" data-act="crStShare" data-cf="1"><i class="cf-ic">${icon('star', 14, 0)}</i><span>${t('closeFriends')}</span></button><button class="nextc" data-act="crStShare">${icon('arrow-right', 22)}</button></div></div>`,
     };
@@ -154,7 +154,7 @@ async function shareStory(cf = false) {
   const src = c.media[c.sel] || c.media[0]; if (!src) return;
   App.create = null; nav.stack = [{ v: 'home', p: {} }]; App.anim = 'in-pop'; App.toTop = true; render(true);
   const data = await cropToAspect(src, 9 / 16, 1080);
-  await addMyStory(data, (c.stText || '').trim(), c.filter, cf, c.poll || null);
+  await addMyStory(data, (c.stText || '').trim(), c.filter, cf, c.poll || null, { tc: c.stTc || 0, tbg: !!c.stTbg });
   if (cur().v === 'home') render(true);
   toast(cf ? t('cfShared') : t('storyShared'));
 }

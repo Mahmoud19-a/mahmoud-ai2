@@ -280,7 +280,7 @@ document.addEventListener('click', async (e) => {
     case 'send': {
       const ta = $('#msg'); const text = ta.value.trim(); if (!text) return;
       ta.value = ''; ta.style.height = ''; $('#bar').classList.remove('typing'); const pop = $('#mention'); if (pop) pop.classList.add('hidden');
-      if (el.dataset.kind === 'dm') sendDM(text); else sendComment(text);
+      if (el.dataset.kind === 'dm') sendDM(text); else if (el.dataset.kind === 'group') sendGroup(text); else sendComment(text);
       break;
     }
 
@@ -294,7 +294,7 @@ document.addEventListener('click', async (e) => {
     case 'pgrid': { const pt = $('.ptabs'); if (pt) $('#view').scrollTo({ top: pt.offsetTop - 60, behavior: 'smooth' }); break; }
     case 'charMenu': charMenu(id); break;
     case 'copyProfile': closeSheet(); copyText(`https://sada.app/${handleOf(id)}`); break;
-    case 'shareProfile': copyText(`https://sada.app/${S.me.handle}`); break;
+    case 'shareProfile': qrSheet(); break;
     case 'reqOk': S.requests = S.requests.filter((x) => x !== id); if (!S.followsMe.includes(id)) S.followsMe.push(id); notify('follow', id); S.notifs[0].read = true; save(); render(); updateBadges(); break;
     case 'reqNo': S.requests = S.requests.filter((x) => x !== id); save(); render(); break;
     case 'notif': { const n = S.notifs.find((x) => x.id === id); if (n) openNotif(n); break; }
@@ -317,6 +317,7 @@ document.addEventListener('click', async (e) => {
     case 'callVid': Call.video = !Call.video; Call.draw(); break;
     case 'bannerOpen': Banner.hide(); closeSheet(true); if (Story.open) Story.close(); Live.close(); openDM(id); break;
     case 'block': toggleBlock(id); break;
+    case 'showTags': el.closest('.pc-m').classList.toggle('tags-on'); break;
     case 'crStPoll': syncCreate(); pollSheet(); break;
     case 'pollOk': { const q = $('#pq').value.trim(), a = $('#pa').value.trim() || t('yes'), b = $('#pb').value.trim() || t('no'); if (!q) { $('#pq').focus(); break; } App.create.poll = { q, a, b }; closeSheet(); render(true); break; }
     case 'pollRm': delete App.create.poll; closeSheet(); render(true); break;
@@ -373,7 +374,7 @@ document.addEventListener('click', async (e) => {
     case 'crTag': tagSheet(); break;
     case 'crTagT': { const c = App.create, i = c.tags.indexOf(id); if (i >= 0) c.tags.splice(i, 1); else c.tags.push(id); el.classList.toggle('on', i < 0); break; }
     case 'crShare': sharePost(); break;
-    case 'crStText': { const b = $('.cr-st-txt'); b.classList.remove('hidden'); $('#stT').focus(); break; }
+    case 'crStText': { const b = $('.cr-st-txt'); b.classList.remove('hidden'); App.create.stTxtOn = true; const cl = $('.st-cols'); if (cl) cl.classList.remove('hidden'); $('#stT').focus(); break; }
     case 'crStFilter': { const c = App.create, order = FILTERS.map((f) => f[0]); c.filter = order[(order.indexOf(c.filter) + 1) % order.length]; syncCreate(); const im = $('.cr-st > img'); if (im) im.className = c.filter !== 'normal' ? 'f-' + c.filter : ''; toast(t('f_' + c.filter) === 'f_' + c.filter ? FILTERS.find((f) => f[0] === c.filter)[1] : t('f_' + c.filter), 900); break; }
     case 'crStShare': { const cf = !!el.dataset.cf; if (cf && !S.closeFriends.length) { toast(t('cfPickFirst'), 2000); go('closeFriends'); break; } shareStory(cf); break; }
     case 'cfT': { const on = !S.closeFriends.includes(id); S.closeFriends = on ? S.closeFriends.concat(id) : S.closeFriends.filter((x) => x !== id); save(); el.classList.toggle('on', on); const n = $('#cfN'); if (n) n.textContent = S.closeFriends.length; break; }
@@ -396,7 +397,7 @@ document.addEventListener('click', async (e) => {
     case 'shNative': { const p = P(App.sharePost); closeSheet(); if (navigator.share) navigator.share({ text: (p.text || '') + '\n' + postLink(p) }).catch(() => {}); else copyText((p.text || '') + '\n' + postLink(p)); break; }
 
     /* messages */
-    case 'newMsg': sheet(`<div class="sh-h"><b>${t('newMessage')}</b></div><label class="sbox in">${icon('search', 16)}<input id="nmq" type="search" placeholder="${t('search')}" autocapitalize="off"></label><div class="list" id="nml">${S.chars.map((c) => `<button class="prow" data-act="dm" data-id="${c.id}" data-q="${esc((c.name + ' ' + c.handle).toLowerCase())}">${avatar(c.id, 44, { ring: false })}<span class="prow-b"><b>${esc(c.name)}</b><small dir="ltr">${esc(c.handle)}</small></span></button>`).join('')}</div>`, (box) => { const q = $('#nmq', box); q.addEventListener('input', () => { const v = q.value.toLowerCase(); $$('#nml .prow', box).forEach((r) => { r.style.display = r.dataset.q.includes(v) ? '' : 'none'; }); }); }, { cls: 'tall' }); break;
+    case 'newMsg': sheet(`<div class="sh-h"><b>${t('newMessage')}</b></div><label class="sbox in">${icon('search', 16)}<input id="nmq" type="search" placeholder="${t('search')}" autocapitalize="off"></label>${menuRow('grpNew', 'users', t('ch_createGroup'))}<div class="list" id="nml">${S.chars.map((c) => `<button class="prow" data-act="dm" data-id="${c.id}" data-q="${esc((c.name + ' ' + c.handle).toLowerCase())}">${avatar(c.id, 44, { ring: false })}<span class="prow-b"><b>${esc(c.name)}</b><small dir="ltr">${esc(c.handle)}</small></span></button>`).join('')}</div>`, (box) => { const q = $('#nmq', box); q.addEventListener('input', () => { const v = q.value.toLowerCase(); $$('#nml .prow', box).forEach((r) => { r.style.display = r.dataset.q.includes(v) ? '' : 'none'; }); }); }, { cls: 'tall' }); break;
     case 'myNote': { const v = prompt(t('noteAsk'), S.me.note || ''); if (v === null) break; S.me.note = v.trim().slice(0, 60); save(); render(); if (S.me.note) toast(t('noteShared')); break; }
     case 'dmPhoto': pickPhoto(async (src) => { const ref = await Media.put(await shrinkDataURL(src, 1280) || src); sendDM('', { kind: 'photo', media: ref }); }); break;
     case 'dmHeart': sendDM('❤️'); break;
@@ -471,7 +472,7 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'a2hsOk': S.a2hsDone = true; save(); closeSheet(); break;
-    default: break;
+    default: if (ACTS[a]) await ACTS[a](el, id, e); break;
   }
 });
 function syncProfileFields() {
