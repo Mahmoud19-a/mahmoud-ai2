@@ -1059,3 +1059,24 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .lyb { position: relative; width: 52px; height: 92px; }
 .lyb i { position: absolute; box-sizing: border-box; border: 2px solid var(--sheet); background: var(--muted); opacity: .55; border-radius: 6px; }
 .lygrid button:active .lyb i { background: var(--accent); }
+
+/* quiz sticker */
+.st-quiz { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(80%, 310px); background: #fff; color: #111; border-radius: 18px; overflow: hidden; z-index: 3; box-shadow: 0 10px 34px rgba(0,0,0,.35); animation: stpop .35s; }
+.st-quiz.done { animation: none; }
+.st-quiz .qz-q { background: linear-gradient(135deg, #14b8a6, #6366f1); color: #fff; font-weight: 800; font-size: 17px; line-height: 1.3; padding: 14px 16px; text-align: center; }
+.st-quiz .qz-o { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.st-quiz button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; background: #f2f2f4; color: #111; font-size: 15px; font-weight: 600; text-align: start; overflow: hidden; }
+.st-quiz button > * { position: relative; z-index: 1; }
+.st-quiz button i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #c9c9ce; font-style: normal; font-size: 12px; font-weight: 800; color: #666; }
+.st-quiz button span { flex: 1; min-width: 0; }
+.st-quiz button b { font-size: 13px; color: #555; }
+.st-quiz button em { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: 0; background: rgba(0,0,0,.06); transition: width .5s; }
+.st-quiz button.right { background: #d9f7f1; }
+.st-quiz button.right i { background: #14b8a6; border-color: #14b8a6; color: #fff; }
+.st-quiz button.right em { background: rgba(20,184,166,.22); }
+.st-quiz button.wrong { background: #ffe3e6; }
+.st-quiz button.wrong i { background: #ff3040; border-color: #ff3040; color: #fff; }
+.st-quiz button.dim { opacity: .7; }
+.st-quiz .qz-n { display: block; text-align: center; font-size: 12.5px; font-weight: 600; color: #666; padding: 0 12px 12px; }
+.st-quiz.nope { animation: qzshake .4s; }
+@keyframes qzshake { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 8px), -50%); } 75% { transform: translate(calc(-50% + 8px), -50%); } }
