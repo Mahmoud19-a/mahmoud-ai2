@@ -15,16 +15,16 @@ Object.assign(window.ICONS, {
 });
 Object.assign(STR.en, {
   adj_filter: 'Filter', adj_edit: 'Edit', adj_auto: 'Auto', adj_brightness: 'Brightness', adj_contrast: 'Contrast', adj_structure: 'Structure', adj_warmth: 'Warmth',
-  adj_saturation: 'Saturation', adj_highlights: 'Highlights', adj_shadows: 'Shadows', adj_fade: 'Fade', adj_vignette: 'Vignette', adj_sharpen: 'Sharpen', adj_reset: 'Reset',
+  adj_saturation: 'Saturation', adj_highlights: 'Highlights', adj_shadows: 'Shadows', adj_fade: 'Fade', adj_vignette: 'Vignette', adj_sharpen: 'Sharpen', adj_reset: 'Reset', adj_smooth: 'Smooth', adj_grain: 'Grain',
 });
 Object.assign(STR.ar, {
   adj_filter: 'فلتر', adj_edit: 'تعديل', adj_auto: 'تلقائي', adj_brightness: 'السطوع', adj_contrast: 'التباين', adj_structure: 'البنية', adj_warmth: 'الدفء',
-  adj_saturation: 'التشبّع', adj_highlights: 'الإضاءات', adj_shadows: 'الظلال', adj_fade: 'البهتان', adj_vignette: 'التظليل', adj_sharpen: 'الحدّة', adj_reset: 'إعادة ضبط',
+  adj_saturation: 'التشبّع', adj_highlights: 'الإضاءات', adj_shadows: 'الظلال', adj_fade: 'البهتان', adj_vignette: 'التظليل', adj_sharpen: 'الحدّة', adj_reset: 'إعادة ضبط', adj_smooth: 'تنعيم', adj_grain: 'حبيبات',
 });
 
 /* [key, icon, min] — every tool runs from min to 100 */
-const ADJ_TOOLS = [['auto', 'wand-sparkles', 0], ['brightness', 'sun-medium', -100], ['contrast', 'contrast', -100], ['structure', 'mountain', -100], ['warmth', 'thermometer', -100],
-  ['saturation', 'droplet', -100], ['highlights', 'sun-dim', -100], ['shadows', 'moon', -100], ['fade', 'blend', 0], ['vignette', 'aperture', 0], ['sharpen', 'triangle', 0]];
+const ADJ_TOOLS = [['auto', 'wand-sparkles', 0], ['smooth', 'sparkles', 0], ['brightness', 'sun-medium', -100], ['contrast', 'contrast', -100], ['structure', 'mountain', -100], ['warmth', 'thermometer', -100],
+  ['saturation', 'droplet', -100], ['highlights', 'sun-dim', -100], ['shadows', 'moon', -100], ['fade', 'blend', 0], ['vignette', 'aperture', 0], ['sharpen', 'triangle', 0], ['grain', 'film', 0]];
 const hasAdj = (a) => !!a && Object.keys(a).some((k) => a[k]);
 
 /* ---------- the pixel work ---------- */
@@ -44,6 +44,15 @@ function boxBlur(src, w, h, r) {
 }
 function adjustPixels(d, w, h, a) {
   const v = (k) => (a[k] || 0) / 100;
+  // smooth (retouch): blend towards a blurred copy only where the photo is flat, so skin softens and edges stay crisp
+  const Sm = v('smooth');
+  if (Sm > 0) {
+    const bl = boxBlur(d, w, h, Math.max(2, Math.round(Math.max(w, h) / 240))), tau = 10 + 12 * Sm, amt = 0.92 * Sm;
+    for (let i = 0, k = 0; i < bl.length; i += 3, k += 4) {
+      const dr = bl[i] - d[k], dg = bl[i + 1] - d[k + 1], db = bl[i + 2] - d[k + 2], df = 0.3 * dr + 0.59 * dg + 0.11 * db;
+      const wt = amt * Math.exp(-(df * df) / (tau * tau)); d[k] += wt * dr; d[k + 1] += wt * dg; d[k + 2] += wt * db;
+    }
+  }
   const B = v('brightness'), C = v('contrast'), W = v('warmth'), Sa = v('saturation'), Hi = v('highlights'), Sh = v('shadows'), F = v('fade'), Vg = v('vignette');
   const lut = new Float32Array(256), cf = 1 + C * (C > 0 ? 0.5 : 0.4);
   for (let i = 0; i < 256; i++) { let x = 255 * Math.pow(i / 255, 1 - B * 0.42); x = (x - 128) * cf + 128; lut[i] = x; }
@@ -73,6 +82,9 @@ function adjustPixels(d, w, h, a) {
   const St = v('structure'), Sp = v('sharpen');
   if (St) unsharp(St * (St > 0 ? 0.75 : 0.6), Math.max(2, Math.round(Math.max(w, h) / 90)));
   if (Sp) unsharp(Sp * 1.4, Math.max(1, Math.round(Math.max(w, h) / 900)));
+  // film grain, the same pattern every time so the preview matches the shared photo
+  const Gr = v('grain');
+  if (Gr) { let sd = 1234567; for (let k = 0; k < d.length; k += 4) { sd = (sd * 1103515245 + 12345) & 0x7fffffff; const n = ((sd / 0x7fffffff) - 0.5) * Gr * 46; d[k] += n; d[k + 1] += n; d[k + 2] += n; } }
 }
 /* "Auto": look at the photo and pick gentle settings that make it pop */
 function autoAdj(d) {
