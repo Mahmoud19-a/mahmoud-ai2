@@ -29,7 +29,7 @@ V.settings = () => {
       <div class="sec-h"><b>${t('characters')}</b></div><div class="menu">
         ${srow('newChar', 'user-plus', t('createChar'))}${srow('go', 'users', t('manageChars'), S.chars.length, 'data-v="manage"')}${srow('go', 'compass', t('discoverPeople'), '', 'data-v="discover"')}</div>
       <div class="sec-h"><b>${t('more')}</b></div><div class="menu">
-        ${srow('export', 'download', t('exportData'))}${srow('about', 'info', t('about'))}${srow('reset', 'trash-2', t('resetAll'), '', '', 'danger')}</div>
+        ${srow('export', 'download', t('exportData'))}${srow('about', 'info', t('about'))}${srow('authLogout', 'log-out', t('au_logout'), S.auth && S.auth.user ? '@' + esc(S.auth.user) : '', '', 'danger')}${srow('reset', 'trash-2', t('resetAll'), '', '', 'danger')}</div>
       <p class="muted center pad small">Sada · ${t('madeFor')}</p></div>`,
     after() { const q = $('#setq'); q.addEventListener('input', () => { const v = q.value.toLowerCase(); $$('#setlist .mrow').forEach((r) => { r.style.display = r.textContent.toLowerCase().includes(v) ? '' : 'none'; }); }); },
   };

@@ -1094,3 +1094,30 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .st-cd .cd-now { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
 .st-cd .cd-r { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; background: #fff; color: #111; font-weight: 700; font-size: 14px; }
 .st-cd .cd-r.on { background: rgba(255,255,255,.22); color: #fff; }
+
+/* ---------- log in screen (js/auth.js): a card over the blurred app ---------- */
+#auth { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 950; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#au-stage { width: 600px; height: 660px; flex: none; position: relative; transform-origin: center center; }
+#au-card { position: absolute; inset: 0; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Cairo", system-ui, sans-serif; }
+#au-card[dir="rtl"] { font-family: "Cairo", -apple-system, system-ui, sans-serif; }
+#au-glass { position: absolute; inset: 0; border-radius: 40px; background: linear-gradient(180deg, rgba(30,34,36,.82), rgba(12,14,15,.9)); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+#au-card .au-ic { position: absolute; top: 38px; inset-inline-start: 36px; width: 68px; height: 68px; border-radius: 17px; display: block; }
+#au-card .au-h { position: absolute; top: 34px; inset-inline-start: 124px; font-size: 36px; font-weight: 800; letter-spacing: -.5px; line-height: 44px; }
+#au-card .au-sub { position: absolute; top: 80px; inset-inline-start: 124px; inset-inline-end: 30px; font-size: 19px; line-height: 26px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#au-card .au-lab { position: absolute; inset-inline-start: 40px; font-size: 19px; font-weight: 600; color: rgba(255,255,255,.75); line-height: 26px; }
+#auUser { position: absolute; top: 188px; left: 36px; width: 528px; height: 78px; box-sizing: border-box; padding: 0 24px; border-radius: 18px; border: 1.6px solid rgba(255,255,255,.14); background: rgba(0,0,0,.38); color: #fff; font: 500 26px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; outline: none; -webkit-user-select: text; user-select: text; transition: border-color .2s, box-shadow .2s; }
+#auUser:focus { border-color: #2dd4bf; box-shadow: 0 0 0 4px rgba(45,212,191,.13); }
+#au-fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#au-fx text { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+#auPw { position: absolute; top: 334px; left: 36px; width: 460px; height: 78px; box-sizing: border-box; padding: 0 24px; border: 0; outline: none; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; font-size: 26px; -webkit-user-select: text; user-select: text; }
+#auPw::selection { background: transparent; }
+#auEye { position: absolute; top: 343px; left: 494px; width: 60px; height: 60px; border: 0; background: none; color: rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+#auHint { position: absolute; top: 426px; inset-inline-start: 40px; inset-inline-end: 40px; height: 30px; font-size: 19px; line-height: 30px; }
+#auHint span { position: absolute; inset: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#auBtn { position: absolute; top: 486px; left: 36px; width: 528px; height: 78px; border: 0; border-radius: 18px; padding: 0; background: linear-gradient(180deg, #2dd4bf, #14b8a6); color: #00211e; font: 700 25px -apple-system, BlinkMacSystemFont, "Cairo", system-ui, sans-serif; box-shadow: 0 10px 30px rgba(20,184,166,.28), inset 0 1px 0 rgba(255,255,255,.35); cursor: pointer; overflow: hidden; }
+#au-card[dir="rtl"] #auBtn { font-family: "Cairo", system-ui, sans-serif; }
+#auBtn > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+#auBtn b { font-weight: 700; }
+#auBtn .au-spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(0,33,30,.25); border-top-color: #00211e; display: block; box-sizing: border-box; }
+#au-card .au-foot { position: absolute; top: 590px; left: 36px; right: 36px; text-align: center; font-size: 19px; line-height: 30px; color: rgba(255,255,255,.6); }
+#auSwitch { border: 0; background: none; color: #2dd4bf; font: inherit; font-weight: 700; padding: 0 4px; cursor: pointer; }
