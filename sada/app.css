@@ -1096,7 +1096,8 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .st-cd .cd-r.on { background: rgba(255,255,255,.22); color: #fff; }
 
 /* ---------- log in screen (js/auth.js): a card over the blurred app ---------- */
-#auth { position: fixed; left: 0; right: 0; top: 0; height: 100%; z-index: 950; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#auth { position: fixed; inset: 0; z-index: 950; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+#au-box { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
 #au-stage { width: 600px; height: 660px; flex: none; position: relative; transform-origin: center center; }
 #au-card { position: absolute; inset: 0; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Cairo", system-ui, sans-serif; }
 #au-card[dir="rtl"] { font-family: "Cairo", -apple-system, system-ui, sans-serif; }

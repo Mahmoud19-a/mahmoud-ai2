@@ -156,7 +156,7 @@ const Auth = (() => {
 
   function html(mode) {
     const up = mode === 'up';
-    return `<div id="au-stage"><div id="au-card" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">
+    return `<div id="au-box"><div id="au-stage"><div id="au-card" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">
       <div id="au-glass"></div>
       <img class="au-ic" src="icon-192.png" alt="">
       <div class="au-h">${t('app')}</div><div class="au-sub" id="auSub">${t(up ? 'au_subUp' : 'au_sub')}</div>
@@ -179,7 +179,7 @@ const Auth = (() => {
       <div id="auHint"><span id="auH0"></span><span id="auH1"></span></div>
       <button id="auBtn"><span id="auB0"></span><span id="auB1"><i class="au-spin" id="auSpin"></i><b id="auB1t"></b></span><span id="auB2"></span></button>
       <div class="au-foot"><span id="auFootQ"></span> <button id="auSwitch"></button></div>
-    </div></div>`;
+    </div></div></div>`;
   }
   function labels(mode) {
     const up = mode === 'up';
@@ -191,7 +191,7 @@ const Auth = (() => {
   function fit() {
     if (!A.el) return;
     const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
-    A.el.style.height = vh + 'px'; A.el.style.top = (vv ? vv.offsetTop : 0) + 'px';
+    const bx = q('au-box'); bx.style.height = vh + 'px'; bx.style.top = (vv ? vv.offsetTop : 0) + 'px';
     const s = Math.min((vw - 28) / W, (vh - 40) / H, 1.15);
     q('au-stage').style.transform = `scale(${s.toFixed(4)})`;
   }
