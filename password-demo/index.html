@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>This password field breaks on weak passwords</title>
+<style>
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 800; src: url(inter-latin.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; background: #06040c; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; color: #fff; }
+#stage { position: relative; width: 720px; height: 1280px; overflow: hidden; flex: none; background: #0d0a1b; transform-origin: center center; user-select: none; -webkit-user-select: none; }
+#stage * { box-sizing: border-box; }
+.a { position: absolute; }
+
+/* ---------- dashboard (behind) ---------- */
+#dash { position: absolute; inset: 0; background: linear-gradient(180deg, #100c22 0%, #0d0a1c 60%, #0b0818 100%); will-change: filter; }
+.d-logo { left: 48px; top: 142px; width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(160deg, #f39a1f, #d9760a); display: flex; align-items: center; justify-content: center; }
+.d-brand { left: 92px; top: 143px; font-size: 24px; font-weight: 600; letter-spacing: -.2px; }
+#logout { left: 612px; top: 139px; width: 80px; height: 42px; border-radius: 11px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.85); font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.d-hello { left: 32px; top: 222px; font-size: 36px; font-weight: 600; letter-spacing: -.6px; }
+.d-hero { left: 32px; top: 296px; width: 656px; height: 404px; border-radius: 26px; overflow: hidden; background: linear-gradient(178deg, #e9861a 0%, #d97316 30%, #a8582c 62%, #634066 88%, #4f3a6c 100%); box-shadow: 0 30px 80px rgba(233,134,26,.18); }
+.d-hero svg { position: absolute; left: 0; top: 0; }
+.d-k { font-size: 16px; color: rgba(255,255,255,.78); font-weight: 500; }
+.d-v { font-size: 24px; font-weight: 600; letter-spacing: -.2px; }
+.d-card { left: 32px; width: 656px; border-radius: 24px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); }
+.d-bar { position: absolute; bottom: 236px; width: 72px; border-radius: 8px; background: linear-gradient(180deg, #f2a12a, #e2870d); }
+.d-bv { position: absolute; width: 72px; text-align: center; font-size: 14px; color: rgba(255,255,255,.7); }
+.d-day { position: absolute; top: 1058px; width: 72px; text-align: center; font-size: 15px; color: rgba(255,255,255,.55); }
+.d-empty { position: absolute; top: 1041px; width: 72px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.07); }
+
+/* ---------- headline ---------- */
+#title { left: 0; right: 0; top: 189px; text-align: center; font-size: 41px; line-height: 46px; font-weight: 800; letter-spacing: -1.2px; text-shadow: 0 2px 18px rgba(0,0,0,.45); pointer-events: none; }
+#title b { color: #ec5a43; font-weight: 800; }
+
+/* ---------- sign-up card ---------- */
+#card { left: 66px; top: 320px; width: 588px; height: 642px; border-radius: 26px; will-change: opacity, transform, filter; }
+#glass { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(180deg, rgba(34,20,22,.52) 0%, rgba(24,17,34,.66) 55%, rgba(20,16,36,.78) 100%); border: 1px solid rgba(255,255,255,.11); box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(26px) saturate(1.25); backdrop-filter: blur(26px) saturate(1.25); }
+.c-icon { left: 37px; top: 40px; width: 62px; height: 62px; border-radius: 15px; background: linear-gradient(160deg, #f39c22, #dc7a0b); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(230,130,20,.25); }
+.c-h { left: 121px; top: 36px; font-size: 26px; font-weight: 600; letter-spacing: -.3px; }
+.c-sub { left: 121px; top: 79px; font-size: 19px; color: rgba(255,255,255,.66); }
+.c-lab { left: 37px; font-size: 19px; font-weight: 500; color: rgba(255,255,255,.95); }
+.c-in { left: 37px; top: 187px; width: 514px; height: 66px; border-radius: 15px; background: rgba(12,9,20,.55); border: 1px solid rgba(255,255,255,.08); font-size: 22px; padding-left: 20px; display: flex; align-items: center; color: rgba(255,255,255,.95); }
+#hint { left: 37px; top: 416px; width: 520px; height: 26px; font-size: 19px; }
+#hint span { position: absolute; left: 0; top: 0; white-space: nowrap; }
+#btn { left: 37px; top: 476px; width: 514px; height: 66px; border-radius: 15px; background: linear-gradient(180deg, #e0800b, #d67406); color: #1d1206; font-size: 20px; font-weight: 500; cursor: pointer; box-shadow: 0 8px 24px rgba(216,118,6,.18), inset 0 1px 0 rgba(255,255,255,.18); }
+#btn span { position: absolute; left: 0; right: 0; top: 0; height: 66px; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2.4px solid rgba(29,18,6,.25); border-top-color: #1d1206; border-right-color: #1d1206; }
+.c-foot { left: 0; right: 0; top: 576px; text-align: center; font-size: 19px; color: rgba(255,255,255,.62); }
+.c-foot b { color: #fff; font-weight: 600; }
+#eye { left: 505px; top: 337px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#fx { position: absolute; left: -66px; top: -320px; width: 720px; height: 1280px; overflow: visible; pointer-events: none; }
+#pw { position: absolute; left: 37px; top: 320px; width: 450px; height: 68px; opacity: 0; font-size: 16px; border: 0; background: transparent; color: transparent; caret-color: transparent; outline: none; }
+
+/* ---------- pointer ---------- */
+#cur { left: 0; top: 0; width: 40px; height: 47px; pointer-events: none; transform-origin: 2px 2px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+
+/* ---------- controls (not in the recording) ---------- */
+#ctl { left: 0; right: 0; top: 1206px; display: flex; justify-content: center; gap: 12px; direction: rtl; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+#ctl button { border: 1px solid rgba(255,255,255,.14); background: rgba(20,16,34,.72); color: #fff; font-size: 20px; padding: 12px 22px; border-radius: 999px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; font-family: inherit; }
+.rec #ctl { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="dash">
+    <div class="a d-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1004" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></div>
+    <div class="a d-brand">Stride</div>
+    <div class="a" id="logout">Log out</div>
+    <div class="a d-hello">Good morning, Mina</div>
+    <div class="a d-hero">
+      <svg width="656" height="404" viewBox="0 0 656 404">
+        <path d="M-20 300 C 90 250, 160 330, 290 280 S 520 200, 700 250" stroke="rgba(255,255,255,.10)" stroke-width="34" fill="none" stroke-linecap="round"/>
+        <path d="M44 162 C 110 150, 150 160, 210 136 S 300 82, 368 82 S 452 106, 500 102 S 580 66, 616 56" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" style="filter: drop-shadow(0 4px 10px rgba(255,255,255,.25))"/>
+        <circle cx="44" cy="162" r="8" fill="#e08118" stroke="#fff" stroke-width="3.5"/>
+        <circle cx="616" cy="56" r="9" fill="#fff" style="filter: drop-shadow(0 0 8px rgba(255,255,255,.8))"/>
+      </svg>
+      <div class="a d-k" style="left:32px; top:226px; font-size:16px">Last run · Sat</div>
+      <div class="a d-v" style="left:32px; top:256px">Long run to the old pier</div>
+      <div class="a d-k" style="left:32px; top:304px">Distance</div><div class="a d-k" style="left:234px; top:304px">Time</div><div class="a d-k" style="left:440px; top:304px">Pace</div>
+      <div class="a d-v" style="left:32px; top:334px">16.4 km</div><div class="a d-v" style="left:234px; top:334px">1:34:00</div><div class="a d-v" style="left:440px; top:334px">5:44 /km</div>
+    </div>
+    <div class="a d-card" style="top:732px; height:380px"></div>
+    <div class="a" style="left:64px; top:762px; font-size:18px; color:rgba(255,255,255,.72)">This week</div>
+    <div class="a" style="right:64px; top:764px; font-size:15px; color:rgba(255,255,255,.6)">3.9 km to goal</div>
+    <div class="a" style="left:64px; top:796px; font-size:42px; font-weight:600; letter-spacing:-1px">36.1 <span style="font-size:20px; font-weight:500; color:rgba(255,255,255,.55); letter-spacing:0">/ 40 km</span></div>
+    <div class="a" style="left:64px; top:867px; width:592px; height:6px; border-radius:3px; background:rgba(255,255,255,.09)"></div>
+    <div class="a" style="left:64px; top:867px; width:534px; height:6px; border-radius:3px; background:#ec8c15; box-shadow:0 0 12px rgba(236,140,21,.6)"></div>
+    <div id="bars"></div>
+    <div class="a d-card" style="top:1144px; height:200px"></div>
+    <div class="a" style="left:64px; top:1176px; font-size:20px; font-weight:600">Runs</div>
+    <div class="a" style="left:532px; top:1163px; width:124px; height:44px; border-radius:11px; border:1px solid rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:15px; color:rgba(255,255,255,.9)">Add today's run</div>
+    <div class="a" style="left:64px; top:1252px; font-size:15px; color:rgba(255,255,255,.55)">Sat</div>
+    <div class="a" style="left:150px; top:1249px; font-size:18px">Long run to the old pier</div>
+    <div class="a" style="right:64px; top:1251px; font-size:16px; color:rgba(255,255,255,.75)">16.4 km</div>
+  </div>
+
+  <div class="a" id="title">This password field<br><b>breaks</b> on weak passwords</div>
+
+  <div class="a" id="card">
+    <div id="glass"></div>
+    <div class="a c-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1a1004" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></div>
+    <div class="a c-h">Join Stride</div>
+    <div class="a c-sub">Log your runs and see your week.</div>
+    <div class="a c-lab" style="top:146px">Email</div>
+    <div class="a c-in">mina@example.com</div>
+    <div class="a c-lab" style="top:281px">Password</div>
+    <svg id="fx" viewBox="0 0 720 1280">
+      <defs>
+        <linearGradient id="ring" x1="0" y1="640" x2="0" y2="712" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#f6941e"/><stop offset=".55" stop-color="#e5801a"/><stop offset="1" stop-color="#b8661a" stop-opacity=".55"/>
+        </linearGradient>
+        <filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+        <clipPath id="clip"><rect x="112" y="640" width="456" height="80"/></clipPath>
+      </defs>
+      <path id="fFill" fill="rgba(11,8,19,.6)"/>
+      <path id="fBase" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>
+      <path id="fGlow" fill="none" stroke="#f08a1a" stroke-width="5" filter="url(#glow)"/>
+      <path id="fRing" fill="none" stroke="url(#ring)" stroke-width="1.7"/>
+      <path id="fRed" fill="none" stroke="#e24a4a" stroke-width="2.1" stroke-linecap="round"/>
+      <line id="fGreen" stroke="#2fc566" stroke-width="3" stroke-linecap="round"/>
+      <line id="fHinge" stroke="#e8463b" stroke-width="2.6" stroke-linecap="round"/>
+      <g id="glyphs" clip-path="url(#clip)"></g>
+      <rect id="caret" width="2" height="27" rx="1" fill="#fff"/>
+      <g id="loose"></g>
+      <g id="okMark"><circle id="okC" r="16" fill="#25c062"/><path id="okP" d="M-6.5 0.5 L-2 5 L7 -4.5" fill="none" stroke="#062a13" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
+    </svg>
+    <div class="a" id="eye"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg></div>
+    <input id="pw" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+    <div class="a" id="hint"><span id="h0"></span><span id="h1"></span></div>
+    <div class="a" id="btn"><span id="b0">Create account</span><span id="b1"><i class="spin" id="spin"></i>Creating account</span><span id="b2">Account created</span></div>
+    <div class="a c-foot">Already have an account? <b>Log in</b></div>
+  </div>
+
+  <svg class="a" id="cur" viewBox="0 0 34 40"><path d="M2 2 L2 31 L9.5 24 L14.5 35.5 L19.5 33.3 L14.6 22 L24.5 22 Z" fill="#fff" stroke="#111" stroke-width="2" stroke-linejoin="round"/></svg>
+
+  <div class="a" id="ctl"><button id="cMode">جرّب بنفسك</button><button id="cSnd">🔇</button></div>
+</div>
+
+<script>
+'use strict';
+/* Everything on screen is worked out from a list of events (keys, clicks) and the time, so the same code
+   plays the recording frame by frame and also runs live when you type. */
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const eOut = (k) => 1 - Math.pow(1 - k, 3);
+const eIn = (k) => k * k;
+const eBack = (k) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
+
+/* geometry of the password field, in stage pixels */
+const F = { x0: 103, x1: 617, y0: 640, y1: 708, r: 14, ty: 674, sx: 131, sp: 21, dr: 6 };
+const FW = F.x1 - F.x0, CX = (F.x0 + F.x1) / 2, MAXV = 20, WALL = 645, FLOOR = 953;
+const TH = 7 * Math.PI / 180, ACC = 1150, GRAV = 2800;
+const DUR = 209 / 30;
+
+/* how strong is it, and what the hint says */
+function judge(pw) {
+  const L = pw.length, words = pw.trim().split(/\s+/).filter(Boolean).length;
+  if (!L) return { text: '15+ characters. A few words work well.', col: 'rgba(255,255,255,.58)', sag: 0, red: 0, strong: 0 };
+  if (L >= 20 || (L >= 15 && words >= 2) || (L >= 15 && !/[\d\W]/.test(pw))) return { text: 'Strong. Long beats clever.', col: '#33c56b', sag: 0, red: 0, strong: 1 };
+  if (!/\s/.test(pw) && /[\d]|[^\w\s]/.test(pw)) return { text: 'Common pattern. Length beats symbols.', col: '#ec4c45', sag: Math.min(26, 2.2 * L), red: 1, strong: 0 };
+  const n = clamp(Math.ceil((15 - L) / 5), 1, 3);
+  return { text: `Weak. Add ${n} more word${n > 1 ? 's' : ''}.`, col: 'rgba(255,255,255,.58)', sag: 3.9 * L * (1 - L / 15), red: L >= 3 ? 0.9 : 0.6, strong: 0 };
+}
+
+/* a value that eases to each new target */
+function track(list, now, dur, ease) {
+  let from = list[0].v, to = list[0].v, t0 = list[0].t;
+  for (let i = 1; i < list.length && list[i].t <= now; i++) {
+    const c = list[i]; from = lerp(from, to, ease(clamp((c.t - t0) / dur))); to = c.v; t0 = c.t;
+  }
+  return lerp(from, to, ease(clamp((now - t0) / dur)));
+}
+
+const rand = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/* run the events up to "now" */
+function sim(events, now) {
+  const S = { chars: [], hints: [{ t: -9, text: judge('').text, col: judge('').col }], sag: [{ t: -9, v: 0 }], red: [{ t: -9, v: 0 }], strong: [{ t: -9, v: 0 }],
+    tStretch: null, tBreak: null, loose: null, tSubmit: null, tLogout: null, firstBreak: null, lastKey: -9, presses: [], eye: false, sounds: [], scroll: 0 };
+  const setJudge = (t) => {
+    const pw = S.chars.map((c) => c.ch).join(''), j = judge(pw), h = S.hints[S.hints.length - 1];
+    if (h.text !== j.text) S.hints.push({ t, text: j.text, col: j.col });
+    if (S.sag[S.sag.length - 1].v !== j.sag) S.sag.push({ t, v: j.sag });
+    if (S.red[S.red.length - 1].v !== j.red) S.red.push({ t, v: j.red });
+    if (S.strong[S.strong.length - 1].v !== j.strong) S.strong.push({ t, v: j.strong });
+  };
+  const doBreak = () => { // the floor gives way: the dots roll off, drop down the side and roll away along the bottom
+    const t = S.tBreak, off = Math.max(0, S.chars.length - MAXV) * F.sp;
+    const ex = F.x0 + FW * Math.cos(TH) + F.dr * Math.sin(TH), ey = F.y1 + FW * Math.sin(TH) - F.dr * Math.cos(TH);
+    const dots = S.chars.map((c, i) => {
+      const x = F.sx + i * F.sp - off;
+      if (x < F.x0 + 8) return null;
+      const u0 = x - F.x0, bl = 0.05 + Math.sqrt(2 * Math.max(0, FW - u0) / ACC), v = ACC * (bl - 0.05);
+      const r1 = rand(i * 3 + 1), r2 = rand(i * 3 + 2), r3 = rand(i * 3 + 3);
+      const vx = v * Math.cos(TH) * (0.02 + 0.1 * r1), vy = v * Math.sin(TH) + 60 + 220 * r2, tl = (-vy + Math.sqrt(vy * vy + 2 * GRAV * (FLOOR - ey))) / GRAV;
+      return { u0, bl, v, vx, vy, tl, ex, ey, xl: Math.min(WALL, ex + vx * tl), vr: 140 + 300 * r3, hop: 6 + 16 * r1, life: 0.25 + 0.55 * r2 };
+    }).filter(Boolean);
+    dots.forEach((d, o) => { S.sounds.push({ t: t + d.bl + d.tl, k: 'plink', i: o }); });
+    S.fall = { t, dots }; S.loose = true;
+    S.chars = []; S.hints.push({ t, text: '', col: 'transparent' });
+    S.sag.push({ t, v: 0 }); S.red.push({ t, v: 0 }); S.strong.push({ t, v: 0 });
+    if (S.firstBreak == null) S.firstBreak = t;
+    S.sounds.push({ t, k: 'snap' });
+  };
+  const advance = (t) => {
+    if (S.tBreak != null && !S.loose && t >= S.tBreak) doBreak();
+    if (S.tLogout != null && S.tSubmit != null && t >= S.tLogout) { S.tSubmit = null; }
+  };
+  const busy = (t) => (S.tStretch != null && t < S.tBreak + 1.25) || S.tSubmit != null;
+  const endBreak = (t) => { if (S.tBreak != null && t >= S.tBreak + 1.25) { S.loose = null; S.tStretch = null; S.tBreak = null; S.waitHint = true; } };
+  for (const e of events) {
+    if (e.t > now) break;
+    advance(e.t);
+    if (e.type === 'key') {
+      if (busy(e.t)) continue;
+      endBreak(e.t);
+      if (S.waitHint) { S.hintHold = e.t + 0.22; S.waitHint = false; }
+      S.chars.push({ ch: e.ch, t: e.t }); S.lastKey = e.t; setJudge(e.t); S.sounds.push({ t: e.t, k: 'key', i: S.chars.length });
+    } else if (e.type === 'back') {
+      if (busy(e.t) || !S.chars.length) continue;
+      S.chars.pop(); S.lastKey = e.t; setJudge(e.t); S.sounds.push({ t: e.t, k: 'key', i: 99 });
+    } else if (e.type === 'eye') { S.eye = !S.eye; S.sounds.push({ t: e.t, k: 'tick' }); }
+    else if (e.type === 'submit') {
+      if (busy(e.t)) continue;
+      S.presses.push(e.t); S.sounds.push({ t: e.t, k: 'click' });
+      if (!S.chars.length) { S.hints.push({ t: e.t, text: judge('').text + ' ', col: '#ec4c45' }); continue; }
+      endBreak(e.t);
+      const j = judge(S.chars.map((c) => c.ch).join(''));
+      if (j.strong) {
+        S.tSubmit = e.t; S.tLogout = null;
+        S.sounds.push({ t: e.t + 0.43, k: 'pop' }, { t: e.t + 0.7, k: 'chime' }, { t: e.t + 1.36, k: 'whoosh' });
+      } else { S.tStretch = e.t; S.tBreak = e.t + 0.23; S.sounds.push({ t: e.t + 0.02, k: 'creak' }); }
+    } else if (e.type === 'logout') {
+      if (S.tSubmit == null || e.t < S.tSubmit + 1.9) continue;
+      S.tLogout = e.t; S.sounds.push({ t: e.t, k: 'click' }, { t: e.t + 0.08, k: 'whoosh' });
+      S.chars = []; S.loose = null; S.fall = null; S.tStretch = null; S.tBreak = null; S.hintHold = null; S.waitHint = false;
+      S.hints.push({ t: e.t, text: judge('').text, col: judge('').col }); S.sag.push({ t: e.t, v: 0 }); S.red.push({ t: e.t, v: 0 }); S.strong.push({ t: e.t, v: 0 });
+      S.lastKey = e.t; S.submitWas = S.tSubmit; S.tSubmit = null;
+    }
+  }
+  advance(now);
+  if (S.tBreak != null && now >= S.tBreak + 1.32) { S.loose = null; S.tStretch = null; S.tBreak = null; }
+  return S;
+}
+
+/* ---------- drawing ---------- */
+const el = { base: $('fBase'), dash: $('dash'), title: $('title'), card: $('card'), fill: $('fFill'), glow: $('fGlow'), ring: $('fRing'), red: $('fRed'), green: $('fGreen'), hinge: $('fHinge'),
+  glyphs: $('glyphs'), caret: $('caret'), loose: $('loose'), ok: $('okMark'), okC: $('okC'), okP: $('okP'), h0: $('h0'), h1: $('h1'),
+  b0: $('b0'), b1: $('b1'), b2: $('b2'), spin: $('spin'), btn: $('btn'), cur: $('cur'), logout: $('logout') };
+
+// bar chart on the dashboard
+(() => {
+  const days = [['Mon', 6.2], ['Tue', 5.4], ['Wed', 0], ['Thu', 8.1], ['Fri', 0], ['Sat', 16.4], ['Sun', 0]];
+  $('bars').innerHTML = days.map(([d, v], i) => {
+    const x = 64 + i * 86, h = Math.round(v * 6.35);
+    return (v ? `<div class="d-bar" style="left:${x}px; top:${1044 - h}px; height:${h}px; bottom:auto"></div><div class="d-bv" style="left:${x}px; top:${1044 - h - 24}px">${v}</div>` : `<div class="d-empty" style="left:${x}px"></div>`)
+      + `<div class="d-day" style="left:${x}px">${d}</div>`;
+  }).join('');
+})();
+
+const pool = { dots: [], glyphs: [], loose: [] };
+function node(kind, parent, make) { const arr = pool[kind]; return (i) => { while (arr.length <= i) { const n = make(); parent.appendChild(n); arr.push(n); } return arr[i]; }; }
+const dotN = node('dots', el.glyphs, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('fill', '#fff'); return c; });
+const glyphN = node('glyphs', el.glyphs, () => { const t = document.createElementNS(NS, 'text'); t.setAttribute('font-size', '22'); t.setAttribute('font-family', 'Inter, system-ui, sans-serif'); t.setAttribute('font-weight', '500'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#fff'); return t; });
+const looseN = node('loose', el.loose, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('fill', '#fff'); c.setAttribute('r', F.dr); return c; });
+
+function fieldPath(s, open) {
+  const { x0, x1, y0, y1, r } = F;
+  const top = `M${x0} ${y1 - r} L${x0} ${y0 + r} Q${x0} ${y0} ${x0 + r} ${y0} L${x1 - r} ${y0} Q${x1} ${y0} ${x1} ${y0 + r} L${x1} ${y1 - r}`;
+  if (open) return `M${x0} ${y1} L${x0} ${y0 + r} Q${x0} ${y0} ${x0 + r} ${y0} L${x1 - r} ${y0} Q${x1} ${y0} ${x1} ${y0 + r} L${x1} ${y1}`;
+  return `${top} Q${x1} ${y1} ${x1 - r} ${y1} Q${CX} ${y1 + 2 * s} ${x0 + r} ${y1} Q${x0} ${y1} ${x0} ${y1 - r} Z`;
+}
+function bottomPath(s) { const { x0, x1, y1, r } = F; return `M${x1} ${y1 - r} Q${x1} ${y1} ${x1 - r} ${y1} Q${CX} ${y1 + 2 * s} ${x0 + r} ${y1} Q${x0} ${y1} ${x0} ${y1 - r}`; }
+function hingeAngle(b) { if (b < 0) return 0; if (b < 0.14) return TH * eBack(b / 0.14); if (b < 1.05) return TH; if (b < 1.3) return TH * (1 - eIO((b - 1.05) / 0.25)); return 0; }
+
+// demo pointer path: [time, x, y]
+const CUR = [[0, 515, 700], [0.95, 520, 698], [1.12, 328, 826], [5.33, 328, 826], [5.45, 444, 700], [5.6, 630, 306], [5.8, 660, 180], [6.1, 660, 180], [6.4, 516, 610], [6.56, 520, 700], [9, 520, 700]];
+function curAt(t) {
+  for (let i = 0; i < CUR.length - 1; i++) { const a = CUR[i], b = CUR[i + 1]; if (t <= b[0]) { const k = eIO(clamp((t - a[0]) / (b[0] - a[0]))); return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; } }
+  return [CUR[CUR.length - 1][1], CUR[CUR.length - 1][2]];
+}
+
+function draw(events, now, { pointer = false, clicks = [] } = {}) {
+  const S = sim(events, now);
+  // headline
+  el.title.style.opacity = S.firstBreak == null ? 1 : 1 - clamp((now - S.firstBreak - 0.65) / 0.4);
+  // card and dashboard
+  let card = 1, cBlur = 0, cScale = 1, dBlur = 18, dDim = 0.56;
+  if (S.tSubmit != null) { const k = eIO(clamp((now - S.tSubmit - 1.38) / 0.3)), kd = eIO(clamp((now - S.tSubmit - 1.38) / 0.45)); card = 1 - k; cBlur = 9 * k; cScale = 1 - 0.035 * k; dBlur = 18 * (1 - kd); dDim = lerp(0.56, 1, kd); }
+  if (S.tLogout != null && now - S.tLogout < 0.6) { const k = eIO(clamp((now - S.tLogout - 0.06) / 0.27)); card = k; cScale = 1.04 - 0.04 * k; cBlur = 7 * (1 - k); dBlur = 18 * k; dDim = lerp(1, 0.56, k); }
+  el.card.style.opacity = card; el.card.style.filter = cBlur > 0.05 ? `blur(${cBlur.toFixed(2)}px)` : 'none'; el.card.style.transform = `scale(${cScale.toFixed(4)})`;
+  el.card.style.visibility = card < 0.01 ? 'hidden' : 'visible';
+  el.dash.style.filter = `blur(${dBlur.toFixed(2)}px) brightness(${dDim.toFixed(3)})`;
+  el.card.style.pointerEvents = card > 0.5 ? 'auto' : 'none'; el.logout.style.pointerEvents = card < 0.5 ? 'auto' : 'none';
+
+  // the field
+  const strongK = track(S.strong, now, 0.18, (k) => k), ringK = track(S.strong, now, 0.38, (k) => k), red = track(S.red, now, 0.2, (k) => k);
+  let sag = track(S.sag, now, 0.22, eBack);
+  const breaking = S.tBreak != null && now >= S.tBreak && S.loose && now < S.tBreak + 1.32;
+  if (S.tStretch != null && now < S.tBreak) { const k = clamp((now - S.tStretch) / 0.25); sag = Math.max(sag, 12) + 5 * eIn(k) + Math.sin(now * 95) * 1.2 * k; }
+  const b = breaking ? now - S.tBreak : -1, fb = S.fall ? now - S.fall.t : -1;
+  el.fill.setAttribute('d', fieldPath(breaking ? 0 : sag, false));
+  const ringD = fieldPath(sag, breaking);
+  el.ring.setAttribute('d', ringD); el.glow.setAttribute('d', ringD); el.base.setAttribute('d', ringD);
+  const focus = 1 - ringK;
+  el.ring.style.opacity = focus.toFixed(3); el.glow.style.opacity = (0.14 * focus).toFixed(3);
+  const redOn = breaking ? 0 : (S.tStretch != null ? 1 : red);
+  el.red.setAttribute('d', bottomPath(sag)); el.red.style.opacity = redOn.toFixed(3);
+  if (breaking) {
+    const a = hingeAngle(b); el.hinge.style.display = '';
+    el.hinge.setAttribute('x1', F.x0); el.hinge.setAttribute('y1', F.y1); el.hinge.setAttribute('x2', F.x0 + FW * Math.cos(a)); el.hinge.setAttribute('y2', F.y1 + FW * Math.sin(a));
+  } else if (S.fall && fb > 1.3 && fb < 1.9) { // the floor is back: its red line fades into the field
+    el.hinge.style.display = ''; el.hinge.style.opacity = (1 - clamp((fb - 1.6) / 0.3)).toFixed(3);
+    el.hinge.setAttribute('x1', F.x0 + 2); el.hinge.setAttribute('y1', F.y1 + 1); el.hinge.setAttribute('x2', F.x1 - 2); el.hinge.setAttribute('y2', F.y1 + 1);
+  } else el.hinge.style.display = 'none';
+  if (breaking) el.hinge.style.opacity = 1;
+  const gw = strongK > 0 ? FW * eOut(clamp(strongK)) : 0;
+  el.green.style.display = gw > 1 ? '' : 'none';
+  el.green.setAttribute('x1', CX - gw / 2 + 2); el.green.setAttribute('x2', CX + gw / 2 - 2); el.green.setAttribute('y1', F.y1); el.green.setAttribute('y2', F.y1);
+
+  // typed characters: each shows as a letter, then turns into a dot
+  const n = S.chars.length, off = Math.max(0, n - MAXV) * F.sp;
+  let gather = null;
+  if (S.tSubmit != null) gather = now - S.tSubmit;
+  let di = 0, gi = 0;
+  if (S.eye && gather == null) {
+    const g = glyphN(gi++); g.textContent = S.chars.map((c) => c.ch).join(''); g.setAttribute('text-anchor', 'start'); g.setAttribute('x', F.x0 + 21); g.setAttribute('y', F.ty + 8); g.style.opacity = 1; g.removeAttribute('transform');
+  } else {
+    const x0s = F.sx - off, colX = lerp(Math.max(x0s, F.sx), CX, eIO(clamp(((gather || 0) - 0.47) / 0.24))), kr = eIO(clamp(((gather || 0) - 0.55) / 0.15));
+    S.chars.forEach((c, i) => {
+      let x = F.sx + i * F.sp - off; let y = F.ty, sx = 1;
+      let morph = Math.min(i + 1 < n ? S.chars[i + 1].t : 1e9, c.t + 0.4); if (S.tSubmit != null) morph = Math.min(morph, S.tSubmit);
+      let r = F.dr * eOut(clamp((now - morph + 0.03) / 0.12));
+      if (gather != null) { // a blob sweeps in from the left and swallows the dots, the rest slide into the middle
+        if (x <= CX) { if (x <= colX) { const lag = Math.min(14, (colX - x) * 0.08); x = colX - lag; sx = 1 + Math.min(0.6, lag / 14); r *= 1.18; } }
+        else { x = lerp(x, CX, kr); if (x < colX) x = colX; }
+        if (gather > 0.72) r = 0;
+      }
+      if (r > 0.05) { const d = dotN(di++); d.setAttribute('cx', x.toFixed(2)); d.setAttribute('cy', y); d.setAttribute('r', r.toFixed(2)); d.setAttribute('transform', sx !== 1 ? `translate(${x} ${y}) scale(${sx} 1) translate(${-x} ${-y})` : ''); d.style.opacity = (0.45 + 0.55 * clamp((now - morph - 0.02) / 0.16)).toFixed(3); }
+      const go = 1 - clamp((now - morph) / 0.07);
+      if (go > 0.01 && gather == null) {
+        const g = glyphN(gi++); g.textContent = c.ch; g.setAttribute('text-anchor', 'middle'); g.setAttribute('x', x); g.setAttribute('y', F.ty + 8);
+        const sc = lerp(0.55, 1, go); g.setAttribute('transform', `translate(${x} ${F.ty}) scale(${sc}) translate(${-x} ${-F.ty})`); g.style.opacity = go.toFixed(3);
+        g.setAttribute('fill', go > 0.7 ? '#fff' : 'rgba(255,255,255,.6)');
+      }
+    });
+  }
+  for (let i = di; i < pool.dots.length; i++) pool.dots[i].setAttribute('r', 0);
+  for (let i = gi; i < pool.glyphs.length; i++) pool.glyphs[i].style.opacity = 0;
+
+  // success mark
+  if (gather != null && gather > 0.72) {
+    const g1 = eBack(clamp((gather - 0.72) / 0.13)), col = clamp((gather - 0.72) / 0.08);
+    el.ok.style.display = ''; el.ok.setAttribute('transform', `translate(${CX} ${F.ty})`);
+    el.okC.setAttribute('r', lerp(F.dr, 18.5, g1).toFixed(2)); el.okC.setAttribute('fill', col < 1 ? `rgb(${Math.round(lerp(255, 37, col))},${Math.round(lerp(255, 192, col))},${Math.round(lerp(255, 98, col))})` : '#25c062');
+    el.okP.style.strokeDasharray = '1'; el.okP.style.strokeDashoffset = (1 - eOut(clamp((gather - 0.82) / 0.16))).toFixed(3);
+  } else el.ok.style.display = 'none';
+
+  // dots rolling off the broken floor
+  let li = 0;
+  if (S.fall && fb >= 0 && fb < 3 && card > 0.01) {
+    const a = hingeAngle(fb), ca = Math.cos(a), sa = Math.sin(a);
+    S.fall.dots.forEach((d) => {
+      let x, y, op = 1;
+      if (fb < d.bl) { // rolling down the broken floor
+        const u = d.u0 + 0.5 * ACC * Math.pow(Math.max(0, fb - 0.05), 2);
+        x = F.x0 + u * ca + F.dr * sa; const ly = F.y1 + u * sa - F.dr * ca;
+        y = lerp(F.ty, ly, eIn(clamp(fb / 0.06)));
+      } else if (fb < d.bl + d.tl) { // dropping down the right side
+        const dt = fb - d.bl; x = Math.min(WALL, d.ex + d.vx * dt); y = d.ey + d.vy * dt + 0.5 * GRAV * dt * dt;
+      } else { // little bounce, then roll left along the bottom and fade
+        const tau = fb - d.bl - d.tl, ts = d.vr / 190, tt = Math.min(tau, ts);
+        x = d.xl - (d.vr * tt - 0.5 * 190 * tt * tt);
+        y = FLOOR - (tau < 0.16 ? d.hop * Math.sin(Math.PI * tau / 0.16) : tau < 0.26 ? 0.3 * d.hop * Math.sin(Math.PI * (tau - 0.16) / 0.1) : 0);
+        op = 1 - clamp((tau - d.life) / 0.25);
+      }
+      const c = looseN(li++); c.setAttribute('cx', x.toFixed(2)); c.setAttribute('cy', y.toFixed(2)); c.style.opacity = op.toFixed(3);
+    });
+  }
+  for (let i = li; i < pool.loose.length; i++) pool.loose[i].style.opacity = 0;
+
+  // caret
+  const showCaret = gather == null && card > 0.5 && (S.tStretch == null || breaking);
+  const blinkOn = ((now - S.lastKey) % 1.06) < 0.53;
+  let cx = n ? F.sx + n * F.sp - off - F.sp / 2 - 1 : F.x0 + 20;
+  if (S.eye && n) { const g = pool.glyphs[0]; try { cx = F.x0 + 21 + g.getComputedTextLength() + 3; } catch (e) { /* not drawn yet */ } }
+  if (breaking) cx = F.x0 + 20;
+  el.caret.setAttribute('x', cx.toFixed(1)); el.caret.setAttribute('y', F.ty - 13.5);
+  el.caret.style.opacity = showCaret && blinkOn && !(S.tStretch != null && !breaking) ? 1 : 0;
+
+  // hint line: old text fades out while the new one fades in
+  const hs = S.hints, h = hs[hs.length - 1], hp = hs.length > 1 ? hs[hs.length - 2] : null, hk = clamp((now - h.t) / 0.16);
+  let fade = 1;
+  if (S.tStretch != null && !breaking) fade = 1 - clamp((now - S.tStretch - 0.1) / 0.14);
+  if (S.hintHold != null) fade *= clamp((now - S.hintHold) / 0.16);
+  el.h1.textContent = h.text; el.h1.style.color = h.col; el.h1.style.opacity = (hk * fade).toFixed(3);
+  el.h0.textContent = hp ? hp.text : ''; el.h0.style.color = hp ? hp.col : ''; el.h0.style.opacity = ((1 - hk) * fade).toFixed(3);
+  if (breaking && h.text === '') el.h0.style.opacity = 0;
+
+  // button
+  const lastPress = S.presses.length ? S.presses[S.presses.length - 1] : -9, pk = clamp((now - lastPress) / 0.16);
+  el.btn.style.transform = `scale(${(1 - 0.012 * Math.sin(Math.PI * pk)).toFixed(4)})`;
+  const g = gather;
+  const k1 = g == null ? 0 : clamp((g - 0.03) / 0.1), k2 = g == null ? 0 : clamp((g - 0.4) / 0.1);
+  const lab = (e, op, dy) => { e.style.opacity = op.toFixed(3); e.style.filter = op > 0.98 || op < 0.02 ? 'none' : `blur(${(4 * (1 - op)).toFixed(2)}px)`; e.style.transform = `translateY(${dy.toFixed(2)}px)`; };
+  lab(el.b0, 1 - k1, -7 * k1); lab(el.b1, k1 * (1 - k2), 7 * (1 - k1) - 7 * k2); lab(el.b2, k2, 7 * (1 - k2));
+  el.spin.style.transform = `rotate(${((g || 0) * 760) % 360}deg)`;
+
+  // log out button lights up under the pointer
+  let lo = 0.07;
+  // pointer (only in the recording / demo)
+  if (pointer) {
+    const [px, py] = curAt(now); let press = 1;
+    clicks.forEach((t) => { const k = (now - t) / 0.14; if (k >= 0 && k <= 1) press = Math.min(press, 1 - 0.13 * Math.sin(Math.PI * k)); });
+    el.cur.style.display = ''; el.cur.style.transform = `translate(${(px - 2).toFixed(2)}px, ${(py - 2).toFixed(2)}px) scale(${press.toFixed(3)})`;
+    if (px > 600 && py < 200) lo = 0.13;
+  } else el.cur.style.display = 'none';
+  if (S.tLogout != null && now - S.tLogout < 0.16) lo = 0.2;
+  el.logout.style.background = `rgba(255,255,255,${lo})`;
+  return S;
+}
+
+/* ---------- sound (made with Web Audio, no files) ---------- */
+const Sfx = (() => {
+  let noise = null;
+  const rnd = (t, k) => { const x = Math.sin(t * 1000 * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  function nb(c) { if (!noise || noise.sampleRate !== c.sampleRate) { noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noise; }
+  function hit(c, out, t, { type = 'bandpass', f = 2000, q = 1, peak = 0.3, a = 0.001, dec = 0.02, len } = {}) {
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = nb(c); s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0.0001, t + a, dec);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + (len || a + dec * 9)); return fl;
+  }
+  function tone(c, out, t, f, { type = 'sine', peak = 0.2, a = 0.002, dec = 0.05, to, glide = 0.1, len } = {}) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + glide);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(0.0001, t + a, dec);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + (len || a + dec * 9));
+  }
+  const K = {
+    key(c, o, t, i) { const r = rnd(t, i); hit(c, o, t, { f: 2600 + r * 1800, q: 1.4, peak: 0.6, dec: 0.012 }); tone(c, o, t, 170 + r * 70, { peak: 0.36, dec: 0.022 }); hit(c, o, t + 0.035 + r * 0.01, { f: 1800, q: 1, peak: 0.16, dec: 0.01 }); },
+    click(c, o, t) { hit(c, o, t, { type: 'highpass', f: 2200, peak: 0.36, dec: 0.008 }); tone(c, o, t, 1200, { peak: 0.08, dec: 0.01 }); hit(c, o, t + 0.075, { type: 'highpass', f: 2600, peak: 0.2, dec: 0.007 }); },
+    tick(c, o, t) { hit(c, o, t, { type: 'highpass', f: 3000, peak: 0.2, dec: 0.008 }); },
+    creak(c, o, t) { tone(c, o, t, 140, { type: 'sawtooth', peak: 0.035, a: 0.2, dec: 0.05, to: 95, glide: 0.24, len: 0.4 }); },
+    snap(c, o, t) {
+      hit(c, o, t, { type: 'highpass', f: 1400, peak: 0.75, dec: 0.03 });
+      tone(c, o, t, 170, { peak: 0.6, dec: 0.12, to: 48, glide: 0.25, len: 1 });
+      tone(c, o, t, 240, { type: 'triangle', peak: 0.16, dec: 0.18, to: 85, glide: 0.4, len: 1.2 });
+      hit(c, o, t + 0.01, { type: 'lowpass', f: 900, q: 0.6, peak: 0.16, a: 0.01, dec: 0.32, len: 2 });
+    },
+    plink(c, o, t, i) { const r = rnd(t, i); tone(c, o, t + 0.04, 1500 + r * 1100, { peak: 0.05, dec: 0.05 }); hit(c, o, t + 0.04, { type: 'highpass', f: 4000, peak: 0.05, dec: 0.006 }); },
+    pop(c, o, t) { tone(c, o, t, 520, { peak: 0.12, dec: 0.04, to: 880, glide: 0.06 }); },
+    chime(c, o, t) {
+      [[1318.5, 0], [1975.5, 0.11]].forEach(([f, d]) => { tone(c, o, t + d, f, { peak: 0.2, dec: 0.36, len: 2.2 }); tone(c, o, t + d, f * 2.01, { peak: 0.05, dec: 0.18, len: 1.4 }); tone(c, o, t + d, f / 2, { peak: 0.05, dec: 0.3, len: 1.6 }); });
+    },
+    whoosh(c, o, t) { const fl = hit(c, o, t, { f: 500, q: 0.8, peak: 0.1, a: 0.22, dec: 0.14, len: 1 }); fl.frequency.setValueAtTime(400, t); fl.frequency.exponentialRampToValueAtTime(2600, t + 0.4); },
+  };
+  let ctx = null, out = null;
+  function chain(c) { const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; const g = c.createGain(); g.gain.value = 0.9; g.connect(comp); comp.connect(c.destination); return g; }
+  return {
+    on: false,
+    unlock() { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); out = chain(ctx); } if (ctx.state !== 'running') ctx.resume(); this.on = true; },
+    play(k, i) { if (!this.on || !ctx || !K[k]) return; K[k](ctx, out, ctx.currentTime + 0.005, i || 0); },
+    async render(list, secs) { // the sound track of the recording
+      const off = new OfflineAudioContext(2, Math.ceil(44100 * secs), 44100), o = chain(off);
+      list.forEach((s) => { if (s.t >= 0 && s.t < secs && K[s.k]) K[s.k](off, o, s.t, s.i || 0); });
+      return off.startRendering();
+    },
+  };
+})();
+
+function wavBase64(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate, bytes = new Uint8Array(44 + n * ch * 2), v = new DataView(bytes.buffer);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) bytes[o + i] = s.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * ch * 2, true);
+  const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const x = clamp(data[c][i], -1, 1); v.setInt16(o, x < 0 ? x * 32768 : x * 32767, true); o += 2; }
+  let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s);
+}
+
+/* ---------- the recorded demo ---------- */
+function demoEvents() {
+  const ev = [], type = (t0, s, dt) => [...s].forEach((ch, i) => ev.push({ t: t0 + i * dt, type: 'key', ch }));
+  type(0.12, 'Summer2026!', 0.083); ev.push({ t: 1.2, type: 'submit' });
+  type(2.78, 'paper lamp river', 0.0625); ev.push({ t: 3.9, type: 'submit' });
+  ev.push({ t: 5.92, type: 'logout' });
+  return ev.sort((a, b) => a.t - b.t);
+}
+const DEMO = demoEvents(), DEMO_CLICKS = [1.2, 3.9, 5.92];
+window.REC = {
+  dur: DUR,
+  frame(t) { draw(DEMO, t, { pointer: true, clicks: DEMO_CLICKS }); },
+  async audio() { const S = sim(DEMO, 99); return wavBase64(await Sfx.render(S.sounds, DUR)); },
+};
+
+/* ---------- live page: plays the demo on a loop, or lets you type ---------- */
+const params = new URLSearchParams(location.search);
+const stage = $('stage'), pw = $('pw');
+if (params.has('rec')) document.body.classList.add('rec');
+function fit() { const s = Math.min(innerWidth / 720, innerHeight / 1280); stage.style.transform = `scale(${s})`; }
+addEventListener('resize', fit); fit();
+
+let mode = 'demo', t0 = performance.now(), live = [], lastSoundT = -1, prevVal = '';
+const nowS = () => (performance.now() - t0) / 1000;
+function startLive() {
+  mode = 'live'; live = []; t0 = performance.now(); lastSoundT = -1; prevVal = ''; pw.value = '';
+  $('cMode').textContent = 'شغّل العرض'; pw.focus();
+}
+function startDemo() { mode = 'demo'; t0 = performance.now(); lastSoundT = -1; pw.blur(); $('cMode').textContent = 'جرّب بنفسك'; }
+function push(type, extra) { live.push(Object.assign({ t: nowS(), type }, extra)); }
+function loop() {
+  if (!params.has('rec')) {
+    let t = nowS();
+    if (mode === 'demo' && t > DUR + 0.6) { t0 = performance.now(); t = 0; lastSoundT = -1; }
+    const S = mode === 'demo' ? draw(DEMO, t, { pointer: true, clicks: DEMO_CLICKS }) : draw(live, t);
+    S.sounds.forEach((s) => { if (s.t > lastSoundT && s.t <= t) Sfx.play(s.k, s.i); });
+    lastSoundT = t;
+    if (mode === 'live' && S.chars.length === 0 && pw.value && !S.tSubmit) { pw.value = ''; prevVal = ''; }
+  }
+  requestAnimationFrame(loop);
+}
+pw.addEventListener('input', () => {
+  const v = pw.value;
+  if (v.length > prevVal.length && v.startsWith(prevVal)) [...v.slice(prevVal.length)].forEach((ch) => push('key', { ch }));
+  else if (v.length < prevVal.length && prevVal.startsWith(v)) for (let i = 0; i < prevVal.length - v.length; i++) push('back');
+  else { for (let i = 0; i < prevVal.length; i++) push('back'); [...v].forEach((ch) => push('key', { ch })); }
+  prevVal = v;
+});
+pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); push('submit'); } });
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#ctl')) return;
+  Sfx.unlock(); $('cSnd').textContent = '🔊';
+  if (mode === 'demo') { startLive(); return; }
+  if (e.target.closest('#btn')) { e.preventDefault(); push('submit'); setTimeout(() => pw.focus(), 0); }
+  else if (e.target.closest('#logout')) { push('logout'); pw.value = ''; prevVal = ''; setTimeout(() => pw.focus(), 160); } // the card has to be showing before it can take focus
+  else if (e.target.closest('#eye')) { e.preventDefault(); push('eye'); }
+  else if (e.target.closest('#card')) { setTimeout(() => pw.focus(), 0); }
+});
+stage.addEventListener('click', (e) => { if (mode === 'live' && !e.target.closest('#ctl, #logout')) pw.focus(); });
+$('cMode').addEventListener('click', () => { Sfx.unlock(); $('cSnd').textContent = '🔊'; if (mode === 'demo') startLive(); else startDemo(); });
+$('cSnd').addEventListener('click', () => { if (Sfx.on) { Sfx.on = false; $('cSnd').textContent = '🔇'; } else { Sfx.unlock(); $('cSnd').textContent = '🔊'; } });
+draw(DEMO, 0, { pointer: true, clicks: DEMO_CLICKS });
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
