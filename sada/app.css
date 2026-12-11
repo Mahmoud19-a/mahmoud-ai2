@@ -1095,32 +1095,47 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 .st-cd .cd-r { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; background: #fff; color: #111; font-weight: 700; font-size: 14px; }
 .st-cd .cd-r.on { background: rgba(255,255,255,.22); color: #fff; }
 
-/* ---------- log in screen (js/auth.js): a card over the blurred app ---------- */
-#auth { position: fixed; inset: 0; z-index: 950; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
-#au-box { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
-#au-stage { width: 600px; height: 660px; flex: none; position: relative; transform-origin: center center; }
-#au-card { position: absolute; inset: 0; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Cairo", system-ui, sans-serif; }
+/* ---------- log in screen (js/auth.js): the card, the blurred page and the field from the video ---------- */
+#auth { position: fixed; inset: 0; z-index: 950; overflow: hidden; background: #0d0a1b; touch-action: none; -webkit-user-select: none; user-select: none; color: #fff; }
+#au-box { position: absolute; left: 0; right: 0; top: 0; height: 100%; overflow: hidden; }
+#au-stage { position: absolute; left: 50%; top: 0; width: 720px; height: 1280px; margin-left: -360px; overflow: hidden; background: #0d0a1b; transform-origin: 50% 50%; }
+#au-stage * { box-sizing: border-box; }
+#auth .a { position: absolute; }
+#au-dash { position: absolute; inset: 0; background: linear-gradient(180deg, #100c22 0%, #0d0a1c 60%, #0b0818 100%); will-change: filter; font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
+#au-dash .d-logo { left: 48px; top: 136px; width: 40px; height: 40px; border-radius: 11px; overflow: hidden; }
+#au-dash .d-logo img { width: 100%; height: 100%; display: block; }
+#au-dash .d-brand { left: 100px; top: 141px; font-size: 26px; font-weight: 700; }
+#au-dash .d-hello { left: 32px; top: 222px; font-size: 36px; font-weight: 600; letter-spacing: -.6px; }
+#au-dash .d-hero { left: 32px; top: 296px; width: 656px; height: 404px; border-radius: 26px; overflow: hidden; background: linear-gradient(178deg, #19c2ae 0%, #12a595 30%, #1b7a78 62%, #2a4f6e 88%, #35416e 100%); box-shadow: 0 30px 80px rgba(20,184,166,.18); }
+#au-dash .d-hero svg { position: absolute; left: 0; top: 0; }
+#au-dash .d-k { font-size: 16px; color: rgba(255,255,255,.78); font-weight: 500; }
+#au-dash .d-v { font-size: 24px; font-weight: 600; letter-spacing: -.2px; }
+#au-dash .d-card { left: 32px; width: 656px; border-radius: 24px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); }
+#au-dash .d-bar { position: absolute; width: 72px; border-radius: 8px; background: linear-gradient(180deg, #2dd4bf, #14b8a6); }
+#au-dash .d-bv { position: absolute; width: 72px; text-align: center; font-size: 14px; color: rgba(255,255,255,.7); }
+#au-dash .d-day { position: absolute; top: 1058px; width: 72px; text-align: center; font-size: 15px; color: rgba(255,255,255,.55); }
+#au-dash .d-empty { position: absolute; top: 1041px; width: 72px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.07); }
+#au-title { left: 0; right: 0; top: 189px; text-align: center; font-size: 41px; line-height: 50px; font-weight: 800; letter-spacing: -1.2px; text-shadow: 0 2px 18px rgba(0,0,0,.45); pointer-events: none; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Cairo", system-ui, sans-serif; }
+#au-title b { color: #ec5a43; font-weight: 800; }
+#au-card { left: 66px; width: 588px; height: 508px; border-radius: 26px; will-change: opacity, transform, filter; font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
 #au-card[dir="rtl"] { font-family: "Cairo", -apple-system, system-ui, sans-serif; }
-#au-glass { position: absolute; inset: 0; border-radius: 40px; background: linear-gradient(180deg, rgba(30,34,36,.82), rgba(12,14,15,.9)); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
-#au-card .au-ic { position: absolute; top: 38px; inset-inline-start: 36px; width: 68px; height: 68px; border-radius: 17px; display: block; }
-#au-card .au-h { position: absolute; top: 34px; inset-inline-start: 124px; font-size: 36px; font-weight: 800; letter-spacing: -.5px; line-height: 44px; }
-#au-card .au-sub { position: absolute; top: 80px; inset-inline-start: 124px; inset-inline-end: 30px; font-size: 19px; line-height: 26px; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#au-card .au-lab { position: absolute; inset-inline-start: 40px; font-size: 19px; font-weight: 600; color: rgba(255,255,255,.75); line-height: 26px; }
-#auUser { position: absolute; top: 188px; left: 36px; width: 528px; height: 78px; box-sizing: border-box; padding: 0 24px; border-radius: 18px; border: 1.6px solid rgba(255,255,255,.14); background: rgba(0,0,0,.38); color: #fff; font: 500 26px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; outline: none; -webkit-user-select: text; user-select: text; transition: border-color .2s, box-shadow .2s; }
-#auUser:focus { border-color: #2dd4bf; box-shadow: 0 0 0 4px rgba(45,212,191,.13); }
-#au-fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-#au-fx text { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-#auPw { position: absolute; top: 334px; left: 36px; width: 460px; height: 78px; box-sizing: border-box; padding: 0 24px; border: 0; outline: none; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; font-size: 26px; -webkit-user-select: text; user-select: text; }
-#auPw::selection { background: transparent; }
-#auEye { position: absolute; top: 343px; left: 494px; width: 60px; height: 60px; border: 0; background: none; color: rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
-#auHint { position: absolute; top: 426px; inset-inline-start: 40px; inset-inline-end: 40px; height: 30px; font-size: 19px; line-height: 30px; }
-#auHint span { position: absolute; inset: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#auBtn { position: absolute; top: 486px; left: 36px; width: 528px; height: 78px; border: 0; border-radius: 18px; padding: 0; background: linear-gradient(180deg, #2dd4bf, #14b8a6); color: #00211e; font: 700 25px -apple-system, BlinkMacSystemFont, "Cairo", system-ui, sans-serif; box-shadow: 0 10px 30px rgba(20,184,166,.28), inset 0 1px 0 rgba(255,255,255,.35); cursor: pointer; overflow: hidden; }
+#au-glass { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(180deg, rgba(34,20,22,.52) 0%, rgba(24,17,34,.66) 55%, rgba(20,16,36,.78) 100%); border: 1px solid rgba(255,255,255,.11); box-shadow: 0 40px 90px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); -webkit-backdrop-filter: blur(26px) saturate(1.25); backdrop-filter: blur(26px) saturate(1.25); }
+#au-card .c-icon { inset-inline-start: 37px; top: 40px; width: 62px; height: 62px; border-radius: 15px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+#au-card .c-icon img { width: 100%; height: 100%; display: block; }
+#au-card .c-h { inset-inline-start: 121px; top: 36px; font-size: 26px; font-weight: 600; letter-spacing: -.3px; white-space: nowrap; }
+#au-card .c-sub { inset-inline-start: 121px; top: 79px; font-size: 19px; color: rgba(255,255,255,.66); white-space: nowrap; }
+#au-card .c-lab { inset-inline-start: 37px; font-size: 19px; font-weight: 500; color: rgba(255,255,255,.95); }
+#au-fx { position: absolute; left: -66px; width: 720px; height: 1280px; overflow: visible; pointer-events: none; }
+#auPw { position: absolute; left: 37px; top: 186px; width: 450px; height: 68px; opacity: .01; font-size: 16px; border: 0; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; outline: none; padding: 0 20px; -webkit-user-select: text; user-select: text; }
+#auEye { left: 505px; top: 203px; width: 40px; height: 40px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; color: rgba(255,255,255,.55); }
+#auHint { left: 37px; top: 282px; width: 520px; height: 26px; font-size: 19px; }
+#auHint span { position: absolute; inset-inline-start: 0; top: 0; white-space: nowrap; }
+#auBtn { left: 37px; top: 342px; width: 514px; height: 66px; border: 0; padding: 0; border-radius: 15px; background: linear-gradient(180deg, #e0800b, #d67406); color: #1d1206; font: 500 20px -apple-system, BlinkMacSystemFont, "Inter", "Cairo", system-ui, sans-serif; cursor: pointer; box-shadow: 0 8px 24px rgba(216,118,6,.18), inset 0 1px 0 rgba(255,255,255,.18); overflow: visible; }
 #au-card[dir="rtl"] #auBtn { font-family: "Cairo", system-ui, sans-serif; }
-#auBtn > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
-#auBtn b { font-weight: 700; }
-#auBtn .au-spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(0,33,30,.25); border-top-color: #00211e; display: block; box-sizing: border-box; }
-#au-card .au-foot { position: absolute; top: 590px; left: 36px; right: 36px; text-align: center; font-size: 19px; line-height: 30px; color: rgba(255,255,255,.6); }
-#auSwitch { border: 0; background: none; color: #2dd4bf; font: inherit; font-weight: 700; padding: 0 4px; cursor: pointer; }
-html.au-lock, html.au-lock body { background: #000; }
+#auBtn > span { position: absolute; left: 0; right: 0; top: 0; height: 66px; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+#auBtn b { font-weight: 500; }
+#auBtn .au-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.4px solid rgba(29,18,6,.25); border-top-color: #1d1206; border-right-color: #1d1206; display: block; }
+#au-card .c-foot { left: 0; right: 0; top: 442px; text-align: center; font-size: 19px; color: rgba(255,255,255,.62); }
+#auSwitch { border: 0; background: none; color: #fff; font: inherit; font-weight: 600; padding: 0 4px; cursor: pointer; }
+html.au-lock, html.au-lock body { background: #0d0a1b; }
 html.au-lock body > *:not(#auth):not(#splash) { visibility: hidden; }

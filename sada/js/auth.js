@@ -4,28 +4,30 @@
    Accounts live on this device only: this is a lock for the app, not a server login. */
 
 Object.assign(STR.en, {
-  au_sub: 'Log in to see photos from your friends.', au_subUp: 'Make an account to get started.', au_user: 'Username', au_pass: 'Password',
+  au_title: 'This password field<br><b>breaks</b> on wrong passwords', au_titleUp: 'This password field<br><b>breaks</b> on weak passwords',
+  au_h: 'Log in to Sada', au_hUp: 'Join Sada', au_sub: 'Log in to see photos from your friends.', au_subUp: 'Make an account to get started.', au_pass: 'Password',
   au_login: 'Log in', au_loggingIn: 'Logging in', au_welcome: 'Welcome back', au_create: 'Create account', au_creating: 'Creating account', au_created: 'Account created',
   au_noAcc: 'Don\'t have an account?', au_signUp: 'Sign up', au_haveAcc: 'Already have an account?', au_logIn: 'Log in',
-  au_hintIn: 'Type your username and password.', au_wrong: 'Wrong username or password.', au_needUser: 'Type your username.', au_needPass: 'Type your password.',
+  au_hintIn: 'Type your password.', au_wrong: 'Wrong password.', au_needPass: 'Type your password.',
   au_hintUp: '15+ characters. A few words work well.', au_weak1: 'Weak. Add 1 more word.', au_weakN: 'Weak. Add {n} more words.', au_pattern: 'Common pattern. Length beats symbols.',
-  au_strong: 'Strong. Long beats clever.', au_taken: 'That username is taken.', au_badUser: 'Username: 3+ letters or numbers.',
-  au_logout: 'Log out', au_logoutQ: 'Log out of your account?', au_logoutText: 'You will need your username and password to come back in.',
+  au_strong: 'Strong. Long beats clever.', au_taken: 'Someone already uses this one. Add more words.',
+  au_logout: 'Log out', au_logoutQ: 'Log out of your account?', au_logoutText: 'You will need your password to come back in.',
 });
 Object.assign(STR.ar, {
-  au_sub: 'سجّل دخولك لتشوف صور أصحابك.', au_subUp: 'اعمل حساب لتبلّش.', au_user: 'اسم المستخدم', au_pass: 'كلمة السر',
+  au_title: 'خانة كلمة السر هاي<br><b>بتنكسر</b> لما تكون غلط', au_titleUp: 'خانة كلمة السر هاي<br><b>بتنكسر</b> لما تكون ضعيفة',
+  au_h: 'سجّل دخول لصدى', au_hUp: 'انضم لصدى', au_sub: 'سجّل دخولك لتشوف صور أصحابك.', au_subUp: 'اعمل حساب لتبلّش.', au_pass: 'كلمة السر',
   au_login: 'دخول', au_loggingIn: 'عم يسجّل دخول', au_welcome: 'أهلا فيك', au_create: 'اعمل حساب', au_creating: 'عم ينعمل الحساب', au_created: 'انعمل الحساب',
   au_noAcc: 'ما عندك حساب؟', au_signUp: 'اعمل حساب', au_haveAcc: 'عندك حساب؟', au_logIn: 'سجّل دخول',
-  au_hintIn: 'اكتب اسم المستخدم وكلمة السر.', au_wrong: 'اسم المستخدم أو كلمة السر غلط.', au_needUser: 'اكتب اسم المستخدم.', au_needPass: 'اكتب كلمة السر.',
+  au_hintIn: 'اكتب كلمة السر.', au_wrong: 'كلمة السر غلط.', au_needPass: 'اكتب كلمة السر.',
   au_hintUp: '١٥ حرف أو أكتر. كم كلمة مع بعض بتزبط.', au_weak1: 'ضعيفة. زيد كلمة كمان.', au_weakN: 'ضعيفة. زيد {n} كلمات كمان.', au_pattern: 'نمط مكشوف. الطول أهم من الرموز.',
-  au_strong: 'قوية. الطول أحسن من التعقيد.', au_taken: 'اسم المستخدم مأخوذ.', au_badUser: 'اسم المستخدم: ٣ أحرف أو أرقام عالأقل.',
-  au_logout: 'تسجيل خروج', au_logoutQ: 'بدك تطلع من حسابك؟', au_logoutText: 'رح تحتاج اسم المستخدم وكلمة السر لترجع تفوت.',
+  au_strong: 'قوية. الطول أحسن من التعقيد.', au_taken: 'في حدا بيستخدمها. زيد كلمات.',
+  au_logout: 'تسجيل خروج', au_logoutQ: 'بدك تطلع من حسابك؟', au_logoutText: 'رح تحتاج كلمة السر لترجع تفوت.',
 });
 
 const Auth = (() => {
   /* ---------- accounts ---------- */
   const PEPPER = 'sada-auth-v1:';
-  const BUILT_IN = [{ u: 'mahmoud', h: '801d686bf3fd917f3be5d577d23c0c2d0a14396181ec6c9ec98c2c84c3a749a2' }];
+  const BUILT_IN = [{ u: 'mahmoud', h: 'cd53704fbcc05ef6ec688994df06b06d73579d15150667a1847f55f70e3631fa' }];
   function sha256(text) {
     const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
       0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
@@ -47,10 +49,9 @@ const Auth = (() => {
     }
     return H.map((x) => x.toString(16).padStart(8, '0')).join('');
   }
-  const norm = (u) => String(u || '').trim().replace(/^@/, '').toLowerCase();
-  const hashOf = (u, p) => sha256(PEPPER + norm(u) + ':' + p);
+  const hashOf = (p) => sha256(PEPPER + p);
   const accounts = () => BUILT_IN.concat((S.auth && S.auth.accounts) || []);
-  const findAcc = (u) => accounts().find((a) => a.u === norm(u));
+  const findAcc = (p) => { const h = hashOf(p); return accounts().find((a) => a.h === h); };
 
   /* ---------- password strength (sign up) ---------- */
   function judge(pw, mode) {
@@ -64,10 +65,10 @@ const Auth = (() => {
   }
 
   /* ---------- the field, in card pixels ---------- */
-  const W = 600, H = 660;
-  const F = { x0: 36, x1: 564, y0: 334, y1: 412, r: 18, ty: 373, sx: 66, sp: 25, dr: 7 };
-  const FW = F.x1 - F.x0, CX = (F.x0 + F.x1) / 2, MAXV = 17, WALL = 589, FLOOR = 650;
-  const TH = 7 * Math.PI / 180, ACC = 1250, GRAV = 2800;
+  const W = 720, H = 1280, CARD_Y = 454; // the same 720x1280 picture as the video
+  const F = { x0: 103, x1: 617, y0: 640, y1: 708, r: 14, ty: 674, sx: 131, sp: 21, dr: 6 };
+  const FW = F.x1 - F.x0, CX = (F.x0 + F.x1) / 2, MAXV = 20, WALL = 645, FLOOR = 953;
+  const TH = 7 * Math.PI / 180, ACC = 1150, GRAV = 2800;
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
   const eIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), eOut = (k) => 1 - Math.pow(1 - k, 3), eIn = (k) => k * k;
   const eBack = (k) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
@@ -80,7 +81,7 @@ const Auth = (() => {
 
   /* ---------- everything on screen comes from the list of events and the time ---------- */
   function sim(events, now) {
-    const S2 = { mode: A.startMode, chars: [], hints: [], sag: [{ t: -9, v: 0 }], red: [{ t: -9, v: 0 }], strong: [{ t: -9, v: 0 }],
+    const S2 = { firstBreak: null, mode: A.startMode, chars: [], hints: [], sag: [{ t: -9, v: 0 }], red: [{ t: -9, v: 0 }], strong: [{ t: -9, v: 0 }],
       tStretch: null, tBreak: null, brk: false, fall: null, tOk: null, lastKey: -9, presses: [], eye: false, sounds: [], hintHold: null, waitHint: false, err: null };
     const j0 = judge('', S2.mode); S2.hints.push({ t: -9, text: j0.text, col: j0.col });
     const setJudge = (t) => {
@@ -102,7 +103,7 @@ const Auth = (() => {
         return { u0, bl, vx, vy, tl, ex, ey, xl: Math.min(WALL, ex + vx * tl), vr: 140 + 300 * r3, hop: 6 + 16 * r1, life: 0.25 + 0.55 * r2 };
       }).filter(Boolean);
       dots.forEach((d, o) => S2.sounds.push({ t: t + d.bl + d.tl, k: 'plink', i: o }));
-      S2.fall = { t, dots }; S2.brk = true; S2.chars = [];
+      S2.fall = { t, dots }; S2.brk = true; if (S2.firstBreak == null) S2.firstBreak = t; S2.chars = [];
       S2.hints.push({ t, text: '', col: 'transparent' });
       if (S2.err) S2.hints.push({ t: t + 0.95, text: S2.err, col: '#ef4f4f' }); // the error shows once the dots have fallen
       S2.sag.push({ t, v: 0 }); S2.red.push({ t, v: 0 }); S2.strong.push({ t, v: 0 });
@@ -123,7 +124,7 @@ const Auth = (() => {
       } else if (e.type === 'eye') { S2.eye = !S2.eye; }
       else if (e.type === 'mode') {
         if (busy(e.t)) continue;
-        S2.mode = e.mode; S2.chars = []; S2.err = null; S2.brk = false; S2.tStretch = null; S2.tBreak = null; S2.hintHold = null; S2.waitHint = false;
+        S2.mode = e.mode; S2.firstBreak = null; S2.chars = []; S2.err = null; S2.brk = false; S2.tStretch = null; S2.tBreak = null; S2.hintHold = null; S2.waitHint = false;
         const j = judge('', S2.mode); S2.hints.push({ t: e.t, text: j.text, col: j.col });
         S2.sag.push({ t: e.t, v: 0 }); S2.red.push({ t: e.t, v: 0 }); S2.strong.push({ t: e.t, v: 0 });
       } else if (e.type === 'submit') {
@@ -154,38 +155,56 @@ const Auth = (() => {
   const bottomPath = (s) => `M${F.x1} ${F.y1 - F.r} Q${F.x1} ${F.y1} ${F.x1 - F.r} ${F.y1} Q${CX} ${F.y1 + 2 * s} ${F.x0 + F.r} ${F.y1} Q${F.x0} ${F.y1} ${F.x0} ${F.y1 - F.r}`;
   const hingeAngle = (b) => (b < 0 ? 0 : b < 0.14 ? TH * eBack(b / 0.14) : b < 1.05 ? TH : b < 1.3 ? TH * (1 - eIO((b - 1.05) / 0.25)) : 0);
 
+  const BARS = [['Mon', 6.2], ['Tue', 5.4], ['Wed', 0], ['Thu', 8.1], ['Fri', 0], ['Sat', 16.4], ['Sun', 0]];
   function html(mode) {
-    const up = mode === 'up';
-    return `<div id="au-box"><div id="au-stage"><div id="au-card" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}">
-      <div id="au-glass"></div>
-      <img class="au-ic" src="icon-192.png" alt="">
-      <div class="au-h">${t('app')}</div><div class="au-sub" id="auSub">${t(up ? 'au_subUp' : 'au_sub')}</div>
-      <div class="au-lab" style="top:154px">${t('au_user')}</div>
-      <input id="auUser" class="au-in" dir="ltr" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="30">
-      <div class="au-lab" style="top:296px">${t('au_pass')}</div>
-      <svg id="au-fx" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-        <defs><linearGradient id="auRing" x1="0" y1="${F.y0}" x2="0" y2="${F.y1 + 4}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3fe0c8"/><stop offset=".55" stop-color="#18b9a5"/><stop offset="1" stop-color="#11907f" stop-opacity=".5"/></linearGradient>
-          <filter id="auGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
-          <clipPath id="auClip"><rect x="${F.x0 + 8}" y="${F.y0}" width="${FW - 74}" height="100"/></clipPath></defs>
-        <path id="auFill" fill="rgba(0,0,0,.38)"/><path id="auBase" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.6"/>
-        <path id="auGlowP" fill="none" stroke="#2dd4bf" stroke-width="6" filter="url(#auGlow)"/><path id="auRingP" fill="none" stroke="url(#auRing)" stroke-width="2"/>
-        <path id="auRed" fill="none" stroke="#ef4f4f" stroke-width="2.4" stroke-linecap="round"/><line id="auGreen" stroke="#34c76c" stroke-width="3.4" stroke-linecap="round"/>
-        <line id="auHinge" stroke="#ef4f4f" stroke-width="3" stroke-linecap="round"/>
-        <g id="auGlyphs" clip-path="url(#auClip)"></g><rect id="auCaret" width="2.4" height="32" rx="1.2" fill="#fff"/><g id="auLoose"></g>
-        <g id="auOk"><circle id="auOkC" r="22" fill="#25c062"/><path id="auOkP" d="M-8 0.5 L-2.5 6 L8.5 -5.5" fill="none" stroke="#062a13" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
-      </svg>
-      <input id="auPw" type="password" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
-      <button id="auEye" aria-label="show">${icon('eye-off', 26)}</button>
-      <div id="auHint"><span id="auH0"></span><span id="auH1"></span></div>
-      <button id="auBtn"><span id="auB0"></span><span id="auB1"><i class="au-spin" id="auSpin"></i><b id="auB1t"></b></span><span id="auB2"></span></button>
-      <div class="au-foot"><span id="auFootQ"></span> <button id="auSwitch"></button></div>
-    </div></div></div>`;
+    const up = mode === 'up', bars = BARS.map(([d, v], i) => { const x = 64 + i * 86, h = Math.round(v * 6.35); return (v ? `<div class="d-bar" style="left:${x}px;top:${1044 - h}px;height:${h}px"></div><div class="d-bv" style="left:${x}px;top:${1044 - h - 24}px">${v}</div>` : `<div class="d-empty" style="left:${x}px"></div>`) + `<div class="d-day" style="left:${x}px">${d}</div>`; }).join('');
+    return `<div id="au-box"><div id="au-stage">
+      <div id="au-dash">
+        <div class="a d-logo"><img src="icon-192.png" alt=""></div><div class="a d-brand">Sada</div>
+        <div class="a d-hello">Good morning, Mahmoud</div>
+        <div class="a d-hero"><svg width="656" height="404" viewBox="0 0 656 404"><path d="M-20 300 C 90 250, 160 330, 290 280 S 520 200, 700 250" stroke="rgba(255,255,255,.10)" stroke-width="34" fill="none" stroke-linecap="round"/><path d="M44 162 C 110 150, 150 160, 210 136 S 300 82, 368 82 S 452 106, 500 102 S 580 66, 616 56" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 4px 10px rgba(255,255,255,.25))"/><circle cx="44" cy="162" r="8" fill="#14b8a6" stroke="#fff" stroke-width="3.5"/><circle cx="616" cy="56" r="9" fill="#fff" style="filter:drop-shadow(0 0 8px rgba(255,255,255,.8))"/></svg>
+          <div class="a d-k" style="left:32px;top:226px">Latest post · Sat</div><div class="a d-v" style="left:32px;top:256px">Golden hour at the old pier</div>
+          <div class="a d-k" style="left:32px;top:304px">Likes</div><div class="a d-k" style="left:234px;top:304px">Comments</div><div class="a d-k" style="left:440px;top:304px">Reach</div>
+          <div class="a d-v" style="left:32px;top:334px">1,640</div><div class="a d-v" style="left:234px;top:334px">94</div><div class="a d-v" style="left:440px;top:334px">12.4k</div></div>
+        <div class="a d-card" style="top:732px;height:380px"></div>
+        <div class="a" style="left:64px;top:762px;font-size:18px;color:rgba(255,255,255,.72)">This week</div><div class="a" style="right:64px;top:764px;font-size:15px;color:rgba(255,255,255,.6)">390 to goal</div>
+        <div class="a" style="left:64px;top:796px;font-size:42px;font-weight:600;letter-spacing:-1px">3,610 <span style="font-size:20px;font-weight:500;color:rgba(255,255,255,.55);letter-spacing:0">/ 4,000 likes</span></div>
+        <div class="a" style="left:64px;top:867px;width:592px;height:6px;border-radius:3px;background:rgba(255,255,255,.09)"></div><div class="a" style="left:64px;top:867px;width:534px;height:6px;border-radius:3px;background:#14b8a6;box-shadow:0 0 12px rgba(20,184,166,.6)"></div>
+        ${bars}
+        <div class="a d-card" style="top:1144px;height:200px"></div><div class="a" style="left:64px;top:1176px;font-size:20px;font-weight:600">Posts</div>
+        <div class="a" style="left:64px;top:1252px;font-size:15px;color:rgba(255,255,255,.55)">Sat</div><div class="a" style="left:150px;top:1249px;font-size:18px">Golden hour at the old pier</div><div class="a" style="right:64px;top:1251px;font-size:16px;color:rgba(255,255,255,.75)">1,640</div>
+      </div>
+      <div class="a" id="au-title">${t(up ? 'au_titleUp' : 'au_title')}</div>
+      <div class="a" id="au-card" dir="${LANG === 'ar' ? 'rtl' : 'ltr'}" style="top:${CARD_Y}px">
+        <div id="au-glass"></div>
+        <div class="a c-icon"><img src="icon-192.png" alt=""></div>
+        <div class="a c-h" id="auH"></div><div class="a c-sub" id="auSub"></div>
+        <div class="a c-lab" style="top:146px">${t('au_pass')}</div>
+        <svg id="au-fx" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="top:${-CARD_Y}px">
+          <defs><linearGradient id="auRing" x1="0" y1="640" x2="0" y2="712" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f6941e"/><stop offset=".55" stop-color="#e5801a"/><stop offset="1" stop-color="#b8661a" stop-opacity=".55"/></linearGradient>
+            <filter id="auGlow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+            <clipPath id="auClip"><rect x="112" y="640" width="456" height="80"/></clipPath></defs>
+          <path id="auFill" fill="rgba(11,8,19,.6)"/><path id="auBase" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>
+          <path id="auGlowP" fill="none" stroke="#f08a1a" stroke-width="5" filter="url(#auGlow)"/><path id="auRingP" fill="none" stroke="url(#auRing)" stroke-width="1.7"/>
+          <path id="auRed" fill="none" stroke="#e24a4a" stroke-width="2.1" stroke-linecap="round"/><line id="auGreen" stroke="#2fc566" stroke-width="3" stroke-linecap="round"/>
+          <line id="auHinge" stroke="#e8463b" stroke-width="2.6" stroke-linecap="round"/>
+          <g id="auGlyphs" clip-path="url(#auClip)"></g><rect id="auCaret" width="2" height="27" rx="1" fill="#fff"/><g id="auLoose"></g>
+          <g id="auOk"><circle id="auOkC" r="16" fill="#25c062"/><path id="auOkP" d="M-6.5 0.5 L-2 5 L7 -4.5" fill="none" stroke="#062a13" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>
+        </svg>
+        <input id="auPw" type="password" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${t('au_pass')}">
+        <button class="a" id="auEye" aria-label="show">${icon('eye-off', 23)}</button>
+        <div class="a" id="auHint"><span id="auH0"></span><span id="auH1"></span></div>
+        <button class="a" id="auBtn"><span id="auB0"></span><span id="auB1"><i class="au-spin" id="auSpin"></i><b id="auB1t"></b></span><span id="auB2"></span></button>
+        <div class="a c-foot"><span id="auFootQ"></span> <button id="auSwitch"></button></div>
+      </div>
+    </div></div>`;
   }
   function labels(mode) {
     const up = mode === 'up';
     q('auB0').textContent = t(up ? 'au_create' : 'au_login'); q('auB1t').textContent = t(up ? 'au_creating' : 'au_loggingIn'); q('auB2').textContent = t(up ? 'au_created' : 'au_welcome');
     q('auFootQ').textContent = t(up ? 'au_haveAcc' : 'au_noAcc'); q('auSwitch').textContent = t(up ? 'au_logIn' : 'au_signUp');
-    q('auSub').textContent = t(up ? 'au_subUp' : 'au_sub'); q('auPw').setAttribute('autocomplete', up ? 'new-password' : 'current-password');
+    q('auH').textContent = t(up ? 'au_hUp' : 'au_h'); q('auSub').textContent = t(up ? 'au_subUp' : 'au_sub');
+    q('au-title').innerHTML = t(up ? 'au_titleUp' : 'au_title'); q('auPw').setAttribute('autocomplete', up ? 'new-password' : 'current-password');
   }
 
   function fit() {
@@ -193,21 +212,23 @@ const Auth = (() => {
     const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
     A.maxH = Math.max(A.maxH || 0, innerHeight, screen.height && screen.width < 900 ? Math.min(screen.height, 2000) : 0); A.el.style.height = A.maxH + 'px'; A.el.style.bottom = 'auto'; // stay full height when the keyboard is open
     const bx = q('au-box'); bx.style.height = vh + 'px'; bx.style.top = (vv ? vv.offsetTop : 0) + 'px';
-    const s = Math.min((vw - 28) / W, (vh - 40) / H, 1.15);
-    q('au-stage').style.transform = `scale(${s.toFixed(4)})`;
+    const s = Math.min(vw / W, (vh - 8) / 560, 1.4), st = q('au-stage');
+    // keep the card in the middle of what is visible (the keyboard may be up)
+    const mid = CARD_Y + 254, ty = H * s <= vh ? (vh - H * s) / 2 : Math.min(0, vh / 2 - mid * s);
+    st.style.transformOrigin = '50% 0'; st.style.transform = `translateY(${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
   }
 
   function draw() {
     if (!A.el) return;
     const now = nowS(), S2 = sim(A.events, now);
-    // the app behind: blurred and dimmed while the card is up
-    let card = 1, cBlur = 0, cScale = 1, bg = 1;
+    // the card sits on a blurred page; on success it fades, the page clears, then the app shows
+    let card = 1, cBlur = 0, cScale = 1, dBlur = 18, dDim = 0.56, root = 1;
     const tin = now - A.shownAt;
-    if (A.anim && tin < 0.6) { const k = eIO(clamp((tin - 0.06) / 0.3)); card = k; cScale = 1.04 - 0.04 * k; cBlur = 7 * (1 - k); bg = eIO(clamp(tin / 0.45)); }
-    if (S2.tOk != null) { const g = now - S2.tOk, k = eIO(clamp((g - 1.38) / 0.3)), kd = eIO(clamp((g - 1.38) / 0.45)); card = Math.min(card, 1 - k); cBlur = 9 * k; cScale = 1 - 0.035 * k; bg = Math.min(bg, 1 - kd); }
-    // a page of its own: solid black, the app stays hidden until the log in is done
-    A.el.style.background = `radial-gradient(120% 70% at 50% 0%, rgba(20,184,166,${(0.16 * bg).toFixed(3)}), transparent 60%), rgba(0,0,0,${bg.toFixed(3)})`;
-    if (S2.tOk != null && now - S2.tOk > 1.3) document.documentElement.classList.remove('au-lock');
+    if (A.anim && tin < 0.6) { const k = eIO(clamp((tin - 0.06) / 0.3)); card = k; cScale = 1.04 - 0.04 * k; cBlur = 7 * (1 - k); dBlur = 18 * k; dDim = lerp(1, 0.56, k); root = eIO(clamp(tin / 0.3)); }
+    if (S2.tOk != null) { const g = now - S2.tOk, k = eIO(clamp((g - 1.38) / 0.3)), kd = eIO(clamp((g - 1.38) / 0.45)); card = Math.min(card, 1 - k); cBlur = 9 * k; cScale = 1 - 0.035 * k; dBlur = 18 * (1 - kd); dDim = lerp(0.56, 1, kd); root = 1 - eIO(clamp((g - 2.25) / 0.45)); if (g > 2.2) document.documentElement.classList.remove('au-lock'); }
+    A.el.style.opacity = root.toFixed(3);
+    q('au-dash').style.filter = `blur(${dBlur.toFixed(2)}px) brightness(${dDim.toFixed(3)})`;
+    q('au-title').style.opacity = (S2.firstBreak == null ? 1 : 1 - clamp((now - S2.firstBreak - 0.65) / 0.4)).toFixed(3);
     const cd = q('au-card'); cd.style.opacity = card.toFixed(3); cd.style.filter = cBlur > 0.05 ? `blur(${cBlur.toFixed(2)}px)` : 'none'; cd.style.transform = `scale(${cScale.toFixed(4)})`;
 
     // field outline: sags with a weak password, breaks open when it fails
@@ -220,7 +241,7 @@ const Auth = (() => {
     q('auFill').setAttribute('d', fieldPath(breaking ? 0 : sag, false));
     ['auRingP', 'auGlowP', 'auBase'].forEach((id) => q(id).setAttribute('d', ringD));
     const focus = (document.activeElement === q('auPw') || S2.chars.length ? 1 : 0.35) * (1 - ringK);
-    q('auRingP').style.opacity = focus.toFixed(3); q('auGlowP').style.opacity = (0.16 * focus).toFixed(3);
+    q('auRingP').style.opacity = focus.toFixed(3); q('auGlowP').style.opacity = (0.14 * focus).toFixed(3);
     q('auRed').setAttribute('d', bottomPath(sag)); q('auRed').style.opacity = (breaking ? 0 : S2.tStretch != null ? 1 : red).toFixed(3);
     const hg = q('auHinge');
     if (breaking) { const a = hingeAngle(b); hg.style.display = ''; hg.style.opacity = 1; hg.setAttribute('x1', F.x0); hg.setAttribute('y1', F.y1); hg.setAttribute('x2', F.x0 + FW * Math.cos(a)); hg.setAttribute('y2', F.y1 + FW * Math.sin(a)); }
@@ -232,10 +253,10 @@ const Auth = (() => {
     // typed characters: a letter first, then a dot; on success they merge into a check
     const gEl = q('auGlyphs'), n = S2.chars.length, off = Math.max(0, n - MAXV) * F.sp, gather = S2.tOk != null ? now - S2.tOk : null;
     const mkDot = () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('fill', '#fff'); return c; };
-    const mkGlyph = () => { const tx = document.createElementNS(NS, 'text'); tx.setAttribute('font-size', '27'); tx.setAttribute('font-weight', '500'); tx.setAttribute('fill', '#fff'); return tx; };
+    const mkGlyph = () => { const tx = document.createElementNS(NS, 'text'); tx.setAttribute('font-size', '22'); tx.setAttribute('font-family', 'Inter, -apple-system, system-ui, sans-serif'); tx.setAttribute('font-weight', '500'); tx.setAttribute('fill', '#fff'); return tx; };
     let di = 0, gi = 0;
     if (S2.eye && gather == null) {
-      const g = poolGet('glyphs', gEl, mkGlyph, gi++); g.textContent = S2.chars.map((c) => c.ch).join(''); g.setAttribute('text-anchor', 'start'); g.setAttribute('x', F.x0 + 24); g.setAttribute('y', F.ty + 9.5); g.style.opacity = 1; g.removeAttribute('transform');
+      const g = poolGet('glyphs', gEl, mkGlyph, gi++); g.textContent = S2.chars.map((c) => c.ch).join(''); g.setAttribute('text-anchor', 'start'); g.setAttribute('x', F.x0 + 21); g.setAttribute('y', F.ty + 8); g.style.opacity = 1; g.removeAttribute('transform');
     } else {
       const colX = lerp(F.sx, CX, eIO(clamp(((gather || 0) - 0.47) / 0.24))), kr = eIO(clamp(((gather || 0) - 0.55) / 0.15));
       S2.chars.forEach((c, i) => {
@@ -243,14 +264,14 @@ const Auth = (() => {
         let morph = Math.min(i + 1 < n ? S2.chars[i + 1].t : 1e9, c.t + 0.4); if (S2.tOk != null) morph = Math.min(morph, S2.tOk);
         let r = F.dr * eOut(clamp((now - morph + 0.03) / 0.12));
         if (gather != null) {
-          if (x <= CX) { if (x <= colX) { const lag = Math.min(16, (colX - x) * 0.08); x = colX - lag; sx = 1 + Math.min(0.6, lag / 16); r *= 1.18; } }
+          if (x <= CX) { if (x <= colX) { const lag = Math.min(14, (colX - x) * 0.08); x = colX - lag; sx = 1 + Math.min(0.6, lag / 14); r *= 1.18; } }
           else { x = lerp(x, CX, kr); if (x < colX) x = colX; }
           if (gather > 0.72) r = 0;
         }
         if (r > 0.05) { const d = poolGet('dots', gEl, mkDot, di++); d.setAttribute('cx', x.toFixed(2)); d.setAttribute('cy', F.ty); d.setAttribute('r', r.toFixed(2)); d.setAttribute('transform', sx !== 1 ? `translate(${x} ${F.ty}) scale(${sx} 1) translate(${-x} ${-F.ty})` : ''); d.style.opacity = (0.45 + 0.55 * clamp((now - morph - 0.02) / 0.16)).toFixed(3); }
         const go = 1 - clamp((now - morph) / 0.07);
         if (go > 0.01 && gather == null) {
-          const g = poolGet('glyphs', gEl, mkGlyph, gi++); g.textContent = c.ch; g.setAttribute('text-anchor', 'middle'); g.setAttribute('x', x); g.setAttribute('y', F.ty + 9.5);
+          const g = poolGet('glyphs', gEl, mkGlyph, gi++); g.textContent = c.ch; g.setAttribute('text-anchor', 'middle'); g.setAttribute('x', x); g.setAttribute('y', F.ty + 8);
           g.setAttribute('transform', `translate(${x} ${F.ty}) scale(${lerp(0.55, 1, go)}) translate(${-x} ${-F.ty})`); g.style.opacity = go.toFixed(3);
         }
       });
@@ -261,7 +282,7 @@ const Auth = (() => {
     if (gather != null && gather > 0.72) {
       const g1 = eBack(clamp((gather - 0.72) / 0.13)), col = clamp((gather - 0.72) / 0.08);
       ok.style.display = ''; ok.setAttribute('transform', `translate(${CX} ${F.ty})`);
-      q('auOkC').setAttribute('r', lerp(F.dr, 22, g1).toFixed(2)); q('auOkC').setAttribute('fill', `rgb(${Math.round(lerp(255, 37, col))},${Math.round(lerp(255, 192, col))},${Math.round(lerp(255, 98, col))})`);
+      q('auOkC').setAttribute('r', lerp(F.dr, 18.5, g1).toFixed(2)); q('auOkC').setAttribute('fill', `rgb(${Math.round(lerp(255, 37, col))},${Math.round(lerp(255, 192, col))},${Math.round(lerp(255, 98, col))})`);
       q('auOkP').style.strokeDasharray = '1'; q('auOkP').style.strokeDashoffset = (1 - eOut(clamp((gather - 0.82) / 0.16))).toFixed(3);
     } else ok.style.display = 'none';
 
@@ -286,10 +307,10 @@ const Auth = (() => {
 
     // caret
     const typing = document.activeElement === q('auPw');
-    let cx = n ? F.sx + n * F.sp - off - F.sp / 2 - 1 : F.x0 + 24;
-    if (S2.eye && n && gather == null) { try { cx = F.x0 + 24 + pools.glyphs[0].getComputedTextLength() + 3; } catch (e) { /* not drawn yet */ } }
-    if (breaking) cx = F.x0 + 24;
-    const caret = q('auCaret'); caret.setAttribute('x', cx.toFixed(1)); caret.setAttribute('y', F.ty - 16);
+    let cx = n ? F.sx + n * F.sp - off - F.sp / 2 - 1 : F.x0 + 20;
+    if (S2.eye && n && gather == null) { try { cx = F.x0 + 21 + pools.glyphs[0].getComputedTextLength() + 3; } catch (e) { /* not drawn yet */ } }
+    if (breaking) cx = F.x0 + 20;
+    const caret = q('auCaret'); caret.setAttribute('x', cx.toFixed(1)); caret.setAttribute('y', F.ty - 13.5);
     caret.style.opacity = typing && gather == null && (S2.tStretch == null || breaking) && ((now - S2.lastKey) % 1.06) < 0.53 ? 1 : 0;
 
     // hint line: old text fades out while the new one fades in
@@ -314,7 +335,7 @@ const Auth = (() => {
     A.lastSound = now;
     if (S2.chars.length === 0 && q('auPw').value && S2.tOk == null && (S2.brk || S2.tBreak == null)) { q('auPw').value = ''; A.prevVal = ''; }
     A.S = S2;
-    if (S2.tOk != null && now - S2.tOk > 1.9) { close(); return; }
+    if (S2.tOk != null && now - S2.tOk > 2.8) { close(); return; }
     A.raf = requestAnimationFrame(draw);
   }
 
@@ -322,21 +343,20 @@ const Auth = (() => {
   function push(type, extra) { const e = Object.assign({ t: nowS(), type }, extra); A.events.push(e); return e; }
   function submit() {
     const S2 = A.S || sim(A.events, nowS()); if (!S2 || S2.tOk != null || (S2.tStretch != null && nowS() < S2.tBreak + 1.25)) return;
-    const u = norm(q('auUser').value), pw = q('auPw').value, mode = S2.mode;
-    if (!u) { push('submit', { result: 'msg', msg: t('au_needUser') }); q('auUser').focus(); return; }
+    const pw = q('auPw').value, mode = S2.mode;
     if (!pw) { push('submit', { result: 'msg', msg: t('au_needPass') }); q('auPw').focus(); return; }
     if (mode === 'in') {
-      const acc = findAcc(u);
-      if (acc && acc.h === hashOf(u, pw)) { push('submit', { result: 'ok' }); done(u); }
+      const acc = findAcc(pw);
+      if (acc) { push('submit', { result: 'ok' }); done(acc.u); }
       else push('submit', { result: 'break', msg: t('au_wrong') });
     } else {
-      if (!/^[a-z0-9._]{3,30}$/.test(u)) { push('submit', { result: 'msg', msg: t('au_badUser') }); q('auUser').focus(); return; }
-      if (findAcc(u)) { push('submit', { result: 'msg', msg: t('au_taken') }); return; }
       if (!judge(pw, 'up').strong) { push('submit', { result: 'break' }); return; }
-      S.auth.accounts.push({ u, h: hashOf(u, pw) }); push('submit', { result: 'ok' }); done(u);
+      if (findAcc(pw)) { push('submit', { result: 'msg', msg: t('au_taken') }); return; }
+      const h = hashOf(pw), u = 'user' + (parseInt(h.slice(0, 4), 16) % 9000 + 1000);
+      S.auth.accounts.push({ u, h }); push('submit', { result: 'ok' }); done(u);
     }
   }
-  function done(u) { S.auth.user = u; if (!S.me.handle) S.me.handle = u; save(); q('auPw').blur(); q('auUser').blur(); }
+  function done(u) { S.auth.user = u; if (!S.me.handle) S.me.handle = u; save(); q('auPw').blur(); }
   function onInput() {
     const pw = q('auPw'), v = pw.value, prev = A.prevVal;
     if (v.length > prev.length && v.startsWith(prev)) [...v.slice(prev.length)].forEach((ch) => push('key', { ch }));
@@ -345,15 +365,14 @@ const Auth = (() => {
     A.prevVal = v;
   }
   function bind() {
-    const pw = q('auPw'), user = q('auUser');
+    const pw = q('auPw');
     pw.addEventListener('input', onInput);
     pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-    user.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); pw.focus(); } });
     q('auBtn').addEventListener('click', (e) => { e.preventDefault(); Sfx.unlock(); submit(); });
-    q('auEye').addEventListener('pointerdown', (e) => { e.preventDefault(); const on = !(A.S && A.S.eye); push('eye'); q('auEye').innerHTML = icon(on ? 'eye' : 'eye-off', 26); });
+    q('auEye').addEventListener('pointerdown', (e) => { e.preventDefault(); const on = !(A.S && A.S.eye); push('eye'); q('auEye').innerHTML = icon(on ? 'eye' : 'eye-off', 23); });
     q('auSwitch').addEventListener('click', () => {
       const S2 = A.S; if (S2 && (S2.tOk != null || S2.tStretch != null)) return;
-      const m = (S2 ? S2.mode : A.startMode) === 'in' ? 'up' : 'in'; push('mode', { mode: m }); pw.value = ''; A.prevVal = ''; labels(m); user.focus();
+      const m = (S2 ? S2.mode : A.startMode) === 'in' ? 'up' : 'in'; push('mode', { mode: m }); pw.value = ''; A.prevVal = ''; labels(m); pw.focus();
     });
     A.el.addEventListener('pointerdown', () => Sfx.unlock(), { capture: true });
     A.el.addEventListener('touchmove', (e) => { if (!e.target.closest('input')) e.preventDefault(); }, { passive: false });
@@ -418,6 +437,6 @@ const Auth = (() => {
     };
   })();
 
-  return { gate, open, logout, close, hashOf, get user() { return S && S.auth ? S.auth.user : null; }, get open_() { return !!A.el; } };
+  return { gate, open, logout, close, hashOf: (p) => hashOf(p), get user() { return S && S.auth ? S.auth.user : null; }, get open_() { return !!A.el; } };
 })();
 Object.assign(ACTS, { async authLogout() { if (await ask(t('au_logoutQ'), t('au_logoutText'), t('au_logout'))) Auth.logout(); } });
