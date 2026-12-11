@@ -15,6 +15,10 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private let menuButton = UIButton(type: .system)
     private var errors: [String] = []
     private var fadeTimer: Timer?
+    private let overlay = UIStackView()
+    private let overlayLabel = UILabel()
+    private let overlayBar = UIProgressView(progressViewStyle: .bar)
+    private var onlineHost: String? { game.url.flatMap { URL(string: $0)?.host?.lowercased() } }
 
     init(game: GameMeta) {
         self.game = game
@@ -32,10 +36,11 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewDidLoad() {
         super.viewDidLoad()
         let cfg = WKWebViewConfiguration()
-        cfg.setURLSchemeHandler(GameSchemeHandler(root: GameStore.shared.webFolder(game)), forURLScheme: GameSchemeHandler.scheme)
+        cfg.setURLSchemeHandler(GameSchemeHandler(root: GameStore.shared.webFolder(game), engines: EngineStore.shared.root), forURLScheme: GameSchemeHandler.scheme)
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
+        if #available(iOS 15.4, *) { cfg.preferences.isElementFullscreenEnabled = true }
         cfg.userContentController.add(WeakHandler(self), name: "bawaba")
         if let u = Bundle.main.url(forResource: "bawaba-shim", withExtension: "js", subdirectory: "Web"), let js = try? String(contentsOf: u, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -68,13 +73,62 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
             menuButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 10),
             menuButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
         ])
+        buildOverlay()
         dimMenuSoon()
         load()
     }
 
     private func load() {
+        if let online = game.url, let u = URL(string: online) { web.load(URLRequest(url: u)); return }
+        if let engine = GameStore.shared.needsEngine(game) { return downloadEngine(engine) }
         let page = game.startPage.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "index.html"
         if let u = URL(string: "\(GameSchemeHandler.scheme)://g\(game.id)/\(page)") { web.load(URLRequest(url: u)) }
+    }
+
+    // MARK: engine download (once per engine version)
+
+    private func buildOverlay() {
+        overlayLabel.textColor = .white
+        overlayLabel.font = .systemFont(ofSize: 16, weight: .medium)
+        overlayLabel.numberOfLines = 0
+        overlayLabel.textAlignment = .center
+        overlayBar.trackTintColor = UIColor(white: 1, alpha: 0.15)
+        overlayBar.progressTintColor = Theme.accent
+        overlay.axis = .vertical
+        overlay.spacing = 16
+        overlay.alignment = .fill
+        overlay.isHidden = true
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        [overlayLabel, overlayBar].forEach { overlay.addArrangedSubview($0) }
+        view.insertSubview(overlay, belowSubview: menuButton)
+        NSLayoutConstraint.activate([
+            overlay.centerXAnchor.constraint(equalTo: view.centerXAnchor), overlay.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            overlay.widthAnchor.constraint(equalToConstant: 270), overlayBar.heightAnchor.constraint(equalToConstant: 6),
+        ])
+    }
+
+    private func downloadEngine(_ name: String) {
+        let pretty = name.replacingOccurrences(of: "godot-", with: "Godot ")
+        overlay.isHidden = false
+        overlayBar.isHidden = false
+        overlayBar.progress = 0
+        overlayLabel.text = "عم نزّل محرّك \(pretty)…\nمرة وحدة بس، وبعدين بتشتغل اللعبة بدون نت."
+        EngineStore.shared.install(name, progress: { [weak self] f in
+            self?.overlayBar.setProgress(Float(f), animated: true)
+        }, done: { [weak self] error in
+            guard let self = self else { return }
+            if let error = error {
+                self.overlayBar.isHidden = true
+                self.overlayLabel.text = "ما قدرت نزّل محرّك \(pretty).\nتأكد من النت وجرّب كمان مرة.\n\n(\(error.localizedDescription))"
+                let again = UIAlertController(title: "ما نزل المحرّك", message: "بدها نت أول مرة بس.", preferredStyle: .alert)
+                again.addAction(UIAlertAction(title: "سكّر", style: .cancel) { _ in self.dismiss(animated: true) })
+                again.addAction(UIAlertAction(title: "جرّب كمان مرة", style: .default) { _ in self.downloadEngine(name) })
+                self.present(again, animated: true)
+            } else {
+                self.overlay.isHidden = true
+                self.load()
+            }
+        })
     }
 
     private func makeMenu() -> UIMenu {
@@ -138,6 +192,11 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.cancel) }
         if [GameSchemeHandler.scheme, "about", "blob", "data", "javascript"].contains(scheme) { return decisionHandler(.allow) }
+        // an online game moves freely inside its own site and in its frames
+        if let host = onlineHost, ["http", "https"].contains(scheme) {
+            let h = url.host?.lowercased() ?? ""
+            if !(action.targetFrame?.isMainFrame ?? true) || h == host || h.hasSuffix(".itch.zone") || h.hasSuffix("itch.io") { return decisionHandler(.allow) }
+        }
         if action.targetFrame?.isMainFrame ?? true, ["http", "https", "mailto", "tel", "market", "itms-apps"].contains(scheme) {
             var target = url
             if scheme == "market", let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "id" })?.value,

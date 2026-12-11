@@ -39,9 +39,39 @@ final class GameStore {
         reload()
     }
 
-    func add(apk url: URL) throws -> GameMeta {
-        let name = url.deletingPathExtension().lastPathComponent
-        // runs on a background queue; the caller reloads the list on the main queue
-        return try APKImporter.importAPK(at: url, into: root, fallbackName: name)
+    /// Imports an APK / XAPK / ZIP. Runs on a background queue; the caller reloads the list on the main queue.
+    func add(apk url: URL, name: String? = nil) throws -> GameMeta {
+        let fallback = url.deletingPathExtension().lastPathComponent
+        return try APKImporter.importAPK(at: url, into: root, fallbackName: fallback, preferredName: name)
+    }
+
+    /// A web game that is played from its site (an itch.io HTML5 game), kept in the library as a link.
+    func addOnline(name: String, url: URL, source: URL?, orientation: String) -> GameMeta {
+        let id = String(UUID().uuidString.prefix(8)).lowercased()
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent(id, isDirectory: true), withIntermediateDirectories: true)
+        let meta = GameMeta(id: id, name: name, package: nil, startPage: "", orientation: orientation, engine: "أونلاين",
+                            icon: nil, added: Date(), runtime: nil, url: url.absoluteString, source: source?.absoluteString)
+        save(meta)
+        return meta
+    }
+
+    /// Fetches a picture (an itch.io cover) as the game's icon when it has none.
+    func fetchIcon(for g: GameMeta, from url: URL, done: @escaping () -> Void) {
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let self = self, let data = data, let img = UIImage(data: data), let png = img.pngData() else { return }
+            DispatchQueue.main.async {
+                guard var m = self.games.first(where: { $0.id == g.id }), m.icon == nil else { return }
+                try? png.write(to: self.folder(m).appendingPathComponent("icon.png"))
+                m.icon = "icon.png"
+                self.save(m)
+                done()
+            }
+        }.resume()
+    }
+
+    /// Games still waiting for an engine download.
+    func needsEngine(_ g: GameMeta) -> String? {
+        guard let r = g.runtime, !EngineStore.shared.isInstalled(r) else { return nil }
+        return r
     }
 }

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Compression)
+import Compression
+#endif
 
 /// What Bawaba keeps about one imported game (Games/<id>/meta.json).
 struct GameMeta: Codable, Equatable {
@@ -10,29 +13,39 @@ struct GameMeta: Codable, Equatable {
     var engine: String
     var icon: String?            // file name inside Games/<id>
     var added: Date
+    var runtime: String?         // an engine Bawaba downloads once, e.g. "godot-4.8" (see EngineStore)
+    var url: String?             // online games: the page to load instead of local files
+    var source: String?          // where the game came from (its itch.io page)
 }
 
 enum ImportError: LocalizedError {
     case notHTML5(engine: String)
+    case desktop(String)
+    case encrypted
+    case godotCSharp
     case noGame
     var errorDescription: String? {
         switch self {
-        case .notHTML5(let e): return "This APK is built with \(e), which runs Android code directly. Bawaba can only play games made with web technology (HTML5)."
+        case .notHTML5(let e): return "This APK is built with \(e), which runs Android code directly."
+        case .desktop(let s): return "This is a \(s) build, not a web or Android game."
+        case .encrypted: return "The game's files are encrypted."
+        case .godotCSharp: return "This Godot game uses C#, which Godot's web engine cannot run."
         case .noGame: return "There is no game in this file."
         }
     }
 }
 
-/// Opens an APK (or an XAPK/APKS bundle), finds the HTML5 game inside and copies it into the library.
+/// Opens an APK (or an XAPK/APKS bundle, or a plain ZIP of a web game), finds the game inside and copies it into the library.
 enum APKImporter {
     static let labelId: UInt32 = 0x0101_0001, orientationId: UInt32 = 0x0101_001e, nameId: UInt32 = 0x0101_0003
 
     /// Native engines whose games cannot run here, recognised by their libraries.
     static func nativeEngine(_ names: [String]) -> String? {
         let libs = names.filter { $0.hasPrefix("lib/") }.map { ($0 as NSString).lastPathComponent.lowercased() }
-        let checks: [(String, String)] = [("libunity.so", "Unity"), ("libil2cpp.so", "Unity"), ("libgodot_android.so", "Godot"), ("libue4.so", "Unreal Engine"), ("libunreal.so", "Unreal Engine"),
+        let checks: [(String, String)] = [("libunity.so", "Unity"), ("libil2cpp.so", "Unity"), ("libue4.so", "Unreal Engine"), ("libunreal.so", "Unreal Engine"),
                                           ("libflutter.so", "Flutter"), ("libgdx.so", "libGDX"), ("libmonodroid.so", "Xamarin"), ("libreactnativejni.so", "React Native"), ("libhermes.so", "React Native"),
-                                          ("libcocos2djs.so", "Cocos"), ("libcocos.so", "Cocos"), ("libcocos2dcpp.so", "Cocos"), ("libyoyo.so", "GameMaker"), ("libgame.so", "native code"), ("libmain.so", "native code")]
+                                          ("libcocos2djs.so", "Cocos"), ("libcocos.so", "Cocos"), ("libcocos2dcpp.so", "Cocos"), ("libyoyo.so", "GameMaker"), ("liblove.so", "LÖVE"),
+                                          ("librenpython.so", "Ren'Py"), ("libdefold.so", "Defold"), ("libgame.so", "native code"), ("libmain.so", "native code")]
         for (lib, engine) in checks where libs.contains(lib) { return engine }
         if libs.contains(where: { $0.hasPrefix("libcocos") }) { return "Cocos" }
         return nil
@@ -56,10 +69,11 @@ enum APKImporter {
         return nil
     }
 
-    /// The inner APK of an XAPK / APKS / APKM bundle.
-    static func innerAPK(_ zip: ZipArchive) -> ZipEntry? {
-        let apks = zip.entries.filter { $0.name.lowercased().hasSuffix(".apk") && !$0.name.contains("/") }
-        guard !apks.isEmpty else { return nil }
+    /// The inner APK of an XAPK / APKS / APKM bundle; with `anywhere`, also an APK inside a folder of a ZIP.
+    static func innerAPK(_ zip: ZipArchive, anywhere: Bool = false) -> ZipEntry? {
+        let all = zip.entries.filter { $0.name.lowercased().hasSuffix(".apk") && !$0.name.hasPrefix("__MACOSX/") }
+        let apks = all.filter { !$0.name.contains("/") }
+        guard !apks.isEmpty else { return anywhere ? all.max { $0.size < $1.size } : nil }
         var pkg: String?
         if let m = zip.entry("manifest.json"), let d = try? zip.data(m), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { pkg = j["package_name"] as? String }
         if let p = pkg, let e = apks.first(where: { $0.name == p + ".apk" }) { return e }
@@ -73,17 +87,56 @@ enum APKImporter {
         return 1
     }
 
-    static func importAPK(at url: URL, into games: URL, fallbackName: String) throws -> GameMeta {
+    // MARK: manifest
+
+    struct Manifest {
+        var package: String?
+        var label: String?
+        var orientation = "any"
+        var elements: [AXMLElement] = []
+    }
+
+    static func readManifest(_ zip: ZipArchive) -> Manifest {
+        var m = Manifest()
+        guard let e = zip.entry("AndroidManifest.xml"), let d = try? zip.data(e) else { return m }
+        let els = parseAXML(d)
+        m.elements = els
+        m.package = els.first(where: { $0.name == "manifest" })?.attrs["package"]?.string
+        m.label = els.first(where: { $0.name == "application" }).flatMap { $0.byId[labelId]?.string ?? $0.attrs["label"]?.string }
+        var current: AXMLElement?, launcher: AXMLElement?, first: AXMLElement?
+        for e in els {
+            if e.name == "activity" || e.name == "activity-alias" { current = e; if first == nil, e.byId[orientationId] != nil || e.attrs["screenOrientation"] != nil { first = e } }
+            else if e.name == "action", let c = current, e.depth > c.depth,
+                    (e.byId[nameId]?.string ?? e.attrs["name"]?.string) == "android.intent.action.MAIN", launcher == nil { launcher = c }
+        }
+        if let a = launcher ?? first, let o = (a.byId[orientationId] ?? a.attrs["screenOrientation"])?.int {
+            if [0, 6, 8, 11].contains(o) { m.orientation = "landscape" } else if [1, 7, 9, 12].contains(o) { m.orientation = "portrait" }
+        }
+        return m
+    }
+
+    // MARK: import
+
+    static func importAPK(at url: URL, into games: URL, fallbackName: String, preferredName: String? = nil) throws -> GameMeta {
         var zip = try ZipArchive(url: url)
         var temp: URL?
         defer { if let t = temp { try? FileManager.default.removeItem(at: t) } }
-        if zip.entry("AndroidManifest.xml") == nil, let inner = innerAPK(zip) {
+        // an XAPK-style bundle, or a ZIP with no web page that carries an APK in a folder
+        let hasPage = zip.entries.contains { let l = $0.name.lowercased(); return (l.hasSuffix(".html") || l.hasSuffix(".htm")) && !l.hasPrefix("__macosx/") }
+        if zip.entry("AndroidManifest.xml") == nil, let inner = innerAPK(zip) ?? (hasPage ? nil : innerAPK(zip, anywhere: true)) {
             let t = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".apk")
             try zip.extract(inner, to: t)
             temp = t
             zip = try ZipArchive(url: t)
         }
+        if zip.entry("AndroidManifest.xml") == nil {
+            return try importWebZip(zip, into: games, fallbackName: fallbackName, preferredName: preferredName)
+        }
         let names = zip.entries.map(\.name)
+        let manifest = readManifest(zip)
+        if GodotPack.isGodot(names) {
+            return try importGodot(zip, manifest: manifest, into: games, fallbackName: fallbackName, preferredName: preferredName)
+        }
         guard let start = findStart(zip) else {
             if let engine = nativeEngine(names) { throw ImportError.notHTML5(engine: engine) }
             if names.contains(where: { $0.hasPrefix("classes") && $0.hasSuffix(".dex") }) { throw ImportError.notHTML5(engine: "Java / Kotlin") }
@@ -92,75 +145,262 @@ enum APKImporter {
         // a native engine with a stray web page (a help or licence page) is still a native game
         if let engine = nativeEngine(names), start.dir != "assets/www/", start.dir != "assets/public/" { throw ImportError.notHTML5(engine: engine) }
 
-        // manifest: package, label, orientation of the launcher activity
-        var package: String?, label: String?, orientation = "any"
-        if let m = zip.entry("AndroidManifest.xml"), let d = try? zip.data(m) {
-            let els = parseAXML(d)
-            package = els.first(where: { $0.name == "manifest" })?.attrs["package"]?.string
-            label = els.first(where: { $0.name == "application" }).flatMap { $0.byId[labelId]?.string ?? $0.attrs["label"]?.string }
-            var current: AXMLElement?, launcher: AXMLElement?, first: AXMLElement?
-            for e in els {
-                if e.name == "activity" || e.name == "activity-alias" { current = e; if first == nil, e.byId[orientationId] != nil || e.attrs["screenOrientation"] != nil { first = e } }
-                else if e.name == "action", let c = current, e.depth > c.depth,
-                        (e.byId[nameId]?.string ?? e.attrs["name"]?.string) == "android.intent.action.MAIN", launcher == nil { launcher = c }
-            }
-            if let a = launcher ?? first, let o = (a.byId[orientationId] ?? a.attrs["screenOrientation"])?.int {
-                if [0, 6, 8, 11].contains(o) { orientation = "landscape" } else if [1, 7, 9, 12].contains(o) { orientation = "portrait" }
-            }
-        }
-
-        let id = String(UUID().uuidString.prefix(8)).lowercased()
-        let dir = games.appendingPathComponent(id, isDirectory: true)
-        let web = dir.appendingPathComponent("web", isDirectory: true)
-        try FileManager.default.createDirectory(at: web, withIntermediateDirectories: true)
+        let (id, dir, web) = try newFolder(in: games)
         do {
-            var copied = 0
-            for e in zip.entries where e.name.hasPrefix(start.dir) && !e.isDirectory {
-                let rel = String(e.name.dropFirst(start.dir.count))
-                guard !rel.isEmpty, !rel.split(separator: "/").contains("..") else { continue }
-                try zip.extract(e, to: web.appendingPathComponent(rel))
-                copied += 1
-            }
-            guard copied > 0 else { throw ImportError.noGame }
-
-            // icon: the sharpest launcher icon in res/, else one from the game's own files
-            var iconName: String?
-            let icons = zip.entries.filter { e in
-                let n = e.name.lowercased()
-                return n.hasPrefix("res/") && (n.hasSuffix(".png") || n.hasSuffix(".webp")) && n.contains("ic_launcher")
-                    && !n.contains("foreground") && !n.contains("background") && !n.contains("monochrome")
-            }.sorted { (densityRank($0.name), $0.name.contains("round") ? 0 : 1, $0.size) > (densityRank($1.name), $1.name.contains("round") ? 0 : 1, $1.size) }
-            if let ic = icons.first {
-                let ext = (ic.name as NSString).pathExtension.lowercased()
-                try? zip.extract(ic, to: dir.appendingPathComponent("icon." + ext))
-                iconName = "icon." + ext
-            } else if let ic = zip.entries.filter({ e in
-                let n = (e.name as NSString).lastPathComponent.lowercased()
-                return e.name.hasPrefix(start.dir) && n.hasPrefix("icon") && (n.hasSuffix(".png") || n.hasSuffix(".jpg"))
-            }).max(by: { $0.size < $1.size }) {
-                let ext = (ic.name as NSString).pathExtension.lowercased()
-                try? zip.extract(ic, to: dir.appendingPathComponent("icon." + ext))
-                iconName = "icon." + ext
-            }
-
-            // name: the app label, else the page title, else the package, else the file name
-            var title: String?
-            if let html = try? String(contentsOf: web.appendingPathComponent(start.page), encoding: .utf8),
-               let r = html.range(of: "<title[^>]*>([^<]{1,80})</title>", options: [.regularExpression, .caseInsensitive]) {
-                title = String(html[r]).replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-                    .replacingOccurrences(of: "&amp;", with: "&").replacingOccurrences(of: "&#39;", with: "'").replacingOccurrences(of: "&quot;", with: "\"")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            let pkgName = package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
-            let name = [label, title, pkgName, fallbackName].compactMap { $0 }.first { !$0.isEmpty && !$0.hasPrefix("@") } ?? fallbackName
+            try copyTree(zip, prefix: start.dir, to: web)
+            let iconName = saveIcon(zip, webPrefix: start.dir, to: dir)
+            let title = htmlTitle(web.appendingPathComponent(start.page))
+            let pkgName = manifest.package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
+            let name = firstName([preferredName, manifest.label, title, pkgName], fallback: fallbackName)
             let engine = names.contains("\(start.dir)cordova.js") ? "Cordova" : (zip.entry("assets/capacitor.config.json") != nil ? "Capacitor" : "HTML5")
-            let meta = GameMeta(id: id, name: name, package: package, startPage: start.page, orientation: orientation, engine: engine, icon: iconName, added: Date())
-            let enc = JSONEncoder(); enc.outputFormatting = .prettyPrinted
-            try enc.encode(meta).write(to: dir.appendingPathComponent("meta.json"))
+            let meta = GameMeta(id: id, name: name, package: manifest.package, startPage: start.page, orientation: manifest.orientation, engine: engine, icon: iconName, added: Date())
+            try writeMeta(meta, in: dir)
             return meta
         } catch {
             try? FileManager.default.removeItem(at: dir)
             throw error
         }
+    }
+
+    /// A Godot APK: its project files are packed into game.pck for Godot's web engine.
+    static func importGodot(_ zip: ZipArchive, manifest: APKImporter.Manifest, into games: URL, fallbackName: String, preferredName: String?) throws -> GameMeta {
+        let names = zip.entries.map(\.name)
+        if GodotPack.usesCSharp(names) { throw ImportError.godotCSharp }
+        guard let pb = zip.entry("assets/project.binary") else {
+            // an encrypted directory hides every file name; without a project the game data lives elsewhere (an expansion file)
+            if zip.entry("assets/assets.sparsepck") != nil { throw ImportError.encrypted }
+            throw ImportError.noGame
+        }
+        if names.contains(where: { $0.hasPrefix("assets/") && $0.hasSuffix(".gde") }) { throw ImportError.encrypted }
+        if let s = zip.entries.first(where: { $0.name.hasPrefix("assets/") && ($0.name.hasSuffix(".gdc") || $0.name.hasSuffix(".gd")) }),
+           let d = try? zip.data(s), d.count >= 4, Array(d.prefix(4)) == Array("GDEC".utf8) { throw ImportError.encrypted }
+
+        let settings = GodotPack.projectSettings((try? zip.data(pb)) ?? Data())
+        var version = GodotPack.version(fromManifest: manifest.elements) ?? GodotPack.version(fromSettings: settings)
+        if version == nil { version = names.contains(where: { $0.hasPrefix("assets/.godot/") }) ? (4, 99) : (3, 6) }
+        let rt = GodotPack.runtime(major: version!.0, minor: version!.1 == 99 ? nil : version!.1)
+
+        var orientation = manifest.orientation
+        if orientation == "any", let o = settings["display/window/handheld/orientation"]?.first {
+            if ["0", "2", "4", "landscape", "reverse_landscape", "sensor_landscape"].contains(o) { orientation = "landscape" }
+            else if ["1", "3", "5", "portrait", "reverse_portrait", "sensor_portrait"].contains(o) { orientation = "portrait" }
+        }
+
+        let (id, dir, web) = try newFolder(in: games)
+        do {
+            let files = GodotPack.projectFiles(zip)
+            guard !files.isEmpty else { throw ImportError.noGame }
+            let pck = web.appendingPathComponent("game.pck")
+            try GodotPack.writePCK(files, from: zip, to: pck, major: rt.major, minor: rt.minor)
+            let size = ((try? FileManager.default.attributesOfItem(atPath: pck.path)[.size]) as? NSNumber)?.uint64Value ?? 0
+            let pkgName = manifest.package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
+            let name = firstName([preferredName, manifest.label, settings["application/config/name"]?.first, pkgName], fallback: fallbackName)
+            try GodotPack.loaderHTML(title: name, runtime: rt.name, packSize: size).write(to: web.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+            let iconName = saveIcon(zip, webPrefix: nil, to: dir)
+            let label = version!.1 == 99 ? "Godot \(version!.0)" : "Godot \(version!.0).\(version!.1)"
+            let meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html", orientation: orientation,
+                                engine: label, icon: iconName, added: Date(), runtime: rt.name)
+            try writeMeta(meta, in: dir)
+            return meta
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            throw error
+        }
+    }
+
+    /// A ZIP without an Android manifest: a web game as downloaded from itch.io (index.html and its files).
+    static func importWebZip(_ zip: ZipArchive, into games: URL, fallbackName: String, preferredName: String?) throws -> GameMeta {
+        let names = zip.entries.map(\.name).filter { n in
+            !n.hasPrefix("__MACOSX/") && !(n as NSString).lastPathComponent.hasPrefix("._") && !n.hasSuffix("/")
+        }
+        func depthOrder(_ a: String, _ b: String) -> Bool { (a.split(separator: "/").count, a.count, a) < (b.split(separator: "/").count, b.count, b) }
+        let pages = names.filter { ($0 as NSString).lastPathComponent.lowercased() == "index.html" }.sorted(by: depthOrder)
+        let other = names.filter { let l = $0.lowercased(); return l.hasSuffix(".html") || l.hasSuffix(".htm") }.sorted(by: depthOrder)
+        guard let page = pages.first ?? other.first else {
+            let low = names.map { $0.lowercased() }
+            if low.contains(where: { $0.hasSuffix(".exe") }) { throw ImportError.desktop("Windows") }
+            if low.contains(where: { $0.contains(".app/contents/") }) { throw ImportError.desktop("macOS") }
+            if low.contains(where: { $0.hasSuffix(".x86_64") || $0.hasSuffix(".x86") || $0.hasSuffix(".sh") || $0.hasSuffix(".appimage") }) { throw ImportError.desktop("Linux") }
+            throw ImportError.noGame
+        }
+        let prefix = page.contains("/") ? (page as NSString).deletingLastPathComponent + "/" : ""
+        let startPage = String(page.dropFirst(prefix.count))
+        let html = zip.entry(page).flatMap { try? zip.data($0) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        let inDir = names.filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }
+
+        // Godot web exports that need threads (SharedArrayBuffer) are rerun on the single-threaded engine.
+        let pcks = inDir.filter { $0.lowercased().hasSuffix(".pck") }
+        let godot = !pcks.isEmpty && (html.contains("GODOT_CONFIG") || html.contains("new Engine("))
+        let threads = html.contains("GODOT_THREADS_ENABLED = true") || html.contains("\"ensureCrossOriginIsolationHeaders\":true")
+            || inDir.contains { $0.hasSuffix(".worker.js") && !$0.hasSuffix(".service.worker.js") }
+        let extensions = html.range(of: "\"gdextensionLibs\":\\[\"", options: .regularExpression) != nil || html.range(of: "\"gdnativeLibs\":\\[\"", options: .regularExpression) != nil
+
+        let (id, dir, web) = try newFolder(in: games)
+        do {
+            var meta: GameMeta
+            let title = htmlTitleText(html)
+            let name = firstName([preferredName, title], fallback: fallbackName)
+            if godot && threads && !extensions, let pckName = pcks.first, let entry = zip.entry(pckName) {
+                let pck = web.appendingPathComponent("game.pck")
+                try zip.extract(entry, to: pck)
+                guard let v = GodotPack.pckVersion(pck) else { throw ImportError.encrypted }
+                let rt = GodotPack.runtime(major: v.0, minor: v.1)
+                if rt.major < v.0 || (rt.major == v.0 && rt.minor < v.1) {
+                    // newer than every hosted engine: say it is ours, the engine refuses newer packs outright
+                    if let h = try? FileHandle(forWritingTo: pck) {
+                        h.seek(toFileOffset: 8)
+                        h.write(Data(withUnsafeBytes(of: UInt32(rt.major).littleEndian) { Array($0) } + withUnsafeBytes(of: UInt32(rt.minor).littleEndian) { Array($0) }))
+                        h.closeFile()
+                    }
+                }
+                let size = ((try? FileManager.default.attributesOfItem(atPath: pck.path)[.size]) as? NSNumber)?.uint64Value ?? 0
+                try GodotPack.loaderHTML(title: name, runtime: rt.name, packSize: size).write(to: web.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+                meta = GameMeta(id: id, name: name, package: nil, startPage: "index.html", orientation: "any", engine: "Godot \(v.0).\(v.1)", icon: nil, added: Date(), runtime: rt.name)
+            } else {
+                try copyTree(zip, prefix: prefix, to: web, skipping: { $0.hasPrefix("__MACOSX/") || ($0 as NSString).lastPathComponent.hasPrefix("._") })
+                unpackCompressed(in: web)
+                let engine: String
+                if godot { engine = "Godot (Web)" }
+                else if html.contains("UnityLoader") || html.contains("createUnityInstance") { engine = "Unity (Web)" }
+                else if html.contains("c3runtime") || html.contains("Construct 3") { engine = "Construct" }
+                else if html.lowercased().contains("phaser") { engine = "Phaser" }
+                else if html.contains("gdjs") { engine = "GDevelop" }
+                else if html.contains("rpg_core") || html.contains("rmmz_core") { engine = "RPG Maker" }
+                else { engine = "HTML5" }
+                meta = GameMeta(id: id, name: name, package: nil, startPage: startPage, orientation: "any", engine: engine, icon: nil, added: Date())
+            }
+            // an icon from the game's own files, if it has one
+            if let ic = zip.entries.filter({ e in
+                let n = (e.name as NSString).lastPathComponent.lowercased()
+                return e.name.hasPrefix(prefix) && e.size > 500 && e.size < 2_000_000
+                    && ["icon", "favicon", "logo", "apple-touch-icon"].contains(where: { n.hasPrefix($0) }) && (n.hasSuffix(".png") || n.hasSuffix(".jpg") || n.hasSuffix(".webp"))
+            }).max(by: { $0.size < $1.size }) {
+                let ext = (ic.name as NSString).pathExtension.lowercased()
+                if (try? zip.extract(ic, to: dir.appendingPathComponent("icon." + ext))) != nil { meta.icon = "icon." + ext }
+            }
+            try writeMeta(meta, in: dir)
+            return meta
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            throw error
+        }
+    }
+
+    // MARK: helpers
+
+    static func newFolder(in games: URL) throws -> (String, URL, URL) {
+        let id = String(UUID().uuidString.prefix(8)).lowercased()
+        let dir = games.appendingPathComponent(id, isDirectory: true)
+        let web = dir.appendingPathComponent("web", isDirectory: true)
+        try FileManager.default.createDirectory(at: web, withIntermediateDirectories: true)
+        return (id, dir, web)
+    }
+
+    static func writeMeta(_ meta: GameMeta, in dir: URL) throws {
+        let enc = JSONEncoder(); enc.outputFormatting = .prettyPrinted
+        try enc.encode(meta).write(to: dir.appendingPathComponent("meta.json"))
+    }
+
+    static func copyTree(_ zip: ZipArchive, prefix: String, to web: URL, skipping skip: (String) -> Bool = { _ in false }) throws {
+        var copied = 0
+        for e in zip.entries where e.name.hasPrefix(prefix) && !e.isDirectory && !skip(e.name) {
+            let rel = String(e.name.dropFirst(prefix.count))
+            guard !rel.isEmpty, !rel.split(separator: "/").contains("..") else { continue }
+            try zip.extract(e, to: web.appendingPathComponent(rel))
+            copied += 1
+        }
+        guard copied > 0 else { throw ImportError.noGame }
+    }
+
+    static func firstName(_ candidates: [String?], fallback: String) -> String {
+        candidates.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty && !$0.hasPrefix("@") } ?? fallback
+    }
+
+    static func htmlTitle(_ url: URL) -> String? {
+        (try? String(contentsOf: url, encoding: .utf8)).flatMap(htmlTitleText)
+    }
+
+    static func htmlTitleText(_ html: String) -> String? {
+        guard let r = html.range(of: "<title[^>]*>([^<]{1,80})</title>", options: [.regularExpression, .caseInsensitive]) else { return nil }
+        var t = String(html[r]).replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&amp;", with: "&").replacingOccurrences(of: "&#39;", with: "'").replacingOccurrences(of: "&quot;", with: "\"")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.hasPrefix("Unity WebGL Player | ") { t = String(t.dropFirst(21)) }
+        return t.isEmpty || t.lowercased() == "index" ? nil : t
+    }
+
+    /// The sharpest launcher icon in res/ (ic_launcher, or Godot's mipmap/icon), else one from the game's own files.
+    static func saveIcon(_ zip: ZipArchive, webPrefix: String?, to dir: URL) -> String? {
+        let icons = zip.entries.filter { e in
+            let n = e.name.lowercased(), file = (n as NSString).lastPathComponent
+            let launcher = n.contains("ic_launcher") || (n.hasPrefix("res/mipmap") && (file == "icon.png" || file == "icon.webp"))
+            return n.hasPrefix("res/") && (n.hasSuffix(".png") || n.hasSuffix(".webp")) && launcher
+                && !n.contains("foreground") && !n.contains("background") && !n.contains("monochrome")
+        }.sorted { (densityRank($0.name), $0.name.contains("round") ? 0 : 1, $0.size) > (densityRank($1.name), $1.name.contains("round") ? 0 : 1, $1.size) }
+        var pick = icons.first
+        if pick == nil, let p = webPrefix {
+            pick = zip.entries.filter { e in
+                let n = (e.name as NSString).lastPathComponent.lowercased()
+                return e.name.hasPrefix(p) && n.hasPrefix("icon") && (n.hasSuffix(".png") || n.hasSuffix(".jpg"))
+            }.max { $0.size < $1.size }
+        }
+        guard let ic = pick else { return nil }
+        let ext = (ic.name as NSString).pathExtension.lowercased()
+        guard (try? zip.extract(ic, to: dir.appendingPathComponent("icon." + ext))) != nil else { return nil }
+        return "icon." + ext
+    }
+
+    /// Web builds (Unity WebGL and others) often ship .gz / .br files that a web server would send with
+    /// Content-Encoding. Bawaba has no such server, so they are unpacked in place, keeping their names;
+    /// their loaders then receive what a correctly configured server would have delivered.
+    static func unpackCompressed(in web: URL) {
+        guard let walker = FileManager.default.enumerator(at: web, includingPropertiesForKeys: nil) else { return }
+        for case let f as URL in walker {
+            let ext = f.pathExtension.lowercased()
+            guard ext == "gz" || ext == "br", let d = try? Data(contentsOf: f) else { continue }
+            if let plain = ext == "gz" ? gunzip(d) : brotliDecode(d) { try? plain.write(to: f, options: .atomic) }
+        }
+    }
+
+    static func gunzip(_ d: Data) -> Data? {
+        let b = Bytes(d)
+        guard b.count > 18, b.u8(0) == 0x1f, b.u8(1) == 0x8b, b.u8(2) == 8 else { return nil }
+        let flags = b.u8(3)
+        var p = 10
+        if flags & 4 != 0 { p += 2 + Int(b.u16(p)) }
+        if flags & 8 != 0 { while p < b.count && b.u8(p) != 0 { p += 1 }; p += 1 }
+        if flags & 16 != 0 { while p < b.count && b.u8(p) != 0 { p += 1 }; p += 1 }
+        if flags & 2 != 0 { p += 2 }
+        let size = Int(b.u32(b.count - 4))
+        guard p < b.count - 8, size > 0 else { return nil }
+        return try? inflateRaw(d.subdata(in: p..<(d.count - 8)), size: size)
+    }
+
+    static func brotliDecode(_ d: Data) -> Data? {
+        #if canImport(Compression)
+        let s = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
+        defer { s.deallocate() }
+        guard compression_stream_init(s, COMPRESSION_STREAM_DECODE, compression_algorithm(rawValue: 0xB02)) == COMPRESSION_STATUS_OK else { return nil }
+        defer { compression_stream_destroy(s) }
+        let cap = 1 << 20
+        let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: cap)
+        defer { buf.deallocate() }
+        var out = Data()
+        var status = COMPRESSION_STATUS_OK
+        d.withUnsafeBytes { (src: UnsafeRawBufferPointer) in
+            guard let base = src.bindMemory(to: UInt8.self).baseAddress else { status = COMPRESSION_STATUS_ERROR; return }
+            s.pointee.src_ptr = base
+            s.pointee.src_size = d.count
+            repeat {
+                s.pointee.dst_ptr = buf
+                s.pointee.dst_size = cap
+                status = compression_stream_process(s, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
+                out.append(buf, count: cap - s.pointee.dst_size)
+            } while status == COMPRESSION_STATUS_OK && out.count < 1_500_000_000
+        }
+        return status == COMPRESSION_STATUS_END ? out : nil
+        #else
+        return nil
+        #endif
     }
 }

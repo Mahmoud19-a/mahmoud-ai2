@@ -54,6 +54,7 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Bawaba.app out/Payload/
           test -f out/Payload/Bawaba.app/Web/bawaba-shim.js
           test -f out/Payload/Bawaba.app/Web/cordova-shim.js
+          test -f out/Payload/Bawaba.app/Web/itch-detect.js
           ls out/Payload/Bawaba.app/Demo || true
           cd out && zip -qry Bawaba.ipa Payload && ls -lh Bawaba.ipa
 
@@ -71,5 +72,5 @@ jobs:
           prerelease: true
           files: out/Bawaba.ipa
           body: |
-            Bawaba plays HTML5 games packed inside Android APK files on iPhone. Unsigned IPA: install it with SideStore or AltStore.
-            بوابة بتشغّل ألعاب الويب (HTML5) الموجودة جوّا ملفات APK على الآيفون. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.
+            Bawaba plays HTML5 and Godot games from Android APK files and ZIPs on iPhone, with a built-in itch.io browser. Unsigned IPA: install it with SideStore or AltStore.
+            بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot من ملفات APK وZIP على الآيفون، وفيها متصفح itch.io. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.

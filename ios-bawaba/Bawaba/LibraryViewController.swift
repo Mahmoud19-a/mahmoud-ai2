@@ -56,7 +56,10 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         collectionView.backgroundColor = .black
         collectionView.alwaysBounceVertical = true
         collectionView.register(GameCell.self, forCellWithReuseIdentifier: "g")
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "plus.circle.fill"), style: .plain, target: self, action: #selector(pick))
+        navigationItem.rightBarButtonItems = [
+            UIBarButtonItem(image: UIImage(systemName: "plus.circle.fill"), style: .plain, target: self, action: #selector(pick)),
+            UIBarButtonItem(image: UIImage(systemName: "globe"), style: .plain, target: self, action: #selector(openItchTapped)),
+        ]
         navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "questionmark.circle"), style: .plain, target: self, action: #selector(help))
         buildEmptyState()
         refresh()
@@ -68,14 +71,17 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         img.tintColor = Theme.accent
         let t = UILabel(); t.text = "ما في ألعاب لهلّق"; t.font = .systemFont(ofSize: 22, weight: .bold)
         let s = UILabel()
-        s.text = "ضيف ملف APK للعبة مبنية بالويب (HTML5)، وبوابة بتشغّلها عالآيفون."
+        s.text = "نزّل ألعاب من itch.io، أو ضيف ملف APK أو ZIP. بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot عالآيفون."
         s.textColor = .secondaryLabel; s.numberOfLines = 0; s.textAlignment = .center; s.font = .systemFont(ofSize: 15)
         var c1 = UIButton.Configuration.filled(); c1.title = "ضيف لعبة APK"; c1.cornerStyle = .large; c1.baseBackgroundColor = Theme.accent
         let add = UIButton(configuration: c1, primaryAction: UIAction { [weak self] _ in self?.pick() })
+        var c0 = UIButton.Configuration.filled(); c0.title = "تصفّح ألعاب itch.io"; c0.image = UIImage(systemName: "globe"); c0.imagePadding = 8
+        c0.cornerStyle = .large; c0.baseBackgroundColor = UIColor(red: 0.98, green: 0.36, blue: 0.36, alpha: 1)
+        let itch = UIButton(configuration: c0, primaryAction: UIAction { [weak self] _ in self?.openItch(at: nil) })
         var c2 = UIButton.Configuration.tinted(); c2.title = "جرّب اللعبة التجريبية"; c2.cornerStyle = .large
         let demo = UIButton(configuration: c2, primaryAction: UIAction { [weak self] _ in if let u = self?.demoURL { self?.importFile(u) } })
         demo.isHidden = demoURL == nil
-        [img, t, s, add, demo].forEach { empty.addArrangedSubview($0) }
+        [img, t, s, itch, add, demo].forEach { empty.addArrangedSubview($0) }
         empty.axis = .vertical; empty.alignment = .center; empty.spacing = 14
         empty.setCustomSpacing(26, after: s)
         empty.translatesAutoresizingMaskIntoConstraints = false
@@ -83,14 +89,36 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         NSLayoutConstraint.activate([
             empty.centerXAnchor.constraint(equalTo: view.centerXAnchor), empty.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -30),
             empty.widthAnchor.constraint(lessThanOrEqualToConstant: 320),
+            itch.widthAnchor.constraint(equalToConstant: 260), itch.heightAnchor.constraint(equalToConstant: 50),
             add.widthAnchor.constraint(equalToConstant: 260), add.heightAnchor.constraint(equalToConstant: 50),
             demo.widthAnchor.constraint(equalToConstant: 260), demo.heightAnchor.constraint(equalToConstant: 46),
         ])
     }
 
-    private func refresh() {
+    func refresh() {
         collectionView.reloadData()
         empty.isHidden = !store.games.isEmpty
+    }
+
+    // MARK: itch.io
+
+    @objc func openItchTapped() { openItch(at: nil) }
+
+    func openItch(at url: URL?) {
+        if let b = navigationController?.viewControllers.last as? ItchBrowserViewController {
+            if let u = url { b.open(u) }
+            return
+        }
+        let b = ItchBrowserViewController(start: url ?? ItchBrowserViewController.webGames)
+        b.library = self
+        navigationController?.pushViewController(b, animated: true)
+    }
+
+    /// Where alerts and the player are shown from: the screen on top (the library or the itch.io browser).
+    private var host: UIViewController {
+        var vc: UIViewController = navigationController?.topViewController ?? self
+        while let p = vc.presentedViewController, !p.isBeingDismissed { vc = p }
+        return vc
     }
 
     // MARK: importing
@@ -112,24 +140,30 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
     @objc private func scanInbox() {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let files = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)) ?? []
-        for f in files where ["apk", "xapk", "apks", "apkm"].contains(f.pathExtension.lowercased()) { importFile(f, deleteAfter: true) }
+        for f in files where ["apk", "xapk", "apks", "apkm", "zip"].contains(f.pathExtension.lowercased()) { importFile(f, deleteAfter: true) }
     }
 
-    func importFile(_ url: URL, deleteAfter: Bool = false) {
-        guard isViewLoaded else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.importFile(url, deleteAfter: deleteAfter) }; return }
+    /// Imports a file and plays it. `name` and `iconURL` come from the itch.io page it was downloaded from.
+    func importFile(_ url: URL, deleteAfter: Bool = false, name: String? = nil, iconURL: URL? = nil, from source: UIViewController? = nil) {
+        guard isViewLoaded else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.importFile(url, deleteAfter: deleteAfter, name: name, iconURL: iconURL) }; return }
         showBusy()
         let scoped = url.startAccessingSecurityScopedResource()
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = Result { try self.store.add(apk: url) }
+            let result = Result { try self.store.add(apk: url, name: name) }
             if scoped { url.stopAccessingSecurityScopedResource() }
-            if deleteAfter || url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+            if deleteAfter || url.path.contains("/Inbox/") {
+                try? FileManager.default.removeItem(at: url)
+                if url.deletingLastPathComponent().lastPathComponent.hasPrefix("itch-") { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+            }
             DispatchQueue.main.async {
                 self.hideBusy {
                     self.store.reload()
                     self.refresh()
                     switch result {
-                    case .success(let g): self.play(g)
-                    case .failure(let e): self.explain(e, file: url.lastPathComponent)
+                    case .success(let g):
+                        if g.icon == nil, let icon = iconURL { self.store.fetchIcon(for: g, from: icon) { [weak self] in self?.refresh() } }
+                        self.play(g)
+                    case .failure(let e): self.explain(e, file: url.lastPathComponent, name: name)
                     }
                 }
             }
@@ -145,7 +179,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         a.view.addSubview(spin)
         NSLayoutConstraint.activate([spin.centerXAnchor.constraint(equalTo: a.view.centerXAnchor), spin.bottomAnchor.constraint(equalTo: a.view.bottomAnchor, constant: -22)])
         busy = a
-        (presentedViewController ?? self).present(a, animated: true)
+        host.present(a, animated: true)
     }
     private func hideBusy(_ then: @escaping () -> Void) {
         guard let b = busy else { return then() }
@@ -153,31 +187,49 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         b.dismiss(animated: true, completion: then)
     }
 
-    private func explain(_ error: Error, file: String) {
+    private func explain(_ error: Error, file: String, name: String? = nil) {
         let msg: String
+        var searchWeb = false
         switch error {
         case ImportError.notHTML5(let engine):
-            msg = "هاي اللعبة مبنية بـ \(engine)، يعني فيها كود أندرويد بيشتغل مباشرة عالجهاز. هاد ما بيشتغل عالآيفون.\n\nبوابة بتشغّل بس الألعاب المبنية بالويب (HTML5)، متل ألعاب Construct وPhaser وGDevelop وCordova."
+            msg = "هاي اللعبة مبنية بـ \(engine)، يعني فيها كود أندرويد بيشتغل مباشرة عالجهاز، وهاد ما بيشتغل عالآيفون.\n\nبوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot.\n\nنصيحة: كتير ألعاب عـitch.io إلها نسخة بتنلعب بالمتصفح، ودوّر عليها."
+            searchWeb = true
+        case ImportError.godotCSharp:
+            msg = "هاي لعبة Godot مكتوبة بلغة C#، ومحرّك Godot للويب ما بيشغّل C#. ألعاب Godot العادية (GDScript) بتشتغل."
+            searchWeb = true
+        case ImportError.encrypted:
+            msg = "ملفات هاي اللعبة مشفّرة من صاحبها، فما بقدر افتحها."
+        case ImportError.desktop(let os):
+            msg = "هاد ملف للكمبيوتر (\(os))، مش لعبة أندرويد ولا لعبة ويب."
+            searchWeb = true
         case ImportError.noGame:
             msg = "ما لقيت لعبة جوّا هالملف."
         case is ZipError:
-            msg = "الملف مش APK، أو إنه خربان. جرّب تنزّله من جديد."
+            msg = "الملف مش APK ولا ZIP، أو إنه خربان. جرّب تنزّله من جديد."
         default:
             msg = error.localizedDescription
         }
-        let a = UIAlertController(title: "ما بتشتغل: \(file)", message: msg, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "تمام", style: .default))
-        present(a, animated: true)
+        let a = UIAlertController(title: "ما بتشتغل: \(name ?? file)", message: msg, preferredStyle: .alert)
+        if searchWeb {
+            let q = (name ?? (file as NSString).deletingPathExtension).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            a.addAction(UIAlertAction(title: "دوّر على نسخة ويب", style: .default) { [weak self] _ in
+                self?.openItch(at: URL(string: "https://itch.io/search?q=\(q)"))
+            })
+        }
+        a.addAction(UIAlertAction(title: "تمام", style: .cancel))
+        host.present(a, animated: true)
     }
 
     @objc private func help() {
         let text = """
-        بوابة بتفتح ملفات APK وبتشغّل الألعاب المبنية بالويب (HTML5) جوّاها، بدون أندرويد.
+        بوابة بتفتح ملفات APK وZIP وبتشغّل الألعاب اللي جوّاها، بدون أندرويد.
 
-        ✅ بتشتغل غالباً: ألعاب Construct 2/3، Phaser، GDevelop، Cordova، Capacitor، وكتير من الألعاب الصغيرة.
-        ❌ ما بتشتغل: ألعاب Unity وUnreal وGodot وFlutter، والتطبيقات المكتوبة بـ Java أو Kotlin، لأنها كود أندرويد مباشر.
+        ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4 (بتنزل محرّك Godot مرة وحدة أول ما تفتح أول لعبة).
+        ❌ ما بتشتغل: Unity وUnreal وGameMaker وFlutter، وتطبيقات Java/Kotlin، وألعاب Godot المكتوبة بـ C#. هدول كود أندرويد مباشر.
 
-        إضافة لعبة: اكبس + واختار الملف، أو من تطبيق الملفات أو Safari اختار «مشاركة» ثم بوابة.
+        🌐 itch.io: اكبس زر الكرة الأرضية. أي APK أو ZIP بتنزّله من هناك بيدخل المكتبة لحاله. ولعبة الويب اللي بتنلعب بالصفحة، اكبس «ضيف للمكتبة».
+
+        إضافة ملف: اكبس + واختار الملف، أو من تطبيق الملفات أو Safari اختار «مشاركة» ثم بوابة.
         جوّا اللعبة: الزر الصغير فوق بيسكّر اللعبة أو بيبلّشها من جديد.
         الإعلانات والدفع جوّا الألعاب ما بتشتغل هون.
         """
@@ -205,8 +257,11 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
     override func collectionView(_ cv: UICollectionView, contextMenuConfigurationForItemAt ip: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         let g = store.games[ip.item]
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-            UIMenu(title: g.name, children: [
-                UIAction(title: "شغّل", image: UIImage(systemName: "play.fill")) { [weak self] _ in self?.play(g) },
+            var items: [UIMenuElement] = [UIAction(title: "شغّل", image: UIImage(systemName: "play.fill")) { [weak self] _ in self?.play(g) }]
+            if let s = g.source, let u = URL(string: s) {
+                items.append(UIAction(title: "صفحة اللعبة على itch.io", image: UIImage(systemName: "globe")) { [weak self] _ in self?.openItch(at: u) })
+            }
+            return UIMenu(title: g.name, children: items + [
                 UIAction(title: "غيّر الاسم", image: UIImage(systemName: "pencil")) { [weak self] _ in self?.rename(g) },
                 UIAction(title: "احذف", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in self?.store.delete(g); self?.refresh() },
             ])
@@ -225,6 +280,6 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
     }
 
     private func play(_ g: GameMeta) {
-        present(PlayerViewController(game: g), animated: true)
+        host.present(PlayerViewController(game: g), animated: true)
     }
 }
