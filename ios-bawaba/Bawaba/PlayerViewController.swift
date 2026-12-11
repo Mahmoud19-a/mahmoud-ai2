@@ -37,7 +37,7 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
         cfg.userContentController.add(WeakHandler(self), name: "bawaba")
-        if let u = Bundle.main.url(forResource: "bawaba-shim", withExtension: "js", subdirectory: "Web"), let js = try? String(contentsOf: u) {
+        if let u = Bundle.main.url(forResource: "bawaba-shim", withExtension: "js", subdirectory: "Web"), let js = try? String(contentsOf: u, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
         web = WKWebView(frame: view.bounds, configuration: cfg)
@@ -113,7 +113,7 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         UIApplication.shared.isIdleTimerDisabled = true
         if #available(iOS 16.0, *) {
             setNeedsUpdateOfSupportedInterfaceOrientations()
-            view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+            view.window?.windowScene?.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: mask)) { _ in }
         }
     }
     override func viewWillDisappear(_ animated: Bool) {
@@ -128,7 +128,8 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         if type == "error" {
             let msg = (body["message"] as? String) ?? "?"
             let src = ((body["source"] as? String) ?? "").components(separatedBy: "/").last ?? ""
-            errors.append(src.isEmpty ? msg : "\(msg)\n(\(src):\(body["line"] ?? 0))")
+            let line = (body["line"] as? Int) ?? 0
+            errors.append(src.isEmpty ? msg : "\(msg)\n(\(src):\(line))")
             if errors.count > 40 { errors.removeFirst() }
         }
     }

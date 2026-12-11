@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 private final class GameCell: UICollectionViewCell {
     let icon = UIImageView()
     let name = UILabel()
-    let tag = UILabel()
+    let kind = UILabel()
     override init(frame: CGRect) {
         super.init(frame: frame)
         icon.contentMode = .scaleAspectFill
@@ -15,18 +15,18 @@ private final class GameCell: UICollectionViewCell {
         name.font = .systemFont(ofSize: 14, weight: .semibold)
         name.textAlignment = .center
         name.numberOfLines = 2
-        tag.font = .systemFont(ofSize: 11)
-        tag.textColor = .secondaryLabel
-        tag.textAlignment = .center
-        [icon, name, tag].forEach { $0.translatesAutoresizingMaskIntoConstraints = false; contentView.addSubview($0) }
+        kind.font = .systemFont(ofSize: 11)
+        kind.textColor = .secondaryLabel
+        kind.textAlignment = .center
+        [icon, name, kind].forEach { $0.translatesAutoresizingMaskIntoConstraints = false; contentView.addSubview($0) }
         NSLayoutConstraint.activate([
             icon.topAnchor.constraint(equalTo: contentView.topAnchor),
             icon.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
             icon.widthAnchor.constraint(equalToConstant: 84), icon.heightAnchor.constraint(equalToConstant: 84),
             name.topAnchor.constraint(equalTo: icon.bottomAnchor, constant: 8),
             name.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), name.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            tag.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2),
-            tag.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), tag.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            kind.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 2),
+            kind.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), kind.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
         ])
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -194,7 +194,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         let c = cv.dequeueReusableCell(withReuseIdentifier: "g", for: ip) as! GameCell
         let g = store.games[ip.item]
         c.name.text = g.name
-        c.tag.text = g.orientation == "landscape" ? "\(g.engine) · أفقي" : g.engine
+        c.kind.text = g.orientation == "landscape" ? "\(g.engine) · أفقي" : g.engine
         if let img = store.icon(g) { c.icon.image = img; c.icon.contentMode = .scaleAspectFill }
         else { c.icon.image = UIImage(systemName: "gamecontroller.fill"); c.icon.contentMode = .center; c.icon.tintColor = Theme.accent }
         return c

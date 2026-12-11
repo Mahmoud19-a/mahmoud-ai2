@@ -31,8 +31,8 @@ final class GameSchemeHandler: NSObject, WKURLSchemeHandler {
                 return
             }
             var body = data, status = 200, contentRange: String?
-            if let r = rangeHeader, let (a, b) = Self.parseRange(r, size: data.count) {
-                body = data.subdata(in: a..<(b + 1)); status = 206; contentRange = "bytes \(a)-\(b)/\(data.count)"
+            if let r = rangeHeader, let rg = Self.parseRange(r, size: data.count) {
+                body = data.subdata(in: rg.0..<(rg.1 + 1)); status = 206; contentRange = "bytes \(rg.0)-\(rg.1)/\(data.count)"
             }
             DispatchQueue.main.async { self.send(task, url: url, data: body, mime: Self.mime(for: file.pathExtension), status: status, range: contentRange) }
         }
