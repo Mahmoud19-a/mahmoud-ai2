@@ -4,7 +4,7 @@
 let S = null;
 const App = {
   replyTo: null, dmReply: null, dmTyping: {}, generating: false, onPhoto: null, form: {}, anim: null, tabIdx: null,
-  feedN: 0, reelsMuted: true, expanded: {}, profTab: {}, exploreTopic: 'all', q: '', searchTab: 'accounts', create: null, showSugg: {},
+  feedN: 0, reelsMuted: null, expanded: {}, profTab: {}, exploreTopic: 'all', q: '', searchTab: 'accounts', create: null, showSugg: {},
 };
 const TAB_ORDER = ['home', 'explore', 'create', 'reels', 'profile'];
 const nav = { stack: [{ v: 'home', p: {} }] };
@@ -126,6 +126,7 @@ function render(force = false) {
   if (!S) return;
   if (!S.onboarded && cur().v !== 'onboard') nav.stack = [{ v: 'onboard', p: {} }];
   const { v, p } = cur();
+  if (v !== 'reels') Music.stop();
   const view = $('#view'), anim = App.anim;
   if (!force && STATIC_VIEWS.has(v)) { renderTabs(); return; }
   const keep = {}; $$('[data-keep]', view).forEach((el) => { keep[el.dataset.keep] = el.value; });
@@ -389,9 +390,10 @@ function bindPull() {
 let lastTap = { id: null, t: 0, x: 0, y: 0 };
 document.addEventListener('click', (e) => {
   const m = e.target.closest('[data-dbl]'); if (!m || e.target.closest('[data-act]')) return;
-  const now = Date.now(), id = m.dataset.dbl;
+  const now = Date.now(), id = m.dataset.dbl, inReel = !!m.closest('.reel');
+  clearTimeout(lastTap.tm);
   if (lastTap.id === id && now - lastTap.t < 330) { likePost(id, true); heartBurst(m); lastTap = { id: null, t: 0 }; }
-  else lastTap = { id, t: now };
+  else lastTap = { id, t: now, tm: inReel ? setTimeout(() => { lastTap = { id: null, t: 0 }; reelSound(!App.reelsMuted, m.closest('.reel')); }, 330) : 0 };
 }, true);
 document.addEventListener('scroll', (e) => {
   const tr = e.target; if (!tr.classList || !tr.classList.contains('car-t')) return;

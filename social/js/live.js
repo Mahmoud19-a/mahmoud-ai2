@@ -127,7 +127,7 @@ const Live = {
   id: null, tms: [], viewers: 0, el() { return $('#live'); },
   open(id) {
     if (!id || liveNow() !== id) { toast(t('liveEnded')); render(); return; }
-    Voice.stop(); this.close(true);
+    Voice.stop(); Music.stop(); this.close(true);
     const c = charById(id); this.id = id; this.viewers = 180 + (hashN(id + Math.floor(Date.now() / LIVE_SLOT)) % 4200);
     const el = document.createElement('div'); el.id = 'live'; el.className = 'live';
     el.innerHTML = `<div class="lv-media"><img ${Gen.isGen(facePhoto(id)) ? Gen.imgAttrs(facePhoto(id)) : `src="${esc(facePhoto(id))}"`} alt=""></div><div class="lv-shade"></div>
@@ -197,7 +197,7 @@ const Call = {
   el() { return $('#call'); },
   open(id, video = false) {
     if (isBlocked(id)) { toast(t('cantMsg')); return; }
-    Voice.stop(); Live.close(true); this.end(true);
+    Voice.stop(); Music.stop(); Live.close(true); this.end(true);
     const c = charById(id); if (!c) return;
     Object.assign(this, { id, video, t0: 0, mic: true, spk: true, lines: [] });
     const el = document.createElement('div'); el.id = 'call'; el.className = 'call';
