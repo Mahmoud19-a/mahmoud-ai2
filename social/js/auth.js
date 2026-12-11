@@ -205,8 +205,9 @@ const Auth = (() => {
     const tin = now - A.shownAt;
     if (A.anim && tin < 0.6) { const k = eIO(clamp((tin - 0.06) / 0.3)); card = k; cScale = 1.04 - 0.04 * k; cBlur = 7 * (1 - k); bg = eIO(clamp(tin / 0.45)); }
     if (S2.tOk != null) { const g = now - S2.tOk, k = eIO(clamp((g - 1.38) / 0.3)), kd = eIO(clamp((g - 1.38) / 0.45)); card = Math.min(card, 1 - k); cBlur = 9 * k; cScale = 1 - 0.035 * k; bg = Math.min(bg, 1 - kd); }
-    A.el.style.background = `rgba(0,0,0,${(0.5 * bg).toFixed(3)})`;
-    const bf = `blur(${(22 * bg).toFixed(2)}px) saturate(${(1 + 0.2 * bg).toFixed(2)})`; A.el.style.backdropFilter = bf; A.el.style.webkitBackdropFilter = bf;
+    // a page of its own: solid black, the app stays hidden until the log in is done
+    A.el.style.background = `radial-gradient(120% 70% at 50% 0%, rgba(20,184,166,${(0.16 * bg).toFixed(3)}), transparent 60%), rgba(0,0,0,${bg.toFixed(3)})`;
+    if (S2.tOk != null && now - S2.tOk > 1.3) document.documentElement.classList.remove('au-lock');
     const cd = q('au-card'); cd.style.opacity = card.toFixed(3); cd.style.filter = cBlur > 0.05 ? `blur(${cBlur.toFixed(2)}px)` : 'none'; cd.style.transform = `scale(${cScale.toFixed(4)})`;
 
     // field outline: sags with a weak password, breaks open when it fails
@@ -367,13 +368,14 @@ const Auth = (() => {
     Object.assign(A, { events: [], t0: performance.now(), startMode: mode, shownAt: 0, lastSound: -1, prevVal: '', anim, S: null, maxH: 0 });
     pools.dots = []; pools.glyphs = []; pools.loose = [];
     const el = document.createElement('div'); el.id = 'auth'; el.innerHTML = html(mode); document.body.appendChild(el); A.el = el;
+    document.documentElement.classList.add('au-lock');
     labels(mode); bind(); fit();
     if (typeof Music !== 'undefined') Music.stop();
     A.raf = requestAnimationFrame(draw);
   }
   function close() {
     cancelAnimationFrame(A.raf); if (!A.el) return;
-    A.el.remove(); A.el = null;
+    A.el.remove(); A.el = null; document.documentElement.classList.remove('au-lock');
     if (window.visualViewport) { visualViewport.removeEventListener('resize', fit); visualViewport.removeEventListener('scroll', fit); }
     removeEventListener('resize', fit);
     if (typeof render === 'function') render(true);

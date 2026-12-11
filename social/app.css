@@ -1122,3 +1122,5 @@ img[data-gen], .st-bg[data-gen], .cl-bg[data-gen] { background: linear-gradient(
 #auBtn .au-spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(0,33,30,.25); border-top-color: #00211e; display: block; box-sizing: border-box; }
 #au-card .au-foot { position: absolute; top: 590px; left: 36px; right: 36px; text-align: center; font-size: 19px; line-height: 30px; color: rgba(255,255,255,.6); }
 #auSwitch { border: 0; background: none; color: #2dd4bf; font: inherit; font-weight: 700; padding: 0 4px; cursor: pointer; }
+html.au-lock, html.au-lock body { background: #000; }
+html.au-lock body > *:not(#auth):not(#splash) { visibility: hidden; }
