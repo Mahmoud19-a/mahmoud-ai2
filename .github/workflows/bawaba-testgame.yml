@@ -1,0 +1,45 @@
+name: Build Star Catch test APK (HTML5 game for Bawaba)
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['bawaba-testgame/**', '.github/workflows/bawaba-testgame.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build the Cordova APK
+        working-directory: bawaba-testgame
+        run: |
+          npm i -g cordova@12
+          npm pack phaser@3.80.1 && tar xzf phaser-3.80.1.tgz package/dist/phaser.min.js && cp package/dist/phaser.min.js www/js/ && rm -rf package phaser-*.tgz
+          cordova telemetry off
+          cordova platform add android@13
+          cordova plugin add cordova-plugin-device
+          cordova build android --debug
+          cp platforms/android/app/build/outputs/apk/debug/app-debug.apk ../StarCatch.apk
+          ls -lh ../StarCatch.apk
+      - name: Publish as a GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-testgame-${{ github.run_number }}
+          name: Star Catch test APK ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: StarCatch.apk
+          body: |
+            A small HTML5 game packed as a real Android APK, for testing the Bawaba player.
+            لعبة ويب صغيرة مبنية كـAPK أندرويد حقيقي، لتجربة تطبيق بوابة.

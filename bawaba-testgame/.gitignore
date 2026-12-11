@@ -1,0 +1,4 @@
+node_modules/
+platforms/
+plugins/
+www/js/phaser.min.js
