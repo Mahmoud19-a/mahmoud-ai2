@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.sada'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.sada'
+        minSdk 24            // Android 7.0 and up
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress 'jpg', 'png', 'webp', 'woff2', 'mp3', 'json' }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
+
+// the whole web app is packed inside the APK, so it works offline
+tasks.register('copyWebApp', Copy) {
+    from("${rootDir}/../social") { exclude 'sw.js' }
+    into "${projectDir}/src/main/assets/social"
+}
+preBuild.dependsOn copyWebApp
