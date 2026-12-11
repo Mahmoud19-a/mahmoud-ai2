@@ -613,6 +613,9 @@ textarea.field { min-height: 90px; resize: vertical; }
 [dir=rtl] .mq span { animation-name: mqr; }
 @keyframes mqr { from { transform: translateX(0); } to { transform: translateX(60%); } }
 .reel-more { height: 30vh; color: #fff; }
+.reel-snd { position: absolute; top: 50%; left: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; animation: rsnd .9s ease forwards; }
+@keyframes rsnd { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
+.reel-audio { cursor: pointer; }
 .reels-v .empty, .reels-v .empty h3 { color: #fff; }
 .reels-v .empty-ic { border-color: #fff; color: #fff; }
 

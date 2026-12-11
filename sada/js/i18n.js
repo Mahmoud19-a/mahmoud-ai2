@@ -29,7 +29,7 @@ const STR = {
     t_all: 'For you', t_art: 'Art', t_travel: 'Travel', t_fitness: 'Fitness', t_food: 'Food', t_fashion: 'Style', t_books: 'Books', t_music: 'Music', t_gaming: 'Gaming', t_nature: 'Nature', t_study: 'Study', t_fun: 'Fun',
     nothingHere: 'Nothing here yet', exploreEmpty: 'Pull new posts on Home and they show up here.', accounts: 'Accounts', tags: 'Tags', places: 'Places', recent: 'Recent', clearAll: 'Clear all', noResults: 'No results', postsLc: 'posts', top: 'Top', recentT: 'Recent', discoverPeople: 'Discover people',
     // reels
-    originalAudio: 'Original audio', noReels: 'No reels yet', noReelsSub: 'Photo posts from characters play here.', voiceOn: 'Voice captions on', voiceOff: 'Voice captions off',
+    originalAudio: 'Original audio', noReels: 'No reels yet', noReelsSub: 'Photo posts from characters play here.', voiceOn: 'Voice captions on', voiceOff: 'Voice captions off', reelSound: 'Sound',
     // profile
     posts: 'Posts', followers: 'followers', followingCount: 'following', message: 'Message', editProfile: 'Edit profile', shareProfile: 'Share profile', followedBy: 'Followed by', noPostsYet: 'No posts yet', noTagged: 'No photos of her yet', tagged: 'Tagged', saved: 'Saved', likedPosts: 'Liked posts',
     shareFirst: 'Share photos', shareFirstSub: 'When you share photos, they will appear on your profile.', shareFirstBtn: 'Share your first photo', noSaved: 'Save', noSavedSub: 'Save photos you want to see again. Only you can see what you saved.',
@@ -95,7 +95,7 @@ const STR = {
     addComment: 'اكتب تعليق لـ {h}…', writeReply: 'اكتب رد…', replyingTo: 'رد على', postBtn: 'نشر', deleteComment: 'حذف التعليق؟',
     t_all: 'لك', t_art: 'فن', t_travel: 'سفر', t_fitness: 'رياضة', t_food: 'أكل', t_fashion: 'ستايل', t_books: 'كتب', t_music: 'موسيقى', t_gaming: 'ألعاب', t_nature: 'طبيعة', t_study: 'دراسة', t_fun: 'ضحك',
     nothingHere: 'ما في شي هون لسا', exploreEmpty: 'اسحب منشورات جديدة من الرئيسية وبتطلع هون.', accounts: 'حسابات', tags: 'وسوم', places: 'أماكن', recent: 'الأخيرة', clearAll: 'مسح الكل', noResults: 'ما في نتائج', postsLc: 'منشور', top: 'الأفضل', recentT: 'الأحدث', discoverPeople: 'اكتشف أشخاص',
-    originalAudio: 'صوت أصلي', noReels: 'ما في ريلز لسا', noReelsSub: 'منشورات الصور من الشخصيات بتشتغل هون.', voiceOn: 'صوت الوصف شغّال', voiceOff: 'صوت الوصف مطفي',
+    originalAudio: 'صوت أصلي', noReels: 'ما في ريلز لسا', noReelsSub: 'منشورات الصور من الشخصيات بتشتغل هون.', voiceOn: 'صوت الوصف شغّال', voiceOff: 'صوت الوصف مطفي', reelSound: 'الصوت',
     posts: 'منشورات', followers: 'متابِع', followingCount: 'يتابع', message: 'رسالة', editProfile: 'تعديل الحساب', shareProfile: 'مشاركة الحساب', followedBy: 'بيتابعها', noPostsYet: 'لا منشورات بعد', noTagged: 'ما في صور إلها لسا', tagged: 'الإشارات', saved: 'المحفوظات', likedPosts: 'منشورات أعجبتك',
     shareFirst: 'شارك صور', shareFirstSub: 'لما تشارك صور، بتطلع على حسابك.', shareFirstBtn: 'شارك أول صورة إلك', noSaved: 'احفظ', noSavedSub: 'احفظ الصور يلي بدك تشوفها مرة تانية. بس أنت بتشوف محفوظاتك.',
     noTaggedMe: 'صور إلك', noTaggedMeSub: 'لما حدا يعملك إشارة بصورة، بتطلع هون.', highlights: 'أبرز القصص', nobodyYet: 'ما في حدا لسا', andMore: 'و{n} غيرهم', removeFollower: 'إزالة المتابِع', removeFollowerQ: 'إزالة المتابِع؟', removeFollowerSub: 'ما رح نخبره إنه انشال.',

@@ -239,8 +239,7 @@ document.addEventListener('click', async (e) => {
     case 'stab': App.searchTab = el.dataset.k; $$('.segs button').forEach((b) => b.classList.toggle('on', b.dataset.k === App.searchTab)); $('#sres').innerHTML = searchResults(App.q); break;
     case 'rmRecent': S.recent = S.recent.filter((x) => x !== el.dataset.q); save(); $('#sres').innerHTML = searchResults(App.q); break;
     case 'clearRecent': S.recent = []; save(); $('#sres').innerHTML = searchResults(App.q); break;
-    case 'reelMute': App.reelsMuted = !App.reelsMuted; el.innerHTML = icon(App.reelsMuted ? 'volume-x' : 'volume-2', 25); toast(App.reelsMuted ? t('voiceOff') : t('voiceOn'), 1400);
-      if (App.reelsMuted) Voice.stop(); else { const p = S.posts.find((x) => x.id === App.reelOn); if (p && p.text) Voice.speak(p.text, charById(p.author), 'reel' + p.id); } break;
+    case 'reelMute': reelSound(!App.reelsMuted); break;
     case 'reelCap': App.expanded['rc' + id] = !App.expanded['rc' + id]; el.classList.toggle('open'); break;
     case 'hideSugg': S.hiddenSugg.push(id); save(); { const card = el.closest('.sg'); if (card) card.remove(); } break;
 

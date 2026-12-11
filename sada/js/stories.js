@@ -177,14 +177,25 @@ function reelHTML(p) {
     <div class="reel-info"><div class="reel-who"><button data-act="char" data-id="${p.author}">${avatar(p.author, 34)}</button><b dir="ltr" data-act="char" data-id="${p.author}">${esc(c.handle || '')}</b>${tick(p.author)}
       ${!isFollowing(p.author) ? `<button class="fpill w" data-act="follow" data-id="${p.author}">${t('follow')}</button>` : ''}</div>
       ${p.text ? `<div class="reel-cap ${App.expanded['rc' + p.id] ? 'open' : ''}" data-act="reelCap" data-id="${p.id}" dir="auto">${richText(p.text)}</div>` : ''}
-      <div class="reel-audio">${icon('music', 13)}<span class="clip1">${esc(c.handle || '')} · ${t('originalAudio')}${p.location ? ' · ' + esc(p.location) : ''}</span></div></div></section>`;
+      <div class="reel-audio" data-act="reelMute">${icon('music', 13)}<span class="clip1">${esc(c.handle || '')} · ${t('originalAudio')}${p.location ? ' · ' + esc(p.location) : ''}</span></div></div></section>`;
+}
+function reelKey(p) { return 'reel:' + p.id + ':' + p.author; }
+function reelSoundIcon() { return icon(App.reelsMuted ? 'volume-x' : 'volume-2', 25); }
+// turn reel music on/off (tap on a reel or the speaker button)
+function reelSound(mute, reelEl) {
+  App.reelsMuted = mute; S.settings.reelsMuted = mute; save();
+  const b = $('.reels-hd [data-act="reelMute"]'); if (b) b.innerHTML = reelSoundIcon();
+  if (mute) Music.stop(); else { const p = S.posts.find((x) => x.id === App.reelOn); if (p) Music.play(reelKey(p), p.author); }
+  const r = reelEl || $(`.reel[data-rid="${App.reelOn}"]`);
+  if (r) { const old = $('.reel-snd', r); if (old) old.remove(); r.insertAdjacentHTML('beforeend', `<i class="reel-snd">${icon(mute ? 'volume-x' : 'volume-2', 30)}</i>`); setTimeout(() => { const f = $('.reel-snd', r); if (f) f.remove(); }, 900); }
 }
 V.reels = () => {
+  if (App.reelsMuted == null) App.reelsMuted = !!S.settings.reelsMuted;
   if (!App.reels || App.reels.filter((id) => S.posts.some((p) => p.id === id)).length < 3) App.reels = shuffle(reelPool()).map((p) => p.id);
   App.reelsN = Math.max(App.reelsN || 0, 5);
   const list = App.reels.slice(0, App.reelsN).map((id) => S.posts.find((p) => p.id === id)).filter(Boolean);
   return {
-    head: `<div class="hd reels-hd"><h1>${t('reels')}</h1><div class="hd-r"><button class="ib" data-act="reelMute" aria-label="voice">${icon(App.reelsMuted ? 'volume-x' : 'volume-2', 25)}</button><button class="ib" data-act="tab" data-v="create">${icon('camera', 25)}</button></div></div>`,
+    head: `<div class="hd reels-hd"><h1>${t('reels')}</h1><div class="hd-r"><button class="ib" data-act="reelMute" aria-label="${t('reelSound')}">${reelSoundIcon()}</button><button class="ib" data-act="tab" data-v="create">${icon('camera', 25)}</button></div></div>`,
     html: list.length ? `${list.map(reelHTML).join('')}<div id="more" class="more reel-more">${spinner()}</div>` : empty('clapperboard', t('noReels'), t('noReelsSub')),
     full: true, cls: 'reels-v', after: bindReels,
   };
@@ -197,8 +208,8 @@ function bindReels(view) {
       const r = e.target, id = r.dataset.rid;
       if (e.isIntersecting && e.intersectionRatio > 0.6) {
         r.classList.add('on'); App.reelOn = id;
-        if (!App.reelsMuted) { const p = S.posts.find((x) => x.id === id); if (p && p.text && Voice.speaking !== 'reel' + id) Voice.speak(p.text, charById(p.author), 'reel' + id); }
-      } else { r.classList.remove('on'); if (Voice.speaking === 'reel' + id || Voice.loading === 'reel' + id) Voice.stop(); }
+        if (!App.reelsMuted) { const p = S.posts.find((x) => x.id === id); if (p) Music.play(reelKey(p), p.author); }
+      } else r.classList.remove('on');
     });
   }, { root: view, threshold: [0, 0.6, 1] });
   $$('.reel', view).forEach((r) => reelObs.observe(r));
