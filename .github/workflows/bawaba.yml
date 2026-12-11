@@ -28,6 +28,20 @@ jobs:
             echo "no test APK release yet"; rmdir ios-bawaba/Bawaba/Demo
           fi
 
+      - name: Bundle the Godot test game as a second demo (without its Android engine, which Bawaba does not use)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(.tag_name | startswith("bawaba-godottest-"))][0].tag_name' || true)
+          if [ -n "$tag" ] && [ "$tag" != "null" ]; then
+            mkdir -p ios-bawaba/Bawaba/Demo
+            gh release download "$tag" -R "${{ github.repository }}" -p GodotTest-4.8.apk -O ios-bawaba/Bawaba/Demo/GodotDemo.apk
+            zip -q -d ios-bawaba/Bawaba/Demo/GodotDemo.apk 'lib/*' 'classes*.dex' 'META-INF/*' || true
+            ls -lh ios-bawaba/Bawaba/Demo
+          else
+            echo "no Godot test APK release yet"
+          fi
+
       - name: Install XcodeGen
         run: brew install xcodegen
 

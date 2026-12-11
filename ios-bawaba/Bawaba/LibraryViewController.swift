@@ -38,6 +38,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
     private let empty = UIStackView()
     private var busy: UIAlertController?
     private var demoURL: URL? { Bundle.main.url(forResource: "StarCatch", withExtension: "apk", subdirectory: "Demo") }
+    private var godotDemoURL: URL? { Bundle.main.url(forResource: "GodotDemo", withExtension: "apk", subdirectory: "Demo") }
 
     init() {
         let l = UICollectionViewFlowLayout()
@@ -78,8 +79,8 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         var c0 = UIButton.Configuration.filled(); c0.title = "تصفّح ألعاب itch.io"; c0.image = UIImage(systemName: "globe"); c0.imagePadding = 8
         c0.cornerStyle = .large; c0.baseBackgroundColor = UIColor(red: 0.98, green: 0.36, blue: 0.36, alpha: 1)
         let itch = UIButton(configuration: c0, primaryAction: UIAction { [weak self] _ in self?.openItch(at: nil) })
-        var c2 = UIButton.Configuration.tinted(); c2.title = "جرّب اللعبة التجريبية"; c2.cornerStyle = .large
-        let demo = UIButton(configuration: c2, primaryAction: UIAction { [weak self] _ in if let u = self?.demoURL { self?.importFile(u) } })
+        var c2 = UIButton.Configuration.tinted(); c2.title = "جرّب الألعاب التجريبية"; c2.cornerStyle = .large
+        let demo = UIButton(configuration: c2, primaryAction: UIAction { [weak self] _ in self?.help() })
         demo.isHidden = demoURL == nil
         [img, t, s, itch, add, demo].forEach { empty.addArrangedSubview($0) }
         empty.axis = .vertical; empty.alignment = .center; empty.spacing = 14
@@ -234,7 +235,9 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         الإعلانات والدفع جوّا الألعاب ما بتشتغل هون.
         """
         let a = UIAlertController(title: "شو بتشغّل بوابة؟", message: text, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "فهمت", style: .default))
+        if let u = demoURL { a.addAction(UIAlertAction(title: "جرّب لعبة ويب تجريبية", style: .default) { [weak self] _ in self?.importFile(u) }) }
+        if let u = godotDemoURL { a.addAction(UIAlertAction(title: "جرّب لعبة Godot تجريبية", style: .default) { [weak self] _ in self?.importFile(u) }) }
+        a.addAction(UIAlertAction(title: "فهمت", style: .cancel))
         present(a, animated: true)
     }
 
