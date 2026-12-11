@@ -191,6 +191,7 @@ const Auth = (() => {
   function fit() {
     if (!A.el) return;
     const vv = window.visualViewport, vw = vv ? vv.width : innerWidth, vh = vv ? vv.height : innerHeight;
+    A.maxH = Math.max(A.maxH || 0, innerHeight, screen.height && screen.width < 900 ? Math.min(screen.height, 2000) : 0); A.el.style.height = A.maxH + 'px'; A.el.style.bottom = 'auto'; // stay full height when the keyboard is open
     const bx = q('au-box'); bx.style.height = vh + 'px'; bx.style.top = (vv ? vv.offsetTop : 0) + 'px';
     const s = Math.min((vw - 28) / W, (vh - 40) / H, 1.15);
     q('au-stage').style.transform = `scale(${s.toFixed(4)})`;
@@ -363,7 +364,7 @@ const Auth = (() => {
   function open({ anim = true, mode = 'in' } = {}) {
     if (A.el) return;
     S.auth = S.auth || { accounts: [], user: null };
-    Object.assign(A, { events: [], t0: performance.now(), startMode: mode, shownAt: 0, lastSound: -1, prevVal: '', anim, S: null });
+    Object.assign(A, { events: [], t0: performance.now(), startMode: mode, shownAt: 0, lastSound: -1, prevVal: '', anim, S: null, maxH: 0 });
     pools.dots = []; pools.glyphs = []; pools.loose = [];
     const el = document.createElement('div'); el.id = 'auth'; el.innerHTML = html(mode); document.body.appendChild(el); A.el = el;
     labels(mode); bind(); fit();
