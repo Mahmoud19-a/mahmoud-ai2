@@ -430,7 +430,7 @@ document.addEventListener('click', async (e) => {
       Native.share([{ name: 'sada-export.json', mime: 'application/json', data }]); break;
     }
     case 'about': sheet(`<div class="about"><div class="ob-logo sm">${t('app')}</div><p class="muted">${t('aboutApp')}</p><p class="muted small">${S.chars.length} ${t('characters')} · ${S.posts.length} ${t('postsLc')}</p></div>`); break;
-    case 'reset': if (await ask(t('resetAll'), t('confirmReset'), t('del'))) { await Store.del('state'); S = freshState(); nav.stack = [{ v: 'onboard', p: {} }]; App.form = {}; addStarter(); render(true); } break;
+    case 'reset': if (await ask(t('resetAll'), t('confirmReset'), t('del'))) { await Store.del('state'); S = freshState(); nav.stack = [{ v: 'onboard', p: {} }]; App.form = {}; addStarter(); render(true); Auth.gate(); } break;
     case 'pickAvatar': pickPhoto(async (src) => { syncProfileFields(); S.me.avatar = await Media.put(await cropToAspect(src, 1, 640)); save(); render(true); }); break;
     case 'saveProfile': {
       syncProfileFields(); if (!S.me.name || !S.me.handle) { toast(t('nameRequired')); break; }

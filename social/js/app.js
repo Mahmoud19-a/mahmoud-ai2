@@ -22,7 +22,7 @@ function freshState() {
       autoVoice: false, voiceNotes: 'some', theme: 'dark', quality: 'high', private: false, push: true,
     },
     chars, followsByMe: chars.map((c) => c.id), followsMe: shuffle(chars).slice(0, 4).map((c) => c.id), deletedSeeds: [],
-    posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false,
+    posts: [], notifs: [], dms: {}, dmRead: {}, queue: [], lastFeedGen: 0, onboarded: false, auth: { accounts: [], user: null },
     stories: {}, storySeen: {}, storyLiked: {}, myStories: [], highlights: [], requests: [], recent: [], activity: {}, hiddenSugg: [], starterFor: {}, muted: [], drafts: [], closeFriends: [], collections: [], blocked: [], pollVotes: {}, groups: {}, pinnedChats: [], mutedChats: [], chatTheme: {}, hiddenWords: [],
   };
 }
@@ -539,6 +539,7 @@ async function main() {
   if (!Native.has('store') && !standalone && /iPhone|iPad|iPod/.test(navigator.userAgent) && !S.a2hsDone) {
     setTimeout(() => sheet(`<div class="a2hs"><div class="a2hs-ic"><img src="icon-180.png" alt=""></div><h2>${t('installTitle')}</h2><p class="muted">${t('installText')}</p><button class="btn accent wide" data-act="a2hsOk">${t('gotIt')}</button></div>`), 1500);
   }
+  if (typeof Auth !== 'undefined') Auth.gate(); // log in first
   window.__ready = true;
   hideSplash();
 }
