@@ -1,0 +1,146 @@
+name: Bawaba Godot engines and test APKs
+
+# 1. Repackages Godot's official single-threaded web engine for each Godot version into a small zip
+#    (godot-<major.minor>.zip) on the release "bawaba-engines". Bawaba downloads the matching one the
+#    first time someone opens a Godot game, and runs the game's data with it.
+# 2. Exports the small test project in bawaba-godottest/ as real Android APKs with a few Godot versions,
+#    so the APK-to-web path can be tested on real files.
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['bawaba-godottest/**', '.github/workflows/bawaba-godot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "3.6.3", short: "3.6", test: true }
+          - { version: "4.3", short: "4.3", test: true }
+          - { version: "4.4.1", short: "4.4", test: false }
+          - { version: "4.5.2", short: "4.5", test: false }
+          - { version: "4.6.3", short: "4.6", test: false }
+          - { version: "4.7.2", short: "4.7", test: false }
+          - { version: "4.8", short: "4.8", test: true }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download export templates
+        run: |
+          v=${{ matrix.version }}
+          curl -fsSL --retry 3 -o tpl.tpz "https://github.com/godotengine/godot/releases/download/${v}-stable/Godot_v${v}-stable_export_templates.tpz"
+          ls -lh tpl.tpz
+          unzip -l tpl.tpz | grep -E "web|webassembly|android_(debug|release)\.apk|version" || true
+
+      - name: Package the web engine
+        run: |
+          v=${{ matrix.version }}; s=${{ matrix.short }}
+          case "$v" in 3.*) t=templates/webassembly_release.zip ;; *) t=templates/web_nothreads_release.zip ;; esac
+          unzip -p tpl.tpz "$t" > web.zip
+          mkdir -p e "godot-$s" && unzip -q web.zip -d e && ls -la e
+          cp e/godot.js e/godot.wasm "godot-$s/"
+          cp e/godot.audio*.js "godot-$s/" 2>/dev/null || true
+          curl -fsSL -o "godot-$s/LICENSE.txt" "https://raw.githubusercontent.com/godotengine/godot/${v}-stable/LICENSE.txt"
+          printf 'Godot Engine %s web export template (single-threaded), unchanged. https://godotengine.org/license\n' "$v" > "godot-$s/README.txt"
+          echo "$v" > "godot-$s/VERSION.txt"
+          (cd "godot-$s" && zip -q -9 -r "../godot-$s.zip" .)
+          mkdir -p out && mv "godot-$s.zip" out/ && ls -lh out
+
+      - name: Install the Godot editor and Android templates
+        if: matrix.test
+        run: |
+          v=${{ matrix.version }}
+          tv=$(unzip -p tpl.tpz templates/version.txt | tr -d '\r\n'); echo "templates: $tv"
+          case "$v" in
+            3.*) curl -fsSL -o ed.zip "https://github.com/godotengine/godot/releases/download/${v}-stable/Godot_v${v}-stable_linux_headless.64.zip"
+                 tdir="$HOME/.local/share/godot/templates/$tv" ;;
+            *)   curl -fsSL -o ed.zip "https://github.com/godotengine/godot/releases/download/${v}-stable/Godot_v${v}-stable_linux.x86_64.zip"
+                 tdir="$HOME/.local/share/godot/export_templates/$tv" ;;
+          esac
+          unzip -q ed.zip -d ed && mv ed/Godot_* ./godot && chmod +x godot
+          mkdir -p "$tdir"
+          unzip -j -o tpl.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$tdir"
+          ls -la "$tdir"
+
+      - name: Export the test game as an APK
+        if: matrix.test
+        run: |
+          v=${{ matrix.version }}; s=${{ matrix.short }}; tag=$(echo "$s" | tr -d .)
+          keytool -genkeypair -keystore "$HOME/debug.keystore" -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+          java_home="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$HOME/.config/godot"
+          case "$v" in 3.*) proj=bawaba-godottest/v3; fmt=2 ;; *) proj=bawaba-godottest/v4; fmt=3 ;; esac
+          major=${s%%.*}
+          for f in "editor_settings-$major.tres" "editor_settings-$s.tres"; do
+            cat > "$HOME/.config/godot/$f" <<EOF
+          [gd_resource type="EditorSettings" format=$fmt]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$java_home"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          done
+          sed -i "s/GODOT_MINOR/$s/; s/godottestPKG/godottest$tag/" "$proj/project.godot" "$proj/export_presets.cfg"
+          export JAVA_HOME="$java_home" PATH="$java_home/bin:$PATH"
+          case "$v" in
+            3.*) timeout 300 ./godot --path "$proj" --export-debug Android "$PWD/out/GodotTest-$s.apk" 2>&1 | tail -n 40 ;;
+            *)   timeout 180 ./godot --headless --path "$proj" --import 2>&1 | tail -n 15 || true
+                 timeout 300 ./godot --headless --path "$proj" --export-debug Android "$PWD/out/GodotTest-$s.apk" 2>&1 | tail -n 40 ;;
+          esac
+          ls -lh out
+          test -s "out/GodotTest-$s.apk"
+          unzip -l "out/GodotTest-$s.apk" | grep -E "assets/|lib/" | head -n 40
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-${{ matrix.short }}
+          path: out/*
+
+  publish:
+    needs: godot
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Collect files
+        run: |
+          mkdir -p engines tests
+          find dl -name 'godot-*.zip' -exec mv {} engines/ \;
+          find dl -name 'GodotTest-*.apk' -exec mv {} tests/ \;
+          ls -lh engines tests
+      - name: Engines release (fixed tag, files replaced in place)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-engines
+          name: Bawaba engines
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: engines/*
+          body: |
+            Godot Engine web runtimes (official single-threaded web export templates, unchanged, MIT licence) that Bawaba downloads to play Godot games from APK files.
+      - name: Test APK release
+        if: hashFiles('tests/*.apk') != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-godottest-${{ github.run_number }}
+          name: Bawaba Godot test APKs ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: tests/*
+          body: |
+            Tiny Godot test game exported as Android APKs (Godot 3.6, 4.3 and 4.8), used to test Bawaba's Godot support.

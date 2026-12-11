@@ -1,0 +1,18 @@
+; Bawaba Godot test game (Godot 4). The CI workflow exports it as an Android APK.
+config_version=5
+
+[application]
+config/name="Bawaba Godot Test"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("GODOT_MINOR", "Mobile")
+config/icon="res://icon.svg"
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
