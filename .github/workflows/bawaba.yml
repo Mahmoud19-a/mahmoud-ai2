@@ -1,0 +1,75 @@
+name: Build Bawaba IPA (APK HTML5 game player for iOS)
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['ios-bawaba/**', '.github/workflows/bawaba.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bundle the Star Catch test APK as the demo game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ios-bawaba/Bawaba/Demo
+          tag=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(.tag_name | startswith("bawaba-testgame-"))][0].tag_name' || true)
+          if [ -n "$tag" ] && [ "$tag" != "null" ]; then
+            gh release download "$tag" -R "${{ github.repository }}" -p StarCatch.apk -D ios-bawaba/Bawaba/Demo && ls -lh ios-bawaba/Bawaba/Demo
+          else
+            echo "no test APK release yet"; rmdir ios-bawaba/Bawaba/Demo
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec ios-bawaba/project.yml
+
+      - name: Build app (no code signing)
+        run: |
+          xcodebuild \
+            -project ios-bawaba/Bawaba.xcodeproj \
+            -scheme Bawaba \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || { grep -E "error:" build.log | head -n 80; tail -n 30 build.log; exit 1; }
+          grep -E "warning: .*/ios-bawaba/" build.log | sort -u | head -n 40 || true
+          tail -n 3 build.log
+
+      - name: Package IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/Bawaba.app out/Payload/
+          test -f out/Payload/Bawaba.app/Web/bawaba-shim.js
+          test -f out/Payload/Bawaba.app/Web/cordova-shim.js
+          ls out/Payload/Bawaba.app/Demo || true
+          cd out && zip -qry Bawaba.ipa Payload && ls -lh Bawaba.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bawaba-ipa
+          path: out/Bawaba.ipa
+
+      - name: Publish as a GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-build-${{ github.run_number }}
+          name: Bawaba ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: out/Bawaba.ipa
+          body: |
+            Bawaba plays HTML5 games packed inside Android APK files on iPhone. Unsigned IPA: install it with SideStore or AltStore.
+            بوابة بتشغّل ألعاب الويب (HTML5) الموجودة جوّا ملفات APK على الآيفون. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.
