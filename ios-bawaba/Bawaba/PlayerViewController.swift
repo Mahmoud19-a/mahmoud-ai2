@@ -81,6 +81,12 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func load() {
         if let online = game.url, let u = URL(string: online) { web.load(URLRequest(url: u)); return }
+        if game.contentURL == nil, game.contentReady != true, game.downloadChecked != true, game.runtime?.hasPrefix("renpy-") == true {
+            // a game added with an older Bawaba: look once whether it is a downloader game
+            game.downloadChecked = true
+            game.contentURL = RenPyPack.findDownloadURL(gameZip: GameStore.shared.webFolder(game).appendingPathComponent("game.zip"))
+            GameStore.shared.save(game)
+        }
         if let address = game.contentURL, game.contentReady != true { return offerGameDownload(address) }
         if let engine = GameStore.shared.needsEngine(game) { return downloadEngine(engine) }
         if let rt = game.runtime, rt.hasPrefix("renpy-") {

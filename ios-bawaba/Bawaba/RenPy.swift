@@ -257,7 +257,7 @@ enum RenPyPack {
             try withPool { try put(src.path, src.data(), from: src.file) }
             report(src.size)
         }
-        if downloader { result.downloadURL = urls.first { $0.hasSuffix("updates.json") } ?? urls.first }
+        if downloader { result.downloadURL = urls.first { $0.hasSuffix("updates.json") } ?? urls.first { $0.hasSuffix(".json") } ?? urls.first }
         // the engine saves each streamed file into game/<its folder>, which must already exist
         var folders = Set<String>()
         for (path, _) in remote {
@@ -294,9 +294,27 @@ enum RenPyPack {
     /// Web addresses of JSON files in a script (the updates.json of a downloader game).
     static func updateURLs(_ text: String) -> [String] {
         guard text.contains("http") else { return [] }
-        let re = try? NSRegularExpression(pattern: #"https?://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+\.json"#)
+        // a link ending in .json first; any other link (the address of updates.json without the name) after
         let ns = text as NSString
-        return re?.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) } ?? []
+        func find(_ pattern: String) -> [String] {
+            (try? NSRegularExpression(pattern: pattern))?.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) } ?? []
+        }
+        let json = find(#"https?://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+\.json"#)
+        let other = find(#"https?://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+"#).filter { !json.contains($0) && !$0.contains("renpy.org") }
+        return json + other.sorted { ($0.contains("update") ? 0 : 1) < ($1.contains("update") ? 0 : 1) }
+    }
+
+    /// The update address of a downloader game already converted (game.zip), for games added before Bawaba looked for it.
+    static func findDownloadURL(gameZip: URL) -> String? {
+        guard let zip = try? ZipArchive(url: gameZip) else { return nil }
+        var downloader = false, urls: [String] = []
+        for e in zip.entries where e.name.hasPrefix("game/") && (e.name.hasSuffix(".rpy") || e.name.hasSuffix(".rpyc")) && e.size < 60_000_000 {
+            guard let d = try? zip.data(e) else { continue }
+            let text = e.name.hasSuffix(".rpy") ? String(decoding: d, as: UTF8.self) : rpycText(d)
+            if text.contains("start_game_download") { downloader = true }
+            urls += updateURLs(text)
+        }
+        return downloader ? (urls.first { $0.hasSuffix(".json") } ?? urls.first) : nil
     }
 
     /// A 1×1 transparent PNG: the stand-in Ren'Py shows (stretched) until a streamed image has arrived.

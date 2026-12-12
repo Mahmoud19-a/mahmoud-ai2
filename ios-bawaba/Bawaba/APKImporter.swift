@@ -18,6 +18,7 @@ struct GameMeta: Codable, Equatable {
     var source: String?          // where the game came from (its itch.io page)
     var contentURL: String?      // Ren'Py downloader games: the updates.json the full game is downloaded from
     var contentReady: Bool?      // the full game has been downloaded
+    var downloadChecked: Bool?   // Ren'Py: already looked for a downloader address
 }
 
 enum ImportError: LocalizedError {
@@ -257,6 +258,7 @@ enum APKImporter {
             var meta = GameMeta(id: id, name: name, package: package, startPage: "index.html", orientation: orientation,
                                 engine: "Ren'Py \(major)", icon: iconName, added: Date(), runtime: RenPyPack.runtime(major: major))
             meta.contentURL = r.downloadURL
+            meta.downloadChecked = true
             try writeMeta(meta, in: dir)
             return meta
         } catch {

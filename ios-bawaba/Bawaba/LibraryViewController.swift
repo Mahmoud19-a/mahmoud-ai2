@@ -335,12 +335,13 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
         // opened where they are, not copied first: big games would need twice the room
         let p = UIDocumentPickerViewController(forOpeningContentTypes: folder ? [.folder] : types, asCopy: false)
         p.delegate = self
-        p.allowsMultipleSelection = !folder
+        p.allowsMultipleSelection = false      // one tap on a file opens it
         present(p, animated: true)
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        urls.forEach { importFile($0) }
+        // after the picker has gone, so the "opening" window shows on the home screen
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { urls.forEach { self.importFile($0) } }
     }
 
     /// APK files dropped into the app's folder through the Files app
@@ -402,6 +403,8 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
     private func hideBusy(_ then: @escaping () -> Void) {
         guard let b = busy else { return then() }
         busy = nil
+        // a window that never appeared cannot be closed: go on at once
+        guard b.presentingViewController != nil else { return then() }
         b.dismiss(animated: true, completion: then)
     }
 
