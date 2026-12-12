@@ -132,7 +132,9 @@ jobs:
           prerelease: true
           files: engines/*
           body: |
-            Godot Engine web runtimes (official single-threaded web export templates, unchanged, MIT licence) that Bawaba downloads to play Godot games from APK files.
+            Game engines that Bawaba downloads once, the first time a game needs them:
+            - godot-*.zip: Godot Engine's official single-threaded web export templates, unchanged (MIT licence).
+            - renpy-*.zip: Ren'Py's web engine from the official Ren'Py SDK web build (MIT licence, with LGPL libraries).
       - name: Test APK release
         if: hashFiles('tests/*.apk') != ''
         uses: softprops/action-gh-release@v2

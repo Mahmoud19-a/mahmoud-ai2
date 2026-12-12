@@ -1,0 +1,101 @@
+name: Bawaba Ren'Py engines and test APKs
+
+# 1. Builds a web version of Ren'Py's sample game with the official Ren'Py SDK and its web engine, for
+#    Ren'Py 8 (Python 3) and Ren'Py 7 (Python 2), and packs the engine part into renpy-<major.minor>.zip
+#    on the release "bawaba-engines" (see bawaba-tests/renpy_engine.py). Bawaba downloads the matching one
+#    the first time someone opens a Ren'Py game, and runs the game's own files with it.
+# 2. Builds test APKs laid out like Ren'Py's Android packager does (bawaba-tests/renpy_fake_apk.py).
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['bawaba-tests/renpy_*.py', '.github/workflows/bawaba-renpy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  renpy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "renpy-8.6", major: 8, proto: 5, versions: "8.6.2 8.6.1 8.6.0" }
+          - { name: "renpy-7.8", major: 7, proto: 2, versions: "7.8.7 7.8.6 7.8.5 7.8.4 7.8.3 7.8.2 7.8.1 7.8.0" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the Ren'Py SDK and its web engine
+        run: |
+          for v in ${{ matrix.versions }}; do
+            if curl -fsSL --retry 2 -o sdk.tar.bz2 "https://www.renpy.org/dl/$v/renpy-$v-sdk.tar.bz2" && \
+               curl -fsSL --retry 2 -o web.zip "https://www.renpy.org/dl/$v/renpy-$v-web.zip"; then echo "Ren'Py $v"; echo "V=$v" >> "$GITHUB_ENV"; break; fi
+          done
+          test -s web.zip
+          tar xjf sdk.tar.bz2 && mv renpy-*-sdk sdk
+          unzip -q web.zip -d webzip
+          if [ -d webzip/web ]; then mv webzip/web sdk/web; else mv webzip/*/web sdk/web; fi
+          ls -la sdk/web
+      - name: Build the sample game for the web
+        run: |
+          cd sdk
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 900 ./renpy.sh launcher web_build the_question --destination "$GITHUB_WORKSPACE/webout" 2>&1 | tail -n 30
+          cd ..
+          ls -la webout
+          unzip -l webout/game.zip | grep -v " game/" | head -n 25
+          unzip -l webout/game.zip | tail -n 1
+          grep -n "<script\|gameZipURL\|DEFAULT_GAME" webout/index.html | cut -c1-200 | head -n 20
+      - name: Pack the engine
+        run: |
+          mkdir -p out
+          python3 bawaba-tests/renpy_engine.py --name ${{ matrix.name }} --version "$V" --license sdk/LICENSE.txt webout "out/${{ matrix.name }}.zip"
+          unzip -l "out/${{ matrix.name }}.zip"
+      - name: Build the test APK
+        run: |
+          python3 bawaba-tests/renpy_fake_apk.py --major ${{ matrix.major }} --proto ${{ matrix.proto }} sdk/the_question/game "out/RenPyTest-${{ matrix.major }}.apk"
+          unzip -l "out/RenPyTest-${{ matrix.major }}.apk" | tail -n 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+
+  publish:
+    needs: renpy
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Collect files
+        run: |
+          mkdir -p engines tests
+          find dl -name 'renpy-*.zip' -exec mv {} engines/ \;
+          find dl -name 'RenPyTest-*.apk' -exec mv {} tests/ \;
+          ls -lh engines tests
+      - name: Engines release (fixed tag, files replaced in place)
+        if: hashFiles('engines/*.zip') != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-engines
+          name: Bawaba engines
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: engines/*
+          body: |
+            Game engines that Bawaba downloads once, the first time a game needs them:
+            - godot-*.zip: Godot Engine's official single-threaded web export templates, unchanged (MIT licence).
+            - renpy-*.zip: Ren'Py's web engine from the official Ren'Py SDK web build (MIT licence, with LGPL libraries).
+      - name: Test APK release
+        if: hashFiles('tests/*.apk') != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: bawaba-renpytest-${{ github.run_number }}
+          name: Bawaba Ren'Py test APKs ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: tests/*
+          body: |
+            Ren'Py's sample game "The Question" laid out like a Ren'Py Android APK, used to test Bawaba's Ren'Py support.
