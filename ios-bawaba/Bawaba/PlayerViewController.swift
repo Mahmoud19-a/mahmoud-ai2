@@ -237,6 +237,8 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
             + "حجم التنزيل: \(Self.gb(plan.downloadBytes)) جيجا\nبتاخد من مساحة جوالك: حوالي \(Self.gb(plan.gameBytes)) جيجا\n\n"
             + "الأفضل تكون على واي فاي، وخلّي بوابة مفتوحة لحتى يخلص. إذا انقطع، بيكمّل من محل ما وقف."
         if free < needed { msg += "\n\n⚠️ المساحة الفاضية عندك \(Self.gb(free)) جيجا، وبدها حوالي \(Self.gb(needed)). فضّي مساحة أول." }
+        // used by the simulator test (launch argument -bawabaAutoConfirm YES)
+        if UserDefaults.standard.bool(forKey: "bawabaAutoConfirm") { return runGameDownload(plan, d) }
         let a = UIAlertController(title: "نزّل اللعبة كاملة؟", message: msg, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: "مش هلّق", style: .cancel) { [weak self] _ in self?.dismiss(animated: true) })
         a.addAction(UIAlertAction(title: "نزّل", style: .default) { [weak self] _ in self?.runGameDownload(plan, d) })

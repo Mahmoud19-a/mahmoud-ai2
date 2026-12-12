@@ -44,6 +44,9 @@ targets:
         UIUserInterfaceStyle: Dark
         UIRequiresFullScreen: true
         UIFileSharingEnabled: true
+        # games download their files from their developers' own servers, some of them plain http
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
         LSSupportsOpeningDocumentsInPlace: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
