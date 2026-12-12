@@ -97,57 +97,95 @@ enum RenPyPack {
     static let audioTypes: Set<String> = ["ogg", "opus", "mp3", "wav", "mp2"]
     static let videoTypes: Set<String> = ["webm", "ogv", "mp4", "mkv", "avi", "m4v"]
 
-    struct Result { var name: String?; var icon: Data?; var zipped = 0; var streamed = 0; var archives = 0 }
+    struct Result {
+        var name: String?, icon: Data?, zipped = 0, streamed = 0, archives = 0
+        /// A "downloader" game (updater.start_game_download): the address of its updates.json.
+        var downloadURL: String?
+    }
 
-    /// Writes game.zip and the streamed files into `web`.
+    /// One file of the game: inside the APK, or on disk (a downloaded game).
+    struct Source {
+        let path: String
+        let data: () throws -> Data
+        let file: URL?
+        let extract: (URL) throws -> Void
+
+        static func inZip(_ zip: ZipArchive, _ f: (entry: ZipEntry, path: String)) -> Source {
+            Source(path: f.path, data: { try zip.data(f.entry) }, file: nil, extract: { try zip.extract(f.entry, to: $0) })
+        }
+        static func onDisk(_ url: URL, path: String) -> Source {
+            Source(path: path, data: { try Data(contentsOf: url, options: .mappedIfSafe) }, file: url, extract: { _ in })
+        }
+    }
+
     static func convert(_ zip: ZipArchive, files: [(entry: ZipEntry, path: String)], to web: URL) throws -> Result {
+        try convert(files.map { Source.inZip(zip, $0) }, to: web, moveFiles: false)
+    }
+
+    /// Writes game.zip and the streamed files into `web`. With `moveFiles`, files on disk are moved, not copied.
+    static func convert(_ sources: [Source], to web: URL, moveFiles: Bool) throws -> Result {
         var result = Result()
         let fm = FileManager.default
+        try fm.createDirectory(at: web, withIntermediateDirectories: true)
         let writer = try ZipWriter(url: web.appendingPathComponent("game.zip"))
         var remote: [(String, String)] = []
         var written = Set<String>()
-        let loose = Set(files.map { $0.path.lowercased() })
+        let loose = Set(sources.map { $0.path.lowercased() })
+        var downloader = false, urls: [String] = []
 
-        func put(_ path: String, _ data: Data) throws {
+        func put(_ path: String, _ data: Data, from file: URL? = nil) throws {
             let low = path.lowercased()
             guard written.insert(low).inserted else { return }
             if low == "options.rpy", result.name == nil { result.name = configName(String(decoding: data, as: UTF8.self)) }
             if low == "gui/window_icon.png" { result.icon = data }
+            if low.hasSuffix(".rpy") || low.hasSuffix(".rpyc") {
+                let text = low.hasSuffix(".rpy") ? String(decoding: data, as: UTF8.self) : rpycText(data)
+                if text.contains("start_game_download") { downloader = true }
+                urls += updateURLs(text)
+            }
             let ext = (low as NSString).pathExtension
             let parts = low.split(separator: "/").map(String.init)
             var kind: String?
             if imageTypes.contains(ext), parts.first != "gui", let s = imageSize(data) { kind = "image \(s.0),\(s.1)" }
             else if audioTypes.contains(ext), parts.dropLast().contains(where: { ["voice", "voices"].contains($0) }) { kind = "voice -" }
-            else if audioTypes.contains(ext), parts.dropLast().contains(where: { ["audio", "music", "musics", "bgm"].contains($0) }) { kind = "music -" }
+            else if audioTypes.contains(ext) { kind = "music -" }   // read from the phone when played, not kept in memory
             else if videoTypes.contains(ext) { kind = "video -" }
             if let k = kind {
                 let dest = web.appendingPathComponent("game").appendingPathComponent(path)
                 try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try data.write(to: dest)
+                if moveFiles, let f = file { try? fm.removeItem(at: dest); try fm.moveItem(at: f, to: dest) } else { try data.write(to: dest) }
                 if k.hasPrefix("image") { try writer.add("_placeholders/" + path, placeholderPNG) }
                 remote.append((path, k))
                 result.streamed += 1
             } else {
                 try writer.add("game/" + path, data)
                 result.zipped += 1
+                if moveFiles, let f = file { try? fm.removeItem(at: f) }
             }
         }
 
-        for f in files {
-            if f.path.lowercased().hasSuffix(".rpa") {
+        for src in sources {
+            if src.path.lowercased().hasSuffix(".rpa") {
                 // unpack the archive; files also present outside it win, as in Ren'Py
-                let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".rpa")
-                defer { try? fm.removeItem(at: tmp) }
-                try zip.extract(f.entry, to: tmp)
-                if let ok = try? unpackRPA(tmp, skip: loose, each: put), ok {
+                var archive = src.file
+                var tmp: URL?
+                if archive == nil {
+                    let t = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".rpa")
+                    try src.extract(t)
+                    archive = t; tmp = t
+                }
+                defer { if let t = tmp { try? fm.removeItem(at: t) } }
+                if let a = archive, let ok = try? unpackRPA(a, skip: loose, each: { try put($0, $1) }), ok {
                     result.archives += 1
+                    if moveFiles, let f = src.file { try? fm.removeItem(at: f) }
                     continue
                 }
-                try put(f.path, Data(contentsOf: tmp))     // an archive format we do not know: the engine reads it as is
+                try put(src.path, Data(contentsOf: archive!, options: .mappedIfSafe), from: src.file)   // a format we do not know: the engine reads it as is
                 continue
             }
-            try put(f.path, zip.data(f.entry))
+            try withPool { try put(src.path, src.data(), from: src.file) }
         }
+        if downloader { result.downloadURL = urls.first { $0.hasSuffix("updates.json") } ?? urls.first }
         // the engine saves each streamed file into game/<its folder>, which must already exist
         var folders = Set<String>()
         for (path, _) in remote {
@@ -159,6 +197,34 @@ enum RenPyPack {
         try writer.add("game/renpyweb_remote_files.txt", Data(list.utf8))
         try writer.finish()
         return result
+    }
+
+    /// The decompressed script data of a .rpyc file (slot 1), as text, to look for strings in it.
+    static func rpycText(_ d: Data) -> String {
+        let b = Bytes(d.prefix(1024))
+        let header = Array("RENPY RPC2".utf8)
+        var raw: Data?
+        if b.slice(0, header.count) == header {
+            var p = header.count
+            while p + 12 <= b.count {
+                let slot = b.u32(p), start = Int(b.u32(p + 4)), length = Int(b.u32(p + 8))
+                if slot == 0 { break }
+                if slot == 1, start + length <= d.count { raw = d.subdata(in: (d.startIndex + start)..<(d.startIndex + start + length)); break }
+                p += 12
+            }
+        } else {
+            raw = d
+        }
+        guard let r = raw, r.count > 2, let plain = try? inflateUnknownSize(r.dropFirst(2)) else { return "" }
+        return String(data: plain, encoding: .isoLatin1) ?? ""
+    }
+
+    /// Web addresses of JSON files in a script (the updates.json of a downloader game).
+    static func updateURLs(_ text: String) -> [String] {
+        guard text.contains("http") else { return [] }
+        let re = try? NSRegularExpression(pattern: #"https?://[A-Za-z0-9._~:/?#@!$&*+,;=%-]+\.json"#)
+        let ns = text as NSString
+        return re?.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) } ?? []
     }
 
     /// A 1×1 transparent PNG: the stand-in Ren'Py shows (stretched) until a streamed image has arrived.
@@ -329,6 +395,15 @@ enum RenPyPack {
             }
         }
     }
+}
+
+/// Frees memory between big files (images of a large game are read one after another).
+func withPool<T>(_ body: () throws -> T) rethrows -> T {
+    #if canImport(ObjectiveC)
+    return try autoreleasepool(invoking: body)
+    #else
+    return try body()
+    #endif
 }
 
 /// Writes a ZIP with stored (uncompressed) files, as the engine's Python unpacks game.zip itself.

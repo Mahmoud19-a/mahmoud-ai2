@@ -16,6 +16,8 @@ struct GameMeta: Codable, Equatable {
     var runtime: String?         // an engine Bawaba downloads once, e.g. "godot-4.8" (see EngineStore)
     var url: String?             // online games: the page to load instead of local files
     var source: String?          // where the game came from (its itch.io page)
+    var contentURL: String?      // Ren'Py downloader games: the updates.json the full game is downloaded from
+    var contentReady: Bool?      // the full game has been downloaded
 }
 
 enum ImportError: LocalizedError {
@@ -226,9 +228,10 @@ enum APKImporter {
             let name = firstName([preferredName, manifest.label, r.name, pkgName], fallback: fallbackName)
             var iconName = saveIcon(zip, webPrefix: nil, to: dir)
             if iconName == nil, let d = r.icon, (try? d.write(to: dir.appendingPathComponent("icon.png"))) != nil { iconName = "icon.png" }
-            let meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html",
+            var meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html",
                                 orientation: manifest.orientation == "portrait" ? "portrait" : "landscape",
                                 engine: "Ren'Py \(major)", icon: iconName, added: Date(), runtime: RenPyPack.runtime(major: major))
+            meta.contentURL = r.downloadURL
             try writeMeta(meta, in: dir)
             return meta
         } catch {

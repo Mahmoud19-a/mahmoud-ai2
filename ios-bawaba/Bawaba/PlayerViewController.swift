@@ -10,7 +10,8 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
 
 /// Plays one game full screen.
 final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-    private let game: GameMeta
+    private var game: GameMeta
+    private var downloader: RenPyDownloader?
     private var web: WKWebView!
     private let menuButton = UIButton(type: .system)
     private var errors: [String] = []
@@ -80,6 +81,7 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func load() {
         if let online = game.url, let u = URL(string: online) { web.load(URLRequest(url: u)); return }
+        if let address = game.contentURL, game.contentReady != true { return offerGameDownload(address) }
         if let engine = GameStore.shared.needsEngine(game) { return downloadEngine(engine) }
         if let rt = game.runtime, rt.hasPrefix("renpy-") {
             // Ren'Py games start from the engine's own page (bawaba.html), which loads the game's game.zip
@@ -180,6 +182,120 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         UIApplication.shared.isIdleTimerDisabled = false
+        downloader?.cancel()
+        downloader = nil
+    }
+
+    // MARK: Ren'Py downloader games: the full game comes from the developer's server (see RenPyDownloader)
+
+    private static func gb(_ bytes: Int64) -> String { String(format: "%.1f", Double(bytes) / 1_073_741_824) }
+
+    private func showProgress(_ text: String, _ fraction: Float?) {
+        overlay.isHidden = false
+        overlayLabel.text = text
+        overlayBar.isHidden = fraction == nil
+        if let f = fraction { overlayBar.setProgress(f, animated: true) }
+    }
+
+    /// Games whose downloaded files are being put in place (this goes on if the player is closed meanwhile).
+    private static var installing = Set<String>()
+
+    private func offerGameDownload(_ address: String) {
+        guard let url = URL(string: address) else { return }
+        if Self.installing.contains(game.id) {
+            showProgress("عم جهّز اللعبة…\nدقيقة أو دقيقتين.", nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self = self, self.view.window != nil else { return }
+                if let saved = GameStore.shared.games.first(where: { $0.id == self.game.id }) { self.game = saved }
+                if self.game.contentReady == true { self.overlay.isHidden = true }
+                self.load()
+            }
+            return
+        }
+        let d = RenPyDownloader(updatesURL: url, staging: GameStore.shared.folder(game).appendingPathComponent("download", isDirectory: true))
+        downloader = d
+        showProgress("عم شوف قديش حجم اللعبة…", nil)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try d.plan() }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, !d.cancelled else { return }
+                switch result {
+                case .success(let plan): self.confirmGameDownload(plan, d)
+                case .failure(let e): self.gameDownloadFailed(e, address)
+                }
+            }
+        }
+    }
+
+    private func confirmGameDownload(_ plan: RenPyDownloader.Plan, _ d: RenPyDownloader) {
+        // archives are unpacked after the download, so the biggest one needs room twice for a moment
+        let biggestArchive = plan.files.filter { $0.name.lowercased().hasSuffix(".rpa") }
+            .map { $0.segments.reduce(Int64(0)) { $0 + Int64($1.size) } }.max() ?? 0
+        let needed = plan.gameBytes + max(biggestArchive, plan.gameBytes / 5) + 300_000_000
+        let free = RenPyDownloader.freeSpace(near: GameStore.shared.root) ?? .max
+        var msg = "هاي اللعبة بتنزّل باقي ملفاتها من موقع صاحبها، وبتنحفظ على جوالك.\n\n"
+            + "حجم التنزيل: \(Self.gb(plan.downloadBytes)) جيجا\nبتاخد من مساحة جوالك: حوالي \(Self.gb(plan.gameBytes)) جيجا\n\n"
+            + "الأفضل تكون على واي فاي، وخلّي بوابة مفتوحة لحتى يخلص. إذا انقطع، بيكمّل من محل ما وقف."
+        if free < needed { msg += "\n\n⚠️ المساحة الفاضية عندك \(Self.gb(free)) جيجا، وبدها حوالي \(Self.gb(needed)). فضّي مساحة أول." }
+        let a = UIAlertController(title: "نزّل اللعبة كاملة؟", message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "مش هلّق", style: .cancel) { [weak self] _ in self?.dismiss(animated: true) })
+        a.addAction(UIAlertAction(title: "نزّل", style: .default) { [weak self] _ in self?.runGameDownload(plan, d) })
+        present(a, animated: true)
+    }
+
+    private func runGameDownload(_ plan: RenPyDownloader.Plan, _ d: RenPyDownloader) {
+        showProgress("عم نزّل ملفات اللعبة…", 0)
+        var lastUpdate = Date.distantPast
+        d.onProgress = { [weak self] got, total in
+            guard Date().timeIntervalSince(lastUpdate) > 0.3 || got >= total else { return }
+            lastUpdate = Date()
+            DispatchQueue.main.async {
+                let shown = min(got, total)
+                self?.showProgress("عم نزّل ملفات اللعبة…\n\(Self.gb(shown)) من \(Self.gb(total)) جيجا", total > 0 ? Float(Double(shown) / Double(total)) : 0)
+            }
+        }
+        let web = GameStore.shared.webFolder(game), meta = game
+        // a little extra time if the phone is locked or the user switches app mid-download
+        var bg = UIBackgroundTaskIdentifier.invalid
+        bg = UIApplication.shared.beginBackgroundTask(withName: "game-download") { UIApplication.shared.endBackgroundTask(bg); bg = .invalid }
+        DispatchQueue.global(qos: .userInitiated).async {
+            defer { DispatchQueue.main.async { if bg != .invalid { UIApplication.shared.endBackgroundTask(bg); bg = .invalid } } }
+            var result: Result<RenPyPack.Result, Error> = Result { try d.run(plan) }.map { _ in RenPyPack.Result() }
+            if case .success = result {
+                DispatchQueue.main.sync { _ = Self.installing.insert(meta.id) }
+                DispatchQueue.main.async { [weak self] in self?.showProgress("عم جهّز اللعبة…\nدقيقة أو دقيقتين.", nil) }
+                result = Result { try RenPyDownloader.install(staging: d.staging, web: web) }
+            }
+            DispatchQueue.main.async { [weak self] in
+                Self.installing.remove(meta.id)
+                if case .success = result {
+                    // saved even if the player was closed meanwhile: the full game is in place now
+                    var ready = self?.game ?? meta
+                    ready.contentReady = true
+                    GameStore.shared.save(ready)
+                    self?.game = ready
+                }
+                guard let self = self, !d.cancelled else { return }
+                switch result {
+                case .success:
+                    self.overlay.isHidden = true
+                    self.downloader = nil
+                    self.load()
+                case .failure(let e): self.gameDownloadFailed(e, self.game.contentURL ?? "")
+                }
+            }
+        }
+    }
+
+    private func gameDownloadFailed(_ error: Error, _ address: String) {
+        overlayBar.isHidden = true
+        var text = error.localizedDescription
+        if case RenPyDownloader.Failure.noSpace = error { text = "ما في مساحة كفاية على الجوال." }
+        overlayLabel.text = "ما كمل تنزيل اللعبة."
+        let a = UIAlertController(title: "ما كمل التنزيل", message: "تأكد من النت ومن المساحة، وجرّب كمان مرة. بيكمّل من محل ما وقف.\n\n(\(text))", preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "سكّر", style: .cancel) { [weak self] _ in self?.dismiss(animated: true) })
+        a.addAction(UIAlertAction(title: "جرّب كمان مرة", style: .default) { [weak self] _ in self?.offerGameDownload(address) })
+        present(a, animated: true)
     }
 
     // messages from the injected script
