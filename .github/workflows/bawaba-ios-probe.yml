@@ -124,14 +124,11 @@ jobs:
         run: |
           mkdir -p shots uishots
           xcrun simctl list runtimes | grep -i ios | tail -n 2
-          # a ZIP in "On My iPhone", where the Files picker shows it
-          xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
-          sleep 8
-          xcrun simctl terminate "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
-          local=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Shared/AppGroup" -maxdepth 3 -type d -name "File Provider Storage" | head -n 1)
-          echo "local storage: $local"
-          test -n "$local"
-          cp apks/TheQuestion-1.0-pc.zip "$local/PickTest-1.0-pc.zip"
+          # a ZIP in On My iPhone > بوابة > Downloads, where the Files picker shows it
+          data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
+          mkdir -p "$data/Documents/Downloads"
+          cp apks/TheQuestion-1.0-pc.zip "$data/Documents/Downloads/PickTest-1.0-pc.zip"
+          ls -la "$data/Documents/Downloads"
           TEST_RUNNER_SHOTS="$PWD/uishots" xcodebuild test -project ios-bawaba/Bawaba.xcodeproj -scheme Bawaba \
             -destination "id=$UDID" -derivedDataPath dd -only-testing:BawabaUITests CODE_SIGNING_ALLOWED=NO > uitest.log 2>&1 || echo "UITEST FAILED"
           grep -E "error:|Test Case|XCTAssert|\*\* TEST" uitest.log | head -n 40
