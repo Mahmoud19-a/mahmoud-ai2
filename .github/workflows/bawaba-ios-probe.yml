@@ -35,10 +35,13 @@ jobs:
 
       - name: Build Bawaba for the simulator
         run: |
+          mkdir -p ios-bawaba/Bawaba/Demo
           brew install xcodegen >/dev/null
           xcodegen generate --spec ios-bawaba/project.yml
           xcodebuild -project ios-bawaba/Bawaba.xcodeproj -scheme Bawaba -sdk iphonesimulator \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -n 30
+            -destination "generic/platform=iOS Simulator" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E "error:|BUILD" build.log | head -n 30
+          grep -q "BUILD SUCCEEDED" build.log
           app=$(find dd/Build/Products -maxdepth 2 -name "*.app" | head -n 1)
           test -n "$app" && echo "APP=$app" >> "$GITHUB_ENV" && ls "$app" | head
       - name: Download the test APKs
