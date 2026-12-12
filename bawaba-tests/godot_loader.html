@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>__TITLE__</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%;outline:none}
+#bw-st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;color:#ddd;font:16px -apple-system,system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+#bw-bar{width:62%;max-width:280px;height:6px;border-radius:3px;background:#2a2a2a;overflow:hidden}
+#bw-fill{height:100%;width:0;background:#7d5cff;transition:width .2s}
+</style></head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="bw-st"><div id="bw-msg" dir="rtl">عم تفتح اللعبة…</div><div id="bw-bar"><div id="bw-fill"></div></div></div>
+<script src="/__engine/__RUNTIME__/godot.js"></script>
+<script>
+(function () {
+  var st = document.getElementById('bw-st'), fill = document.getElementById('bw-fill'), msg = document.getElementById('bw-msg');
+  function report(text) {
+    try { window.webkit.messageHandlers.bawaba.postMessage({ type: 'error', message: String(text), source: 'godot', line: 0 }); } catch (e) {}
+  }
+  function fail(e) {
+    var t = (e && e.message) ? e.message : String(e);
+    msg.textContent = 'ما زبطت اللعبة: ' + t;
+    fill.parentNode.style.display = 'none';
+    st.style.display = 'flex';
+    report(t);
+  }
+  if (typeof Engine === 'undefined') { fail('Godot engine missing'); return; }
+  var engine = new Engine({
+    executable: '/__engine/__RUNTIME__/godot',
+    mainPack: 'game.pck',
+    canvasResizePolicy: 2,
+    focusCanvas: true,
+    args: [],
+    fileSizes: __SIZES__,
+    onPrint: function () { console.log(Array.prototype.join.call(arguments, ' ')); },
+    onPrintError: function () { var t = Array.prototype.join.call(arguments, ' '); console.error(t); if (/error/i.test(t)) report(t); }
+  });
+  engine.startGame({
+    onProgress: function (cur, total) { if (total > 0) fill.style.width = Math.min(100, Math.round(cur * 100 / total)) + '%'; }
+  }).then(function () { st.style.display = 'none'; }, fail);
+})();
+</script>
+</body></html>
