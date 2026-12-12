@@ -83,22 +83,30 @@ jobs:
       - name: Ren'Py web game in Safari
         run: |
           mkdir -p shots
-          xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/renpy/index.html"
+          sleep 20
+          for i in 1 2 3 4; do
+            xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true
+            sleep 10
+            if xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/renpy/index.html"; then break; fi
+            echo "openurl failed, retry $i"; sleep 20
+          done
           for t in 10 25 45 75 110; do
             sleep $(( t - ${last:-0} )); last=$t
             xcrun simctl io "$UDID" screenshot "shots/renpy-${t}s.png" >/dev/null 2>&1
           done
           ls -la shots
       - name: Godot game in Safari
+        if: always()
         run: |
-          xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/godot/index.html"
+          for i in 1 2 3; do xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/godot/index.html" && break; sleep 15; done
           sleep 15; xcrun simctl io "$UDID" screenshot shots/godot-15s.png >/dev/null 2>&1
           sleep 20; xcrun simctl io "$UDID" screenshot shots/godot-35s.png >/dev/null 2>&1
           ls -la shots
       - name: Print the screenshots into the log (small JPEG, base64)
         if: always()
         run: |
-          cd shots
+          cd shots 2>/dev/null || exit 0
+          shopt -s nullglob
           for f in *.png; do
             sips -s format jpeg -s formatOptions 55 -Z 640 "$f" --out "${f%.png}.jpg" >/dev/null
             echo "SHOT_BEGIN ${f%.png}"
