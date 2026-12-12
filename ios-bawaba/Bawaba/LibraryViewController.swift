@@ -186,10 +186,13 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
     }
 
     private func buildDock() {
-        let add = dockButton("ضيف لعبة", "plus", color: Theme.accent, menu: UIMenu(title: "ضيف لعبة", children: [
-            UIAction(title: "ملف APK أو ZIP", subtitle: "من تطبيق الملفات أو التنزيلات", image: UIImage(systemName: "doc.zipper")) { [weak self] _ in self?.pick(folder: false) },
-            UIAction(title: "مجلد لعبة", subtitle: "لعبة فكّيتها من ZIP (مثلاً نسخة الكمبيوتر من لعبة Ren'Py)", image: UIImage(systemName: "folder")) { [weak self] _ in self?.pick(folder: true) },
-        ]))
+        // a tap opens the files; a long press also offers a whole folder (a game unzipped in the Files app)
+        let add = dockButton("ضيف لعبة", "plus", color: Theme.accent, action: UIAction { [weak self] _ in self?.pick(folder: false) })
+        add.menu = UIMenu(title: "ضيف لعبة", children: [
+            UIAction(title: "ملف APK أو ZIP", image: UIImage(systemName: "doc.zipper")) { [weak self] _ in self?.pick(folder: false) },
+            UIAction(title: "مجلد لعبة (فكّيتها من ZIP)", image: UIImage(systemName: "folder")) { [weak self] _ in self?.pick(folder: true) },
+        ])
+        add.showsMenuAsPrimaryAction = false
         let itch = dockButton("itch.io", "globe", color: UIColor(red: 0.98, green: 0.36, blue: 0.36, alpha: 1), action: UIAction { [weak self] _ in self?.openItch(at: nil) })
         let paper = dockButton("الخلفية", "photo", color: UIColor(red: 0.16, green: 0.62, blue: 0.86, alpha: 1), menu: UIMenu(title: "خلفية الشاشة", children: [
             UIAction(title: "اختار صورة", image: UIImage(systemName: "photo.on.rectangle")) { [weak self] _ in self?.pickWallpaper() },
@@ -228,7 +231,7 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
     private func buildEmptyState() {
         let t = UILabel(); t.text = "ما في ألعاب لهلّق"; t.font = .systemFont(ofSize: 22, weight: .bold); t.textColor = .white
         let s = UILabel()
-        s.text = "اكبس «ضيف لعبة» تحت وضيف ملف APK أو ZIP، أو مجلد لعبة. أو تصفّح ألعاب itch.io.\nبوابة بتشغّل ألعاب الويب (HTML5) وGodot وRen'Py."
+        s.text = "اكبس «ضيف لعبة» تحت، اختار ملف APK أو ZIP (بتطلع ✓) واكبس «Open». أو تصفّح ألعاب itch.io.\nبوابة بتشغّل ألعاب الويب (HTML5) وGodot وRen'Py."
         s.textColor = UIColor(white: 1, alpha: 0.85); s.numberOfLines = 0; s.textAlignment = .center; s.font = .systemFont(ofSize: 15)
         var c = UIButton.Configuration.filled(); c.title = "جرّب الألعاب التجريبية"; c.cornerStyle = .capsule
         c.baseBackgroundColor = UIColor(white: 1, alpha: 0.2)
@@ -335,8 +338,15 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
         // opened where they are, not copied first: big games would need twice the room
         let p = UIDocumentPickerViewController(forOpeningContentTypes: folder ? [.folder] : types, asCopy: false)
         p.delegate = self
-        p.allowsMultipleSelection = false      // one tap on a file opens it
-        present(p, animated: true)
+        // files get a check mark and the Open button, as people know it from the Files app
+        p.allowsMultipleSelection = !folder
+        present(p, animated: true) {
+            guard folder else { return }
+            // the folder picker cannot pick files: say so, as it shows them like the others
+            let tip = UIAlertController(title: "اختار مجلد", message: "فوت عالمجلد اللي فكّيت فيه اللعبة واكبس «Open». لتختار ملف APK أو ZIP، اكبس «ضيف لعبة» كبسة وحدة.", preferredStyle: .alert)
+            tip.addAction(UIAlertAction(title: "تمام", style: .default))
+            p.present(tip, animated: true)
+        }
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
@@ -454,7 +464,7 @@ final class LibraryViewController: UIViewController, UICollectionViewDataSource,
         ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4، وألعاب Ren'Py 7 و8 (الروايات المرئية): نسخة الأندرويد أو نسخة الكمبيوتر (Windows / Mac / Linux). المحرّكات جوّا التطبيق، فالألعاب بتشتغل بدون نت.
         ❌ ما بتشتغل: Unity وUnreal وGameMaker وFlutter، وتطبيقات Java/Kotlin، وألعاب Godot المكتوبة بـ C#.
 
-        ➕ «ضيف لعبة»: اختار ملف APK أو ZIP، أو «مجلد لعبة» إذا فكّيت الـ ZIP بتطبيق الملفات. الملف الأصلي بيضل محلّه، وبعد ما تنضاف اللعبة فيك تمحيه لتوفّر مساحة.
+        ➕ «ضيف لعبة»: اكبس عالملف (APK أو ZIP) لتطلع ✓ وبعدين «Open». لمجلد لعبة فكّيتها بتطبيق الملفات: اضغط مطوّل على «ضيف لعبة». أو من تطبيق الملفات: «مشاركة» ثم بوابة. الملف الأصلي بيضل محلّه، وبعد ما تنضاف اللعبة فيك تمحيه لتوفّر مساحة.
         🌐 itch.io: أي APK أو ZIP بتنزّله من هناك بيدخل لحاله.
         🖼️ «الخلفية»: حط أي صورة من صورك خلفية.
 

@@ -6,8 +6,8 @@ options:
     iOS: "15.0"
 settings:
   base:
-    MARKETING_VERSION: "1.3.1"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.3.2"
+    CURRENT_PROJECT_VERSION: "7"
     SWIFT_VERSION: "5.0"
 targets:
   Bawaba:
@@ -47,7 +47,7 @@ targets:
         # games download their files from their developers' own servers, some of them plain http
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-        LSSupportsOpeningDocumentsInPlace: false
+        LSSupportsOpeningDocumentsInPlace: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -61,6 +61,9 @@ targets:
           - CFBundleTypeName: Android app
             LSHandlerRank: Owner
             LSItemContentTypes: [com.android.package-archive, app.bawaba.apk-bundle]
+          - CFBundleTypeName: Game ZIP
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.zip-archive]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.android.package-archive
             UTTypeDescription: Android APK
@@ -83,4 +86,21 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGN_IDENTITY: ""
-    scheme: {}
+    scheme:
+      testTargets: [BawabaUITests]
+  BawabaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: BawabaUITests
+    dependencies:
+      - target: Bawaba
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bawaba.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Bawaba
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""

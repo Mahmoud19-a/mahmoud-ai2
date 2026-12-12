@@ -14,6 +14,12 @@ on:
       godottest:
         description: "Release with GodotTest-4.8.apk"
         default: "bawaba-godottest-1"
+      uitest:
+        description: "yes = also add a game through the Files picker, as a person does (UI test)"
+        default: "no"
+      runner:
+        description: "Mac runner (macos-15, macos-26 for iOS 26)"
+        default: "macos-15"
       apks:
         description: "Test APKs to play, in order (Downloader = a Ren'Py game that downloads its full game first; TheQuestion-1.0-pc = the computer version ZIP of a Ren'Py game)"
         default: "RenPyTest-8 RenPyTest-7 GodotTest-4.8"
@@ -23,7 +29,7 @@ permissions:
 
 jobs:
   app:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +62,7 @@ jobs:
           curl -fsSL -o apks/GodotTest-4.8.apk "$base/${{ inputs.godottest }}/GodotTest-4.8.apk"
           ls -la apks
       - name: Make the computer-version test (a Windows/Linux ZIP of a Ren'Py game)
-        if: contains(inputs.apks, '-pc')
+        if: contains(inputs.apks, '-pc') || inputs.uitest == 'yes'
         run: |
           python3 - <<'PY'
           import zipfile
@@ -113,6 +119,24 @@ jobs:
           bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
           echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
           echo "installed $bundle"
+      - name: Add a game through the Files picker (UI test)
+        if: inputs.uitest == 'yes'
+        run: |
+          mkdir -p shots uishots
+          xcrun simctl list runtimes | grep -i ios | tail -n 2
+          # a ZIP in "On My iPhone", where the Files picker shows it
+          xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          sleep 8
+          xcrun simctl terminate "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
+          local=$(find "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Shared/AppGroup" -maxdepth 3 -type d -name "File Provider Storage" | head -n 1)
+          echo "local storage: $local"
+          test -n "$local"
+          cp apks/TheQuestion-1.0-pc.zip "$local/PickTest-1.0-pc.zip"
+          TEST_RUNNER_SHOTS="$PWD/uishots" xcodebuild test -project ios-bawaba/Bawaba.xcodeproj -scheme Bawaba \
+            -destination "id=$UDID" -derivedDataPath dd -only-testing:BawabaUITests CODE_SIGNING_ALLOWED=NO > uitest.log 2>&1 || echo "UITEST FAILED"
+          grep -E "error:|Test Case|XCTAssert|\*\* TEST" uitest.log | head -n 40
+          for f in uishots/*.png; do [ -f "$f" ] && cp "$f" "shots/ui-$(basename "$f")"; done
+          for f in uishots/*.txt; do echo "== $f"; grep -E "Button|Cell|StaticText" "$f" | head -n 40; done
       - name: Play each test APK
         run: |
           mkdir -p shots
