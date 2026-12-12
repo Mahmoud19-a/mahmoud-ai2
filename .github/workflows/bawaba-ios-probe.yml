@@ -15,7 +15,7 @@ on:
         description: "Release with GodotTest-4.8.apk"
         default: "bawaba-godottest-1"
       apks:
-        description: "Test APKs to play, in order (Downloader = a Ren'Py game that downloads its full game first)"
+        description: "Test APKs to play, in order (Downloader = a Ren'Py game that downloads its full game first; TheQuestion-1.0-pc = the computer version ZIP of a Ren'Py game)"
         default: "RenPyTest-8 RenPyTest-7 GodotTest-4.8"
 
 permissions:
@@ -55,6 +55,23 @@ jobs:
           curl -fsSL -o apks/RenPyTest-7.apk "$base/${{ inputs.renpytest }}/RenPyTest-7.apk"
           curl -fsSL -o apks/GodotTest-4.8.apk "$base/${{ inputs.godottest }}/GodotTest-4.8.apk"
           ls -la apks
+      - name: Make the computer-version test (a Windows/Linux ZIP of a Ren'Py game)
+        if: contains(inputs.apks, '-pc')
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          src = zipfile.ZipFile('apks/RenPyTest-8.apk')
+          top = 'TheQuestion-1.0-pc/'
+          with zipfile.ZipFile('apks/TheQuestion-1.0-pc.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              for n in src.namelist():
+                  if n.startswith('assets/x-game/') and not n.endswith('/'):
+                      z.writestr(top + '/'.join(p[2:] for p in n[len('assets/'):].split('/')), src.read(n))
+              z.writestr(top + 'TheQuestion.exe', b'MZ')
+              z.writestr(top + 'TheQuestion.sh', b'#!/bin/sh')
+              z.writestr(top + 'lib/py3-windows-x86_64/pythonw.exe', b'MZ')
+              z.writestr(top + 'renpy/common/00start.rpy', b'label _start:\n    return\n')
+          PY
+          unzip -l apks/TheQuestion-1.0-pc.zip | tail -3
       - name: Make the downloader test (a small game whose full game comes from an update server)
         if: contains(inputs.apks, 'Downloader')
         run: |
@@ -107,10 +124,14 @@ jobs:
             sleep 2
             curl -fsS http://127.0.0.1:8793/updates.json; echo
           fi
+          # the home screen, empty
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 12
+          xcrun simctl io "$UDID" screenshot "shots/0-home-empty.png" >/dev/null 2>&1
           for apk in ${{ inputs.apks }}; do
             xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
             sleep 2
-            cp "apks/$apk.apk" "$data/Documents/"
+            cp apks/$apk.* "$data/Documents/"
             xcrun simctl launch "$UDID" "$BUNDLE" -bawabaAutoConfirm YES
             last=0
             for t in 25 60 100; do
@@ -120,6 +141,12 @@ jobs:
             ls "$data/Documents" "$data/Library/Application Support/Engines" 2>/dev/null || true
             for m in "$data/Library/Application Support/Games"/*/meta.json; do grep -h '"name"\|contentReady' "$m" 2>/dev/null || true; done
           done
+          # the home screen with the games
+          xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+          sleep 2
+          xcrun simctl launch "$UDID" "$BUNDLE"
+          sleep 10
+          xcrun simctl io "$UDID" screenshot "shots/9-home-games.png" >/dev/null 2>&1
           ls -la shots
       - name: Print the screenshots into the log (small JPEG, base64)
         if: always()

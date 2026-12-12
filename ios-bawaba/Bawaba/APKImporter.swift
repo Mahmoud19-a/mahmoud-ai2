@@ -26,6 +26,8 @@ enum ImportError: LocalizedError {
     case encrypted
     case godotCSharp
     case noGame
+    case noSpace(needed: Int64, free: Int64)
+    case notDownloaded
     var errorDescription: String? {
         switch self {
         case .notHTML5(let e): return "This APK is built with \(e), which runs Android code directly."
@@ -33,6 +35,8 @@ enum ImportError: LocalizedError {
         case .encrypted: return "The game's files are encrypted."
         case .godotCSharp: return "This Godot game uses C#, which Godot's web engine cannot run."
         case .noGame: return "There is no game in this file."
+        case .noSpace: return "Not enough free space."
+        case .notDownloaded: return "Some files are still in iCloud."
         }
     }
 }
@@ -119,7 +123,10 @@ enum APKImporter {
 
     // MARK: import
 
-    static func importAPK(at url: URL, into games: URL, fallbackName: String, preferredName: String? = nil) throws -> GameMeta {
+    static func importAPK(at url: URL, into games: URL, fallbackName: String, preferredName: String? = nil, progress: ((Double) -> Void)? = nil) throws -> GameMeta {
+        if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+            return try importFolder(at: url, into: games, fallbackName: fallbackName, preferredName: preferredName, progress: progress)
+        }
         var zip = try ZipArchive(url: url)
         var temp: URL?
         defer { if let t = temp { try? FileManager.default.removeItem(at: t) } }
@@ -133,7 +140,14 @@ enum APKImporter {
         }
         let names = zip.entries.map(\.name)
         if RenPyPack.isRenPy(names) {
-            return try importRenPy(zip, manifest: readManifest(zip), into: games, fallbackName: fallbackName, preferredName: preferredName)
+            return try importRenPy(zip, manifest: readManifest(zip), into: games, fallbackName: fallbackName, preferredName: preferredName, progress: progress)
+        }
+        // the computer version of a Ren'Py game (Windows / Mac / Linux ZIP): its game folder plays the same way
+        if zip.entry("AndroidManifest.xml") == nil, let root = RenPyPack.desktopRoot(names) {
+            let files = RenPyPack.gameFiles(zip, root: root)
+            return try importRenPyGame(files.map { RenPyPack.Source.inZip(zip, $0) }, major: RenPyPack.desktopMajor(names),
+                                       names: [preferredName], laterNames: [RenPyPack.cleanName(String(root.split(separator: "/").first ?? "")), RenPyPack.cleanName(fallbackName)],
+                                       orientation: "landscape", package: nil, icon: nil, into: games, fallbackName: fallbackName, progress: progress)
         }
         if zip.entry("AndroidManifest.xml") == nil {
             return try importWebZip(zip, into: games, fallbackName: fallbackName, preferredName: preferredName)
@@ -214,28 +228,92 @@ enum APKImporter {
     }
 
     /// A Ren'Py APK: its game folder is turned into a web build for Ren'Py's web engine (see RenPyPack).
-    static func importRenPy(_ zip: ZipArchive, manifest: Manifest, into games: URL, fallbackName: String, preferredName: String?) throws -> GameMeta {
+    static func importRenPy(_ zip: ZipArchive, manifest: Manifest, into games: URL, fallbackName: String, preferredName: String?, progress: ((Double) -> Void)? = nil) throws -> GameMeta {
         let files = RenPyPack.gameFiles(zip)
+        let pkgName = manifest.package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
+        return try importRenPyGame(files.map { RenPyPack.Source.inZip(zip, $0) }, major: RenPyPack.major(zip, files: files),
+                                   names: [preferredName, manifest.label], laterNames: [pkgName],
+                                   orientation: manifest.orientation == "portrait" ? "portrait" : "landscape", package: manifest.package,
+                                   icon: { saveIcon(zip, webPrefix: nil, to: $0) }, into: games, fallbackName: fallbackName, progress: progress)
+    }
+
+    /// A Ren'Py game folder (from an APK, a computer version or a folder on the phone) made into a web build.
+    /// `names` are tried before the name in options.rpy, `laterNames` after it.
+    static func importRenPyGame(_ sources: [RenPyPack.Source], major: Int, names: [String?], laterNames: [String?] = [], orientation: String,
+                                package: String?, icon: ((URL) -> String?)?, into games: URL, fallbackName: String,
+                                progress: ((Double) -> Void)?) throws -> GameMeta {
         // no scripts: the game lives in an expansion file that is not in this APK
-        guard files.contains(where: { let l = $0.path.lowercased(); return l.hasSuffix(".rpyc") || l.hasSuffix(".rpy") || l.hasSuffix(".rpa") }) else { throw ImportError.noGame }
-        let major = RenPyPack.major(zip, files: files)
+        guard sources.contains(where: { let l = $0.path.lowercased(); return l.hasSuffix(".rpyc") || l.hasSuffix(".rpy") || l.hasSuffix(".rpa") }) else { throw ImportError.noGame }
+        let needed = RenPyPack.spaceNeeded(sources)
+        if let free = RenPyDownloader.freeSpace(near: games), free < needed { throw ImportError.noSpace(needed: needed, free: free) }
         let (id, dir, web) = try newFolder(in: games)
         do {
-            let r = try RenPyPack.convert(zip, files: files, to: web)
+            let r = try RenPyPack.convert(sources, to: web, moveFiles: false, progress: progress)
             // replaced by the engine's page (bawaba.html) each time the game is opened
             try Data("<!DOCTYPE html><meta charset=\"utf-8\"><body style=\"background:#000\"></body>".utf8).write(to: web.appendingPathComponent("index.html"))
-            let pkgName = manifest.package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
-            let name = firstName([preferredName, manifest.label, r.name, pkgName], fallback: fallbackName)
-            var iconName = saveIcon(zip, webPrefix: nil, to: dir)
+            let name = firstName(names + [r.name] + laterNames, fallback: fallbackName)
+            var iconName = icon?(dir)
             if iconName == nil, let d = r.icon, (try? d.write(to: dir.appendingPathComponent("icon.png"))) != nil { iconName = "icon.png" }
-            var meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html",
-                                orientation: manifest.orientation == "portrait" ? "portrait" : "landscape",
+            var meta = GameMeta(id: id, name: name, package: package, startPage: "index.html", orientation: orientation,
                                 engine: "Ren'Py \(major)", icon: iconName, added: Date(), runtime: RenPyPack.runtime(major: major))
             meta.contentURL = r.downloadURL
             try writeMeta(meta, in: dir)
             return meta
         } catch {
             try? FileManager.default.removeItem(at: dir)
+            throw error
+        }
+    }
+
+    /// A folder picked in the Files app: an unzipped Ren'Py game (computer version or its game folder) or a web game.
+    static func importFolder(at url: URL, into games: URL, fallbackName: String, preferredName: String?, progress: ((Double) -> Void)?) throws -> GameMeta {
+        let fm = FileManager.default
+        let base = url.standardizedFileURL.path
+        var files: [(url: URL, path: String)] = []
+        var inCloud = false
+        if let walker = fm.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey]) {
+            for case let u as URL in walker {
+                let last = u.lastPathComponent
+                if last.hasPrefix(".") { if last.hasSuffix(".icloud") { inCloud = true }; continue }
+                guard (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+                files.append((u, String(u.standardizedFileURL.path.dropFirst(base.count + 1))))
+            }
+        }
+        let names = files.map(\.path)
+        let folderName = url.lastPathComponent
+        if let root = RenPyPack.desktopRoot(names) ?? (names.contains(where: { $0.hasSuffix(".rpa") || $0.hasSuffix(".rpyc") }) ? "" : nil) {
+            if inCloud { throw ImportError.notDownloaded }
+            let sources = files.filter { $0.path.hasPrefix(root) }.compactMap { f -> RenPyPack.Source? in
+                let rel = String(f.path.dropFirst(root.count))
+                return RenPyPack.isGamePath(rel, desktop: true) ? .onDisk(f.url, path: rel) : nil
+            }
+            // a folder called "game": the name comes from the folder around it
+            let top = root.isEmpty ? (folderName == "game" ? url.deletingLastPathComponent().lastPathComponent : folderName) : String(root.split(separator: "/").first ?? "")
+            return try importRenPyGame(sources, major: RenPyPack.desktopMajor(names.map { root.isEmpty ? "game/" + $0 : $0 }),
+                                       names: [preferredName], laterNames: [RenPyPack.cleanName(top == "game" ? folderName : top)],
+                                       orientation: "landscape", package: nil, icon: nil, into: games, fallbackName: folderName, progress: progress)
+        }
+        // a web game: the shallowest index.html
+        func depth(_ p: String) -> Int { p.split(separator: "/").count }
+        guard let page = names.filter({ ($0 as NSString).lastPathComponent.lowercased() == "index.html" }).min(by: { depth($0) < depth($1) }) else {
+            throw inCloud ? ImportError.notDownloaded : ImportError.noGame
+        }
+        if inCloud { throw ImportError.notDownloaded }
+        let prefix = page.contains("/") ? (page as NSString).deletingLastPathComponent + "/" : ""
+        let (id, dir, web) = try newFolder(in: games)
+        do {
+            for f in files where f.path.hasPrefix(prefix) {
+                let dest = web.appendingPathComponent(String(f.path.dropFirst(prefix.count)))
+                try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.copyItem(at: f.url, to: dest)
+            }
+            let start = String(page.dropFirst(prefix.count))
+            let name = firstName([preferredName, htmlTitle(web.appendingPathComponent(start)), RenPyPack.cleanName(folderName)], fallback: folderName)
+            let meta = GameMeta(id: id, name: name, package: nil, startPage: start, orientation: "any", engine: "HTML5", icon: nil, added: Date())
+            try writeMeta(meta, in: dir)
+            return meta
+        } catch {
+            try? fm.removeItem(at: dir)
             throw error
         }
     }

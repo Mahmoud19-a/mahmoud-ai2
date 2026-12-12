@@ -40,9 +40,9 @@ final class GameStore {
     }
 
     /// Imports an APK / XAPK / ZIP. Runs on a background queue; the caller reloads the list on the main queue.
-    func add(apk url: URL, name: String? = nil) throws -> GameMeta {
+    func add(apk url: URL, name: String? = nil, progress: ((Double) -> Void)? = nil) throws -> GameMeta {
         let fallback = url.deletingPathExtension().lastPathComponent
-        return try APKImporter.importAPK(at: url, into: root, fallbackName: fallback, preferredName: name)
+        return try APKImporter.importAPK(at: url, into: root, fallbackName: fallback, preferredName: name, progress: progress)
     }
 
     /// A web game that is played from its site (an itch.io HTML5 game), kept in the library as a link.

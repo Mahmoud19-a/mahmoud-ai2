@@ -19,23 +19,74 @@ enum RenPyPack {
 
     static func runtime(major: Int) -> String { major == 7 ? "renpy-7.8" : "renpy-8.6" }
 
+    /// A Ren'Py game for computers (Windows, Mac, Linux), or a copy of its folder: the path of its game/ folder,
+    /// e.g. "Game-1.0-pc/game/" or "Game.app/Contents/Resources/autorun/game/". The game's files are the same on
+    /// every system, so it plays like the Android version.
+    static func desktopRoot(_ names: [String]) -> String? {
+        var best: String?
+        for n in names {
+            let low = n.lowercased()
+            guard low.hasSuffix(".rpa") || low.hasSuffix(".rpyc") || low.hasSuffix(".rpy"), !low.hasPrefix("__macosx/") else { continue }
+            let parts = n.split(separator: "/", omittingEmptySubsequences: false)
+            // the first folder called "game" on the way (Ren'Py's own files in renpy/common have none)
+            guard let i = parts.firstIndex(where: { $0 == "game" }), i < parts.count - 1 else { continue }
+            let root = parts[...i].joined(separator: "/") + "/"
+            if best == nil || root.count < best!.count { best = root }
+        }
+        return best
+    }
+
+    /// Whether a path inside the game folder is part of the game (not saves or caches made on someone's computer).
+    static func isGamePath(_ r: String, desktop: Bool = false) -> Bool {
+        !r.isEmpty && !r.split(separator: "/").contains("..") && !r.hasPrefix("saves/") && !r.contains("__pycache__/")
+            && !(desktop && r.hasPrefix("cache/")) && !(r as NSString).lastPathComponent.hasPrefix("._")
+    }
+
     /// The game's files and their paths inside the game folder.
-    static func gameFiles(_ zip: ZipArchive) -> [(entry: ZipEntry, path: String)] {
+    static func gameFiles(_ zip: ZipArchive, root: String? = nil) -> [(entry: ZipEntry, path: String)] {
         var out: [(ZipEntry, String)] = []
         for e in zip.entries where !e.isDirectory {
             var rel: String?
-            if e.name.hasPrefix("assets/x-game/") {
+            if let root = root {
+                if e.name.hasPrefix(root) { rel = String(e.name.dropFirst(root.count)) }
+            } else if e.name.hasPrefix("assets/x-game/") {
                 // strip the "x-" RAPT puts in front of every path part
                 rel = e.name.dropFirst("assets/x-game/".count).split(separator: "/", omittingEmptySubsequences: false)
                     .map { $0.hasPrefix("x-") ? String($0.dropFirst(2)) : String($0) }.joined(separator: "/")
             } else if e.name.hasPrefix("assets/game/") {
                 rel = String(e.name.dropFirst("assets/game/".count))     // split asset packs keep plain names
             }
-            guard let r = rel, !r.isEmpty, !r.split(separator: "/").contains(".."),
-                  !r.hasPrefix("saves/"), !r.contains("__pycache__/") else { continue }
+            guard let r = rel, isGamePath(r, desktop: root != nil) else { continue }
             out.append((e, r))
         }
         return out
+    }
+
+    /// 7 or 8 for a computer version, from the names of its Python folders.
+    static func desktopMajor(_ names: [String]) -> Int {
+        let low = names.map { $0.lowercased() }
+        if low.contains(where: { $0.contains("/py3-") || $0.hasPrefix("py3-") || $0.contains("lib/python3") }) { return 8 }
+        if low.contains(where: { $0.contains("/py2-") || $0.hasPrefix("py2-") || $0.contains("lib/python2") || $0.contains("lib/pythonlib2")
+            || $0.contains("lib/windows-i686/") || $0.contains("lib/linux-x86_64/") || $0.contains("lib/darwin-x86_64/")
+            || ($0.contains("renpy/") && $0.hasSuffix(".pyo")) }) { return 7 }
+        if low.contains(where: { $0.contains("game/cache/bytecode-3") }) { return 8 }
+        if low.contains(where: { $0.hasSuffix("game/cache/bytecode.rpyb") }) { return 7 }
+        return 8
+    }
+
+    /// A readable name from a folder or file name like "Game-0.8.5-pc" or "Game.app".
+    static func cleanName(_ s: String) -> String? {
+        var base = (s as NSString).deletingPathExtension
+        if base.isEmpty { base = s }
+        var words: [String] = []
+        for w in base.split(whereSeparator: { $0 == "-" || $0 == "_" || $0 == " " }).map(String.init) {
+            let l = w.lowercased()
+            if ["pc", "mac", "linux", "win", "windows", "market", "all", "android", "dists", "dist"].contains(l) || w.first?.isNumber == true
+                || ((l.hasPrefix("v") || l.hasPrefix("ch")) && w.dropFirst(l.hasPrefix("ch") ? 2 : 1).first.map { $0.isNumber || $0 == "." } == true) { break }
+            words.append(w)
+        }
+        let name = words.joined(separator: " ")
+        return name.isEmpty ? nil : name
     }
 
     /// 7 for Ren'Py 7 (Python 2) games, 8 for Ren'Py 8 (Python 3).
@@ -103,29 +154,45 @@ enum RenPyPack {
         var downloadURL: String?
     }
 
-    /// One file of the game: inside the APK, or on disk (a downloaded game).
+    /// One file of the game: inside the APK, or on disk (a downloaded game, a game folder).
     struct Source {
         let path: String
+        let size: Int64
         let data: () throws -> Data
         let file: URL?
         let extract: (URL) throws -> Void
 
         static func inZip(_ zip: ZipArchive, _ f: (entry: ZipEntry, path: String)) -> Source {
-            Source(path: f.path, data: { try zip.data(f.entry) }, file: nil, extract: { try zip.extract(f.entry, to: $0) })
+            Source(path: f.path, size: Int64(f.entry.size), data: { try zip.data(f.entry) }, file: nil, extract: { try zip.extract(f.entry, to: $0) })
         }
         static func onDisk(_ url: URL, path: String) -> Source {
-            Source(path: path, data: { try Data(contentsOf: url, options: .mappedIfSafe) }, file: url, extract: { _ in })
+            let size = ((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize).map(Int64.init) ?? 0
+            return Source(path: path, size: size, data: { try Data(contentsOf: url, options: .mappedIfSafe) }, file: url, extract: { _ in })
         }
     }
 
-    static func convert(_ zip: ZipArchive, files: [(entry: ZipEntry, path: String)], to web: URL) throws -> Result {
-        try convert(files.map { Source.inZip(zip, $0) }, to: web, moveFiles: false)
+    /// Room the converted game needs: its files, plus the biggest archive (unpacked from a copy), plus a margin.
+    static func spaceNeeded(_ sources: [Source]) -> Int64 {
+        let total = sources.reduce(Int64(0)) { $0 + $1.size }
+        let archive = sources.filter { $0.path.lowercased().hasSuffix(".rpa") }.map(\.size).max() ?? 0
+        return total + archive + 200_000_000
+    }
+
+    static func convert(_ zip: ZipArchive, files: [(entry: ZipEntry, path: String)], to web: URL, progress: ((Double) -> Void)? = nil) throws -> Result {
+        try convert(files.map { Source.inZip(zip, $0) }, to: web, moveFiles: false, progress: progress)
     }
 
     /// Writes game.zip and the streamed files into `web`. With `moveFiles`, files on disk are moved, not copied.
-    static func convert(_ sources: [Source], to web: URL, moveFiles: Bool) throws -> Result {
+    static func convert(_ sources: [Source], to web: URL, moveFiles: Bool, progress: ((Double) -> Void)? = nil) throws -> Result {
         var result = Result()
         let fm = FileManager.default
+        let total = max(1, sources.reduce(Int64(0)) { $0 + $1.size })
+        var done: Int64 = 0, lastShown = -1.0
+        func report(_ n: Int64) {
+            done += n
+            let f = min(1, Double(done) / Double(total))
+            if f - lastShown >= 0.005 { lastShown = f; progress?(f) }
+        }
         try fm.createDirectory(at: web, withIntermediateDirectories: true)
         let writer = try ZipWriter(url: web.appendingPathComponent("game.zip"))
         var remote: [(String, String)] = []
@@ -153,7 +220,9 @@ enum RenPyPack {
             if let k = kind {
                 let dest = web.appendingPathComponent("game").appendingPathComponent(path)
                 try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-                if moveFiles, let f = file { try? fm.removeItem(at: dest); try fm.moveItem(at: f, to: dest) } else { try data.write(to: dest) }
+                try? fm.removeItem(at: dest)
+                if let f = file { if moveFiles { try fm.moveItem(at: f, to: dest) } else { try fm.copyItem(at: f, to: dest) } }
+                else { try data.write(to: dest) }
                 if k.hasPrefix("image") { try writer.add("_placeholders/" + path, placeholderPNG) }
                 remote.append((path, k))
                 result.streamed += 1
@@ -166,6 +235,8 @@ enum RenPyPack {
 
         for src in sources {
             if src.path.lowercased().hasSuffix(".rpa") {
+                let before = done
+                defer { done = before; report(src.size) }
                 // unpack the archive; files also present outside it win, as in Ren'Py
                 var archive = src.file
                 var tmp: URL?
@@ -175,7 +246,7 @@ enum RenPyPack {
                     archive = t; tmp = t
                 }
                 defer { if let t = tmp { try? fm.removeItem(at: t) } }
-                if let a = archive, let ok = try? unpackRPA(a, skip: loose, each: { try put($0, $1) }), ok {
+                if let a = archive, let ok = try? unpackRPA(a, skip: loose, each: { try put($0, $1); report(Int64($1.count)) }), ok {
                     result.archives += 1
                     if moveFiles, let f = src.file { try? fm.removeItem(at: f) }
                     continue
@@ -184,6 +255,7 @@ enum RenPyPack {
                 continue
             }
             try withPool { try put(src.path, src.data(), from: src.file) }
+            report(src.size)
         }
         if downloader { result.downloadURL = urls.first { $0.hasSuffix("updates.json") } ?? urls.first }
         // the engine saves each streamed file into game/<its folder>, which must already exist
