@@ -19,10 +19,15 @@ targets:
         excludes:
           - "Web/**"
           - "Demo/**"
+          - "Engines/**"
       - path: Bawaba/Web
         type: folder
         buildPhase: resources
       - path: Bawaba/Demo
+        type: folder
+        buildPhase: resources
+        optional: true
+      - path: Bawaba/Engines
         type: folder
         buildPhase: resources
         optional: true

@@ -225,7 +225,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         let text = """
         بوابة بتفتح ملفات APK وZIP وبتشغّل الألعاب اللي جوّاها، بدون أندرويد.
 
-        ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4، وألعاب Ren'Py 7 و8 (الروايات المرئية). محرّك Godot أو Ren'Py بينزل مرة وحدة أول ما تفتح أول لعبة منه.
+        ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4، وألعاب Ren'Py 7 و8 (الروايات المرئية). محرّكات Godot وRen'Py جوّا التطبيق، فالألعاب اللي ضفتها بتشتغل بدون نت. (بس تصفّح itch.io والألعاب الأونلاين بدهم نت.)
         ❌ ما بتشتغل: Unity وUnreal وGameMaker وFlutter، وتطبيقات Java/Kotlin، وألعاب Godot المكتوبة بـ C#. هدول كود أندرويد مباشر.
 
         🌐 itch.io: اكبس زر الكرة الأرضية. أي APK أو ZIP بتنزّله من هناك بيدخل المكتبة لحاله. ولعبة الويب اللي بتنلعب بالصفحة، اكبس «ضيف للمكتبة».

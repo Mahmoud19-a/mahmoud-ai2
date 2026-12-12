@@ -42,6 +42,15 @@ jobs:
             echo "no Godot test APK release yet"
           fi
 
+      - name: Put the game engines inside the app, so games play without internet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ios-bawaba/Bawaba/Engines
+          gh release download bawaba-engines -R "${{ github.repository }}" -p 'godot-*.zip' -p 'renpy-*.zip' -D ios-bawaba/Bawaba/Engines
+          ls -lh ios-bawaba/Bawaba/Engines
+          test "$(ls ios-bawaba/Bawaba/Engines | wc -l)" -ge 9
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -86,5 +95,5 @@ jobs:
           prerelease: true
           files: out/Bawaba.ipa
           body: |
-            Bawaba plays HTML5, Godot and Ren'Py games from Android APK files and ZIPs on iPhone, with a built-in itch.io browser. Unsigned IPA: install it with SideStore or AltStore.
-            بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot وRen'Py من ملفات APK وZIP على الآيفون، وفيها متصفح itch.io. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.
+            Bawaba plays HTML5, Godot and Ren'Py games from Android APK files and ZIPs on iPhone, with a built-in itch.io browser. The Godot and Ren'Py engines are inside the app, so added games play offline. Unsigned IPA: install it with SideStore or AltStore.
+            بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot وRen'Py من ملفات APK وZIP على الآيفون، وفيها متصفح itch.io. محرّكات Godot وRen'Py جوّا التطبيق، فالألعاب بتشتغل بدون نت. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.

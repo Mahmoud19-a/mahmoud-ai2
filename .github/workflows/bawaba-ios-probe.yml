@@ -24,6 +24,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Put the game engines inside the app (as the IPA does)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ios-bawaba/Bawaba/Engines
+          gh release download bawaba-engines -R "${{ github.repository }}" -p 'godot-*.zip' -p 'renpy-*.zip' -D ios-bawaba/Bawaba/Engines
+          ls -lh ios-bawaba/Bawaba/Engines
+          test "$(ls ios-bawaba/Bawaba/Engines | wc -l)" -ge 9
+
       - name: Build Bawaba for the simulator
         run: |
           brew install xcodegen >/dev/null

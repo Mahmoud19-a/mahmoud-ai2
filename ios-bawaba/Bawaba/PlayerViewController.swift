@@ -117,7 +117,9 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
         overlay.isHidden = false
         overlayBar.isHidden = false
         overlayBar.progress = 0
-        overlayLabel.text = "عم نزّل محرّك \(pretty)…\nمرة وحدة بس، وبعدين بتشتغل اللعبة بدون نت."
+        overlayLabel.text = EngineStore.shared.bundledZip(name) != nil
+            ? "عم جهّز محرّك \(pretty)…\nمرة وحدة بس، وما بدها نت."
+            : "عم نزّل محرّك \(pretty)…\nمرة وحدة بس، وبعدين بتشتغل اللعبة بدون نت."
         EngineStore.shared.install(name, progress: { [weak self] f in
             self?.overlayBar.setProgress(Float(f), animated: true)
         }, done: { [weak self] error in
