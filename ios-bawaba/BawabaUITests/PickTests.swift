@@ -15,6 +15,11 @@ final class PickTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR identifier CONTAINS %@", text, text)).firstMatch
     }
 
+    /// An item in the Files picker (its cells are named "<name>, <kind>").
+    private func cell(_ name: String) -> XCUIElement {
+        app.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@ OR label BEGINSWITH %@", name, name)).firstMatch
+    }
+
     func testAddZipFromFiles() throws {
         continueAfterFailure = false
         app = XCUIApplication()
@@ -38,16 +43,16 @@ final class PickTests: XCTestCase {
         sleep(3)
         shot("4-local")
         // On My iPhone > بوابة > Downloads
-        let folder = element("بوابة")
+        let folder = cell("بوابة")
         XCTAssertTrue(folder.waitForExistence(timeout: 10), "no Bawaba folder")
         folder.tap()
         sleep(2)
-        let downloads = element("Downloads")
+        let downloads = cell("Downloads")
         XCTAssertTrue(downloads.waitForExistence(timeout: 10), "no Downloads folder")
         downloads.tap()
         sleep(3)
         shot("4b-folder")
-        let file = element("PickTest")
+        let file = cell("PickTest")
         XCTAssertTrue(file.waitForExistence(timeout: 15), "no test file")
         file.tap()
         sleep(2)
