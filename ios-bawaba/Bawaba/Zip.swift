@@ -134,11 +134,113 @@ final class ZipArchive {
         }
     }
 
-    /// Writes one entry to disk, creating folders as needed.
+    /// Writes one entry to disk, creating folders as needed. Big entries go through in pieces.
     func extract(_ e: ZipEntry, to dest: URL) throws {
-        try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data(e).write(to: dest, options: .atomic)
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if e.size < 16_000_000 { return try data(e).write(to: dest, options: .atomic) }
+        let head = Bytes(read(e.localOffset, 30))
+        guard head.u32(0) == 0x0403_4b50 else { throw ZipError.corrupt("local header of \(e.name)") }
+        var pos = e.localOffset + 30 + UInt64(head.u16(26)) + UInt64(head.u16(28))
+        let end = pos + e.compressedSize
+        guard end <= fileSize else { throw ZipError.corrupt("short entry \(e.name)") }
+        let part = dest.appendingPathExtension("part")
+        fm.createFile(atPath: part.path, contents: nil)
+        guard let out = try? FileHandle(forWritingTo: part) else { throw ZipError.corrupt("cannot write \(dest.lastPathComponent)") }
+        var written: UInt64 = 0
+        do {
+            func next() -> Data {
+                let n = Int(min(UInt64(4 << 20), end - pos))
+                let d = read(pos, n)
+                pos += UInt64(d.count)
+                return d
+            }
+            switch e.method {
+            case 0:
+                while pos < end { let d = next(); if d.isEmpty { break }; out.write(d); written += UInt64(d.count) }
+            case 8:
+                try inflateRawChunks(next: next) { out.write($0); written += UInt64($0.count) }
+            default:
+                throw ZipError.unsupported("compression method \(e.method) in \(e.name)")
+            }
+            out.closeFile()
+            guard written == e.size else { throw ZipError.corrupt("\(e.name): \(written) of \(e.size) bytes") }
+            try? fm.removeItem(at: dest)
+            try fm.moveItem(at: part, to: dest)
+        } catch {
+            out.closeFile()
+            try? fm.removeItem(at: part)
+            throw error
+        }
     }
+}
+
+/// Raw DEFLATE of unknown output size (a zlib stream's body, for example).
+func inflateUnknownSize(_ src: Data) throws -> Data {
+    var out = Data()
+    var given = false
+    try inflateRawChunks(next: { if given { return Data() }; given = true; return Data(src) }) { out.append($0) }
+    return out
+}
+
+/// Raw DEFLATE in pieces: `next` gives compressed pieces (empty at the end), `out` receives the output.
+func inflateRawChunks(next: () throws -> Data, out: (Data) throws -> Void) throws {
+    let outSize = 1 << 20
+    let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: outSize)
+    defer { buffer.deallocate() }
+    var input = Data(), used = 0, eof = false
+    #if canImport(Compression)
+    let stream = UnsafeMutablePointer<compression_stream>.allocate(capacity: 1)
+    defer { stream.deallocate() }
+    guard compression_stream_init(stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else { throw ZipError.corrupt("inflate init") }
+    defer { compression_stream_destroy(stream) }
+    var dummy: UInt8 = 0
+    while true {
+        if used == input.count && !eof { input = try next(); used = 0; if input.isEmpty { eof = true } }
+        let before = input.count - used
+        let status: compression_status = input.withUnsafeBytes { (s: UnsafeRawBufferPointer) in
+            withUnsafeMutablePointer(to: &dummy) { d in
+                stream.pointee.src_ptr = UnsafePointer(s.baseAddress.map { $0.assumingMemoryBound(to: UInt8.self) + used } ?? UnsafePointer(d))
+                stream.pointee.src_size = before
+                stream.pointee.dst_ptr = buffer
+                stream.pointee.dst_size = outSize
+                return compression_stream_process(stream, eof ? Int32(COMPRESSION_STREAM_FINALIZE.rawValue) : 0)
+            }
+        }
+        let consumed = before - stream.pointee.src_size
+        used += consumed
+        let produced = outSize - stream.pointee.dst_size
+        if produced > 0 { try out(Data(bytes: buffer, count: produced)) }
+        if status == COMPRESSION_STATUS_END { return }
+        if status == COMPRESSION_STATUS_ERROR { throw ZipError.corrupt("inflate") }
+        if eof && consumed == 0 && produced == 0 { throw ZipError.corrupt("deflate stream ends early") }
+    }
+    #elseif canImport(CZlib)
+    var strm = z_stream()
+    guard inflateInit2_(&strm, -15, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw ZipError.corrupt("zlib init") }
+    defer { inflateEnd(&strm) }
+    while true {
+        if used == input.count && !eof { input = try next(); used = 0; if input.isEmpty { eof = true } }
+        let before = input.count - used
+        var dummy: UInt8 = 0
+        let rc: Int32 = input.withUnsafeMutableBytes { (s: UnsafeMutableRawBufferPointer) in
+            withUnsafeMutablePointer(to: &dummy) { d in
+                strm.next_in = s.baseAddress.map { $0.assumingMemoryBound(to: Bytef.self) + used } ?? d
+                strm.avail_in = uInt(before)
+                strm.next_out = buffer
+                strm.avail_out = uInt(outSize)
+                return inflate(&strm, eof ? Z_FINISH : Z_NO_FLUSH)
+            }
+        }
+        let consumed = before - Int(strm.avail_in)
+        used += consumed
+        let produced = outSize - Int(strm.avail_out)
+        if produced > 0 { try out(Data(bytes: buffer, count: produced)) }
+        if rc == Z_STREAM_END { return }
+        if rc != Z_OK && rc != Z_BUF_ERROR { throw ZipError.corrupt("inflate rc \(rc)") }
+        if eof && consumed == 0 && produced == 0 { throw ZipError.corrupt("deflate stream ends early") }
+    }
+    #endif
 }
 
 /// Raw DEFLATE (RFC 1951), as used inside ZIP files.

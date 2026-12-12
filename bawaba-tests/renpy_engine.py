@@ -44,11 +44,31 @@ with zipfile.ZipFile(base, 'w', zipfile.ZIP_STORED) as bz:
         nbase += 1
 print('base.zip: %d files, %d bytes' % (nbase, base.tell()))
 
+# Python 2 (Ren'Py 7) recompiles a module when its .py file's time differs from the time stored in its
+# .pyo/.pyc, and a zip keeps times only to two seconds: the loader sets each .py file's exact time.
+import json
+import struct
+mtimes = {}
+names = set(game.namelist())
+for n in names:
+    if n.startswith('game/') or not n.endswith('.py'):
+        continue
+    for c in (n + 'o', n + 'c'):
+        if c in names:
+            head = game.read(c)[:16]
+            if len(head) >= 8 and head[2:4] == b'\r\n':
+                magic = struct.unpack('<H', head[:2])[0]
+                t = struct.unpack('<I', head[4:8] if magic < 3000 else head[8:12])[0]
+                if t:
+                    mtimes[n] = t
+            break
+print('exact times for %d .py files' % len(mtimes))
+
 # Writes base.zip (stored entries) into the file system, as a run dependency before main() starts.
 # Module.locateFile makes the engine load renpy.wasm / renpy.data (and Ren'Py 7's *.data) from the engine folder.
 LOADER = r"""
 (function () {
-  var ENG = '__ENG__';
+  var ENG = '__ENG__', MT = __MTIMES__;
   var M = window.Module = window.Module || {};
   M.locateFile = function (p) { return ENG + p; };
   if (!__BASE__) return;
@@ -75,6 +95,7 @@ LOADER = r"""
         var dir = name.lastIndexOf('/') > 0 ? '/' + name.slice(0, name.lastIndexOf('/')) : '';
         if (dir && !made[dir]) { F.mkdirTree(dir); made[dir] = 1; }
         F.writeFile('/' + name, u8.slice(start, start + size));
+        if (MT[name]) { try { F.utime('/' + name, MT[name] * 1000, MT[name] * 1000); } catch (err) { /* keep going */ } }
       }
       M.removeRunDependency('bawabaBase');
     }).catch(function (err) {
@@ -94,7 +115,7 @@ m = re.search(r'<script[^>]*src=["\']%s(?:renpy\.js|[\w.-]+-data\.js)["\']' % re
 if not m:
     print(html[-3000:])
     sys.exit('the engine <script> tag was not found in index.html')
-inject = '<script>' + LOADER.replace('__ENG__', ENG).replace('__BASE__', 'true' if nbase else 'false') + '</script>\n'
+inject = '<script>' + LOADER.replace('__ENG__', ENG).replace('__BASE__', 'true' if nbase else 'false').replace('__MTIMES__', json.dumps(mtimes, separators=(',', ':'), sort_keys=True)) + '</script>\n'
 html = html[:m.start()] + inject + html[m.start():]
 for line in html.splitlines():
     if ENG in line and '<' in line:

@@ -72,7 +72,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         img.tintColor = Theme.accent
         let t = UILabel(); t.text = "ما في ألعاب لهلّق"; t.font = .systemFont(ofSize: 22, weight: .bold)
         let s = UILabel()
-        s.text = "نزّل ألعاب من itch.io، أو ضيف ملف APK أو ZIP. بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot عالآيفون."
+        s.text = "نزّل ألعاب من itch.io، أو ضيف ملف APK أو ZIP. بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot وRen'Py عالآيفون."
         s.textColor = .secondaryLabel; s.numberOfLines = 0; s.textAlignment = .center; s.font = .systemFont(ofSize: 15)
         var c1 = UIButton.Configuration.filled(); c1.title = "ضيف لعبة APK"; c1.cornerStyle = .large; c1.baseBackgroundColor = Theme.accent
         let add = UIButton(configuration: c1, primaryAction: UIAction { [weak self] _ in self?.pick() })
@@ -193,7 +193,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         var searchWeb = false
         switch error {
         case ImportError.notHTML5(let engine):
-            msg = "هاي اللعبة مبنية بـ \(engine)، يعني فيها كود أندرويد بيشتغل مباشرة عالجهاز، وهاد ما بيشتغل عالآيفون.\n\nبوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot.\n\nنصيحة: كتير ألعاب عـitch.io إلها نسخة بتنلعب بالمتصفح، ودوّر عليها."
+            msg = "هاي اللعبة مبنية بـ \(engine)، يعني فيها كود أندرويد بيشتغل مباشرة عالجهاز، وهاد ما بيشتغل عالآيفون.\n\nبوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot وRen'Py.\n\nنصيحة: كتير ألعاب عـitch.io إلها نسخة بتنلعب بالمتصفح، ودوّر عليها."
             searchWeb = true
         case ImportError.godotCSharp:
             msg = "هاي لعبة Godot مكتوبة بلغة C#، ومحرّك Godot للويب ما بيشغّل C#. ألعاب Godot العادية (GDScript) بتشتغل."
@@ -225,7 +225,7 @@ final class LibraryViewController: UICollectionViewController, UIDocumentPickerD
         let text = """
         بوابة بتفتح ملفات APK وZIP وبتشغّل الألعاب اللي جوّاها، بدون أندرويد.
 
-        ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4 (بتنزل محرّك Godot مرة وحدة أول ما تفتح أول لعبة).
+        ✅ بتشتغل: ألعاب الويب (HTML5): Construct، Phaser، GDevelop، RPG Maker MV/MZ، Cordova. وألعاب Godot 3 و4، وألعاب Ren'Py 7 و8 (الروايات المرئية). محرّك Godot أو Ren'Py بينزل مرة وحدة أول ما تفتح أول لعبة منه.
         ❌ ما بتشتغل: Unity وUnreal وGameMaker وFlutter، وتطبيقات Java/Kotlin، وألعاب Godot المكتوبة بـ C#. هدول كود أندرويد مباشر.
 
         🌐 itch.io: اكبس زر الكرة الأرضية. أي APK أو ZIP بتنزّله من هناك بيدخل المكتبة لحاله. ولعبة الويب اللي بتنلعب بالصفحة، اكبس «ضيف للمكتبة».

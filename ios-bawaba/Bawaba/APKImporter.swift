@@ -45,7 +45,7 @@ enum APKImporter {
         let checks: [(String, String)] = [("libunity.so", "Unity"), ("libil2cpp.so", "Unity"), ("libue4.so", "Unreal Engine"), ("libunreal.so", "Unreal Engine"),
                                           ("libflutter.so", "Flutter"), ("libgdx.so", "libGDX"), ("libmonodroid.so", "Xamarin"), ("libreactnativejni.so", "React Native"), ("libhermes.so", "React Native"),
                                           ("libcocos2djs.so", "Cocos"), ("libcocos.so", "Cocos"), ("libcocos2dcpp.so", "Cocos"), ("libyoyo.so", "GameMaker"), ("liblove.so", "LÖVE"),
-                                          ("librenpython.so", "Ren'Py"), ("libdefold.so", "Defold"), ("libgame.so", "native code"), ("libmain.so", "native code")]
+                                          ("libdefold.so", "Defold"), ("libgame.so", "native code"), ("libmain.so", "native code")]
         for (lib, engine) in checks where libs.contains(lib) { return engine }
         if libs.contains(where: { $0.hasPrefix("libcocos") }) { return "Cocos" }
         return nil
@@ -129,10 +129,13 @@ enum APKImporter {
             temp = t
             zip = try ZipArchive(url: t)
         }
+        let names = zip.entries.map(\.name)
+        if RenPyPack.isRenPy(names) {
+            return try importRenPy(zip, manifest: readManifest(zip), into: games, fallbackName: fallbackName, preferredName: preferredName)
+        }
         if zip.entry("AndroidManifest.xml") == nil {
             return try importWebZip(zip, into: games, fallbackName: fallbackName, preferredName: preferredName)
         }
-        let names = zip.entries.map(\.name)
         let manifest = readManifest(zip)
         if GodotPack.isGodot(names) {
             return try importGodot(zip, manifest: manifest, into: games, fallbackName: fallbackName, preferredName: preferredName)
@@ -200,6 +203,32 @@ enum APKImporter {
             let label = version!.1 == 99 ? "Godot \(version!.0)" : "Godot \(version!.0).\(version!.1)"
             let meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html", orientation: orientation,
                                 engine: label, icon: iconName, added: Date(), runtime: rt.name)
+            try writeMeta(meta, in: dir)
+            return meta
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            throw error
+        }
+    }
+
+    /// A Ren'Py APK: its game folder is turned into a web build for Ren'Py's web engine (see RenPyPack).
+    static func importRenPy(_ zip: ZipArchive, manifest: Manifest, into games: URL, fallbackName: String, preferredName: String?) throws -> GameMeta {
+        let files = RenPyPack.gameFiles(zip)
+        // no scripts: the game lives in an expansion file that is not in this APK
+        guard files.contains(where: { let l = $0.path.lowercased(); return l.hasSuffix(".rpyc") || l.hasSuffix(".rpy") || l.hasSuffix(".rpa") }) else { throw ImportError.noGame }
+        let major = RenPyPack.major(zip, files: files)
+        let (id, dir, web) = try newFolder(in: games)
+        do {
+            let r = try RenPyPack.convert(zip, files: files, to: web)
+            // replaced by the engine's page (bawaba.html) each time the game is opened
+            try Data("<!DOCTYPE html><meta charset=\"utf-8\"><body style=\"background:#000\"></body>".utf8).write(to: web.appendingPathComponent("index.html"))
+            let pkgName = manifest.package.flatMap { $0.split(separator: ".").last.map { String($0).capitalized } }
+            let name = firstName([preferredName, manifest.label, r.name, pkgName], fallback: fallbackName)
+            var iconName = saveIcon(zip, webPrefix: nil, to: dir)
+            if iconName == nil, let d = r.icon, (try? d.write(to: dir.appendingPathComponent("icon.png"))) != nil { iconName = "icon.png" }
+            let meta = GameMeta(id: id, name: name, package: manifest.package, startPage: "index.html",
+                                orientation: manifest.orientation == "portrait" ? "portrait" : "landscape",
+                                engine: "Ren'Py \(major)", icon: iconName, added: Date(), runtime: RenPyPack.runtime(major: major))
             try writeMeta(meta, in: dir)
             return meta
         } catch {

@@ -86,5 +86,5 @@ jobs:
           prerelease: true
           files: out/Bawaba.ipa
           body: |
-            Bawaba plays HTML5 and Godot games from Android APK files and ZIPs on iPhone, with a built-in itch.io browser. Unsigned IPA: install it with SideStore or AltStore.
-            بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot من ملفات APK وZIP على الآيفون، وفيها متصفح itch.io. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.
+            Bawaba plays HTML5, Godot and Ren'Py games from Android APK files and ZIPs on iPhone, with a built-in itch.io browser. Unsigned IPA: install it with SideStore or AltStore.
+            بوابة بتشغّل ألعاب الويب (HTML5) وألعاب Godot وRen'Py من ملفات APK وZIP على الآيفون، وفيها متصفح itch.io. ملف غير موقّع: ثبّته بـ SideStore أو AltStore.

@@ -1,8 +1,8 @@
 import Foundation
 
 /// Game engines Bawaba downloads once and shares between games (Application Support/Engines/<name>/).
-/// Godot's web engines come from this project's "bawaba-engines" release, where the CI workflow
-/// .github/workflows/bawaba-godot.yml puts Godot's official web export templates, unchanged.
+/// The engines come from this project's "bawaba-engines" release: Godot's official web export templates,
+/// unchanged (.github/workflows/bawaba-godot.yml), and Ren'Py's web engine (.github/workflows/bawaba-renpy.yml).
 final class EngineStore {
     static let shared = EngineStore()
     static let releaseURL = "https://github.com/Mahmoud19-a/mahmoud-ai2/releases/download/bawaba-engines/"
@@ -20,8 +20,8 @@ final class EngineStore {
 
     func isInstalled(_ name: String) -> Bool {
         let f = folder(name)
-        return FileManager.default.fileExists(atPath: f.appendingPathComponent("godot.wasm").path)
-            && FileManager.default.fileExists(atPath: f.appendingPathComponent("godot.js").path)
+        let files = name.hasPrefix("renpy-") ? ["bawaba.html", "VERSION.txt"] : ["godot.wasm", "godot.js"]
+        return files.allSatisfy { FileManager.default.fileExists(atPath: f.appendingPathComponent($0).path) }
     }
 
     /// Downloads and unpacks an engine. `progress` gets 0...1 on the main queue; `done` is called on the main queue.

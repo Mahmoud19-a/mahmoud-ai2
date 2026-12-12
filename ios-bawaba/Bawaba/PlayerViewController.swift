@@ -81,6 +81,11 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func load() {
         if let online = game.url, let u = URL(string: online) { web.load(URLRequest(url: u)); return }
         if let engine = GameStore.shared.needsEngine(game) { return downloadEngine(engine) }
+        if let rt = game.runtime, rt.hasPrefix("renpy-") {
+            // Ren'Py games start from the engine's own page (bawaba.html), which loads the game's game.zip
+            let page = EngineStore.shared.folder(rt).appendingPathComponent("bawaba.html")
+            if let d = try? Data(contentsOf: page) { try? d.write(to: GameStore.shared.webFolder(game).appendingPathComponent("index.html"), options: .atomic) }
+        }
         let page = game.startPage.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "index.html"
         if let u = URL(string: "\(GameSchemeHandler.scheme)://g\(game.id)/\(page)") { web.load(URLRequest(url: u)) }
     }
@@ -108,7 +113,7 @@ final class PlayerViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     private func downloadEngine(_ name: String) {
-        let pretty = name.replacingOccurrences(of: "godot-", with: "Godot ")
+        let pretty = name.replacingOccurrences(of: "godot-", with: "Godot ").replacingOccurrences(of: "renpy-", with: "Ren'Py ")
         overlay.isHidden = false
         overlayBar.isHidden = false
         overlayBar.progress = 0

@@ -1,71 +1,47 @@
-name: Bawaba iPhone probe (Ren'Py web and Godot in iOS Safari)
+name: Bawaba iPhone test (games played in the app on an iOS simulator)
 
-# Checks, before building anything into Bawaba, whether Ren'Py's web engine runs on iPhone:
-# Ren'Py's sample game is built for the web and opened in Safari on an iOS simulator, with screenshots.
-# The converted Godot test game (APK -> .pck + Godot web engine) is opened the same way.
+# Builds Bawaba for the iOS simulator, puts test APKs into its Documents folder (as the Files app does)
+# and opens it: Bawaba imports each APK, downloads the engine it needs from the "bawaba-engines" release
+# and starts the game. Screenshots are printed into the log as small base64 JPEGs, between
+# "SHOT_BEGIN <name>" and "SHOT_END".
 
 on:
-  push:
-    branches: ['claude/**']
-    paths: ['bawaba-tests/**', '.github/workflows/bawaba-ios-probe.yml']
   workflow_dispatch:
+    inputs:
+      renpytest:
+        description: "Release with RenPyTest-8.apk and RenPyTest-7.apk"
+        default: "bawaba-renpytest-1"
+      godottest:
+        description: "Release with GodotTest-4.8.apk"
+        default: "bawaba-godottest-1"
 
 permissions:
   contents: read
 
 jobs:
-  renpy-web:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - name: Download the Ren'Py SDK and its web engine
-        run: |
-          for v in 8.6.2 8.6.1 8.6.0 8.5.3 8.5.2; do
-            if curl -fsSL --retry 2 -o sdk.tar.bz2 "https://www.renpy.org/dl/$v/renpy-$v-sdk.tar.bz2" && \
-               curl -fsSL --retry 2 -o web.zip "https://www.renpy.org/dl/$v/renpy-$v-web.zip"; then echo "Ren'Py $v"; echo "$v" > version.txt; break; fi
-          done
-          test -s web.zip
-          tar xjf sdk.tar.bz2 && mv renpy-*-sdk sdk
-          unzip -q web.zip -d webzip && find webzip -maxdepth 2 | head -20
-          if [ -d webzip/web ]; then mv webzip/web sdk/web; else mv webzip/*/web sdk/web; fi
-          ls sdk && ls sdk/web | head -30
-      - name: Build the sample game for the web
-        run: |
-          cp bawaba-tests/splash.rpy sdk/the_question/game/
-          cd sdk
-          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 ./renpy.sh launcher web_build the_question --destination "$GITHUB_WORKSPACE/webout" 2>&1 | tail -n 30
-          ls -la "$GITHUB_WORKSPACE/webout" | head -40
-          cp ../version.txt "$GITHUB_WORKSPACE/webout/renpy-version.txt"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: renpy-web
-          path: webout
-
-  ios-safari:
-    needs: renpy-web
+  app:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: renpy-web
-          path: site/renpy
-      - name: Prepare the converted Godot test game
+      - name: Build Bawaba for the simulator
         run: |
-          mkdir -p site/__engine/godot-4.8 site/godot
-          curl -fsSL -o eng.zip https://github.com/${{ github.repository }}/releases/download/bawaba-engines/godot-4.8.zip
-          unzip -q eng.zip -d site/__engine/godot-4.8
-          tag=bawaba-godottest-1
-          curl -fsSL -o GodotTest.apk "https://github.com/${{ github.repository }}/releases/download/$tag/GodotTest-4.8.apk"
-          python3 bawaba-tests/godot_mkpck.py GodotTest.apk site/godot/game.pck 4 8
-          size=$(stat -f %z site/godot/game.pck)
-          sed "s/__TITLE__/Godot test/; s/__RUNTIME__/godot-4.8/g; s#__SIZES__#{\"game.pck\": $size}#" bawaba-tests/godot_loader.html > site/godot/index.html
-          ls -la site site/renpy | head -40
-      - name: Boot an iPhone simulator
+          brew install xcodegen >/dev/null
+          xcodegen generate --spec ios-bawaba/project.yml
+          xcodebuild -project ios-bawaba/Bawaba.xcodeproj -scheme Bawaba -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | head -n 30
+          app=$(find dd/Build/Products -maxdepth 2 -name "*.app" | head -n 1)
+          test -n "$app" && echo "APP=$app" >> "$GITHUB_ENV" && ls "$app" | head
+      - name: Download the test APKs
         run: |
-          xcrun simctl list runtimes | tail -n 5
+          mkdir apks
+          base=https://github.com/${{ github.repository }}/releases/download
+          curl -fsSL -o apks/RenPyTest-8.apk "$base/${{ inputs.renpytest }}/RenPyTest-8.apk"
+          curl -fsSL -o apks/RenPyTest-7.apk "$base/${{ inputs.renpytest }}/RenPyTest-7.apk"
+          curl -fsSL -o apks/GodotTest-4.8.apk "$base/${{ inputs.godottest }}/GodotTest-4.8.apk"
+          ls -la apks
+      - name: Boot an iPhone simulator and install Bawaba
+        run: |
           udid=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
@@ -78,29 +54,27 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
-          python3 bawaba-tests/serve.py site 8000 &
-          sleep 2; curl -sI http://127.0.0.1:8000/renpy/index.html | head -3
-      - name: Ren'Py web game in Safari
+          xcrun simctl install "$udid" "$APP"
+          bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+          echo "installed $bundle"
+      - name: Play each test APK
         run: |
           mkdir -p shots
-          sleep 20
-          for i in 1 2 3 4; do
-            xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true
-            sleep 10
-            if xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/renpy/index.html"; then break; fi
-            echo "openurl failed, retry $i"; sleep 20
+          data=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)
+          mkdir -p "$data/Documents"
+          for apk in RenPyTest-8 RenPyTest-7 GodotTest-4.8; do
+            xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
+            sleep 2
+            cp "apks/$apk.apk" "$data/Documents/"
+            xcrun simctl launch "$UDID" "$BUNDLE"
+            last=0
+            for t in 25 60 100; do
+              sleep $(( t - last )); last=$t
+              xcrun simctl io "$UDID" screenshot "shots/$apk-${t}s.png" >/dev/null 2>&1
+            done
+            ls "$data/Documents" "$data/Library/Application Support/Engines" 2>/dev/null || true
           done
-          for t in 10 25 45 75 110; do
-            sleep $(( t - ${last:-0} )); last=$t
-            xcrun simctl io "$UDID" screenshot "shots/renpy-${t}s.png" >/dev/null 2>&1
-          done
-          ls -la shots
-      - name: Godot game in Safari
-        if: always()
-        run: |
-          for i in 1 2 3; do xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/godot/index.html" && break; sleep 15; done
-          sleep 15; xcrun simctl io "$UDID" screenshot shots/godot-15s.png >/dev/null 2>&1
-          sleep 20; xcrun simctl io "$UDID" screenshot shots/godot-35s.png >/dev/null 2>&1
           ls -la shots
       - name: Print the screenshots into the log (small JPEG, base64)
         if: always()
